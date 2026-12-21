@@ -1,0 +1,55 @@
+import {closureText} from './availability';
+import {User} from '@prisma/client';
+import {db} from './db';
+import cities from '../../../packages/guide/cities.json';
+import {romanHindi} from '../../../packages/guide/hinglish';
+import {runDiscovery,type AssistantOutcome} from './genie-assistance';
+import type {GenieLanguage} from '../../../packages/guide/languages';
+type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
+export function mealPeriod(now=new Date()){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(now));return h<5?'late-night':h<11?'breakfast':h<16?'lunch':h<19?'snack':'dinner'}
+type Weather={temp:number;rain:boolean};
+const local=(lang:GenieLanguage,text:[string,string,string,string?])=>lang==='hinglish'?(text[3]??romanHindi(text[1])):text[lang==='hi'?1:lang==='kn'?2:0];
+const periods:Record<string,[string,string,string]>={breakfast:['breakfast','नाश्ता','ಉಪಾಹಾರ'],lunch:['lunch','दोपहर का भोजन','ಮಧ್ಯಾಹ್ನದ ಊಟ'],snack:['snack','नाश्ता','ತಿಂಡಿ'],dinner:['dinner','रात का भोजन','ರಾತ್ರಿ ಊಟ'],'late-night':['late-night','देर रात','ತಡರಾತ್ರಿ']};
+const cache=new Map<string,{expires:number;weather:Weather|null}>();
+const inflight=new Map<string,Promise<Weather|null>>();
+export async function cityWeather(city:string):Promise<Weather|null>{
+ const saved=cache.get(city);if(saved&&saved.expires>Date.now())return saved.weather;
+ const location=cities.find(c=>c.city===city);if(!location||process.env.WEATHER_ENABLED==='0'||process.env.NODE_ENV==='test')return null;
+ if(inflight.has(city))return inflight.get(city)!;
+ const request=(async()=>{let weather:Weather|null=null;try{
+  const q=new URLSearchParams({latitude:String(location.latitude),longitude:String(location.longitude),current:'temperature_2m,precipitation,weather_code',timezone:'Asia/Kolkata'});
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(3500)});if(!r.ok)throw Error('Weather unavailable');const j=await r.json() as any;
+  const c=j.current;if(Number.isFinite(c?.temperature_2m)&&Number.isFinite(c?.precipitation)&&Number.isFinite(c?.weather_code))weather={temp:c.temperature_2m,rain:c.precipitation>0||[51,53,55,61,63,65,80,81,82,95,96,99].includes(c.weather_code)};
+ }catch{}cache.set(city,{expires:Date.now()+(weather?600000:60000),weather});return weather})().finally(()=>inflight.delete(city));inflight.set(city,request);return request;
+}
+export function contextPattern(period:string,weather:Weather|null){
+ if(weather?.rain||weather&&weather.temp<17)return /soup|tea|chutney|pakora|samosa|curry|dal/i;
+ if(weather&&weather.temp>=32)return /lassi|juice|salad|curd|raita|ice cream|buttermilk/i;
+ return period==='breakfast'?/dosa|idli|vada|poha|upma|paratha/i:period==='snack'?/samosa|pakora|chaat|sandwich|roll|vada/i:period==='late-night'?/sandwich|soup|idli|rice/i:/biryani|rice|thali|dal|curry|roti|pulao/i;
+}
+export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome|null>{
+ const usual=/^(?:my usual|find my usual|recommend my usual|what do i usually order|what is my usual order|what's my usual order|what is my usual|what do i order most often|suggest my usual|my favourite food|my favorite food)[.!?]*$/i.test(message);
+ const weather=/^(?:suggest food for (?:this |the )?weather|what should i eat in this weather|weather recommendations)[.!?]*$/i.test(message);
+ const time=/^(?:suggest food for (?:this time|right now)|what should i eat (?:now|right now)|meal for this time)[.!?]*$/i.test(message);
+ if(!usual&&!weather&&!time)return null;
+ if(usual){
+  const past=await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:30,include:{items:true}});
+  const frequency=new Map<string,{name:string;count:number;restaurantId:string;restaurantName:string;portions:number}>();for(const order of past)for(const item of order.items){const f=frequency.get(item.dishId);frequency.set(item.dishId,{name:item.name,count:(f?.count??0)+1,restaurantId:order.restaurantId,restaurantName:order.restaurantName,portions:(f?.portions??0)+item.quantity})}
+  const favorites=[...frequency].sort((a,b)=>b[1].count-a[1].count).slice(0,5);
+  if(!favorites.length)return {text:local(lang,['I don’t have any delivered-order history for you yet. Try asking for a meal for this time.','आपके डिलीवर हुए ऑर्डर का इतिहास अभी नहीं है। इस समय के लिए भोजन का सुझाव पूछें।','ನಿಮ್ಮ ವಿತರಿಸಿದ ಆರ್ಡರ್‌ಗಳ ಇತಿಹಾಸ ಇನ್ನೂ ಇಲ್ಲ. ಈ ಸಮಯಕ್ಕೆ ಊಟದ ಸಲಹೆ ಕೇಳಿ.','Abhi aapki delivered order history nahi hai. Is time ke liye meal suggestion maangiye.']),actions:['home']};
+  const favorite=favorites[0][1];
+  const history=local(lang,[`Your most frequently ordered recent delivered dish is ${favorite.name} from ${favorite.restaurantName} (${favorite.count} order(s), ${favorite.portions} portion(s)). `,`आपके हाल के डिलीवर हुए ऑर्डर में ${favorite.restaurantName} का ${favorite.name} सबसे अधिक मंगाया गया (${favorite.count} ऑर्डर, ${favorite.portions} हिस्से)। `,`ನಿಮ್ಮ ಇತ್ತೀಚಿನ ವಿತರಿಸಿದ ಆರ್ಡರ್‌ಗಳಲ್ಲಿ ${favorite.restaurantName} ನ ${favorite.name} ಹೆಚ್ಚು ಆರ್ಡರ್ ಮಾಡಲಾಗಿದೆ (${favorite.count} ಆರ್ಡರ್, ${favorite.portions} ಭಾಗ). `,`Aapke recent delivered orders mein ${favorite.restaurantName} ka ${favorite.name} sabse zyada order hua (${favorite.count} order, ${favorite.portions} portions). `]);
+  let closed:string|null=null;
+  for(const [id,f] of favorites){const result=await runDiscovery('Find '+f.name,async(n,a)=>{const data=await call(n,{...a,restaurant_id:f.restaurantId,limit:30});closed=closureText(data,lang);return {...data,results:(data?.results??[]).filter((x:any)=>x.dish?.dish_id===id)}},lang);
+   if(closed)return {text:history+'\n\n'+closed,actions:['home']};
+   if(result.suggestions?.length)return {...result,text:history+'\n\n'+local(lang,['From your delivered orders: this favorite is available and matches your current preferences. Nothing has been added.','आपके डिलीवर हुए ऑर्डर से पसंदीदा व्यंजन अभी उपलब्ध है और आपकी वर्तमान पसंद के अनुरूप है। कार्ट में कुछ नहीं जोड़ा गया।','ನಿಮ್ಮ ವಿತರಿಸಿದ ಆರ್ಡರ್‌ಗಳ ನೆಚ್ಚಿನ ತಿನಿಸು ಈಗ ಲಭ್ಯವಿದೆ ಮತ್ತು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಆದ್ಯತೆಗಳಿಗೆ ಹೊಂದುತ್ತದೆ. ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.','Aapke past delivered orders ki pasandida dish aaj available hai aur preferences se match karti hai. Cart mein kuch add nahi hua.'])+'\n\n'+result.text};}
+  return {text:history+local(lang,['Your previous favorites are not currently available within your saved preferences. Would you like a new suggestion?','आपकी पसंद के पुराने व्यंजन अभी उपलब्ध नहीं हैं। क्या नया सुझाव चाहेंगे?','ನಿಮ್ಮ ಹಿಂದಿನ ನೆಚ್ಚಿನ ತಿನಿಸುಗಳು ಈಗ ನಿಮ್ಮ ಆದ್ಯತೆಗಳಿಗೆ ತಕ್ಕಂತೆ ಲಭ್ಯವಿಲ್ಲ. ಹೊಸ ಸಲಹೆ ಬೇಕೇ?','Aapke purane favorites abhi saved preferences ke andar available nahi hain. Kya naya suggestion chahiye?']),actions:['home']};
+ }
+ const w=weather?await cityWeather(user.city):null,period=mealPeriod(),pattern=contextPattern(period,w);
+ let matched=false;const result=await runDiscovery('Find food',async(n,a)=>{const data=await call(n,{...a,limit:30});const rows=data?.results??[],preferred=rows.filter((x:any)=>pattern.test(x.dish?.name??''));matched=preferred.length>0;return {...data,results:matched?preferred:rows}},lang);
+ const context=weather?(w?local(lang,[`Open-Meteo city weather estimate: ${w.temp}°C (${w.rain?'precipitation':'no precipitation'}). `,`Open-Meteo शहर का मौसम अनुमान: ${w.temp}°C (${w.rain?'वर्षा':'वर्षा नहीं'})। `,`Open-Meteo ನಗರದ ಹವಾಮಾನ ಅಂದಾಜು: ${w.temp}°C (${w.rain?'ಮಳೆ':'ಮಳೆ ಇಲ್ಲ'}). `,`Open-Meteo city weather estimate: ${w.temp}°C (${w.rain?'baarish':'baarish nahi'}). `]):local(lang,['Live weather unavailable; using local time instead. ','लाइव मौसम उपलब्ध नहीं है; स्थानीय समय के आधार पर सुझाव हैं। ','ನೇರ ಹವಾಮಾನ ಲಭ್ಯವಿಲ್ಲ; ಸ್ಥಳೀಯ ಸಮಯವನ್ನು ಬಳಸುತ್ತಿದ್ದೇನೆ. ','Live weather abhi available nahi hai; local time ke hisaab se suggestions hain. '])):'';
+ const p=periods[period]??periods.dinner;
+ const theme=matched?local(lang,[`Suggested for ${p[0]} (India time). `,`भारत के समय के अनुसार ${p[1]} का सुझाव। `,`ಭಾರತೀಯ ಸಮಯದ ಪ್ರಕಾರ ${p[2]}ದ ಸಲಹೆ. `,`India time ke hisaab se ${p[0]} ka suggestion. `]):local(lang,['No matching themed dish; here are available alternatives. ','इस समय के लिए खास व्यंजन नहीं मिला; ये उपलब्ध विकल्प हैं। ','ಈ ಸಮಯಕ್ಕೆ ವಿಶೇಷ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ; ಇವು ಲಭ್ಯ ಆಯ್ಕೆಗಳು. ','Is time ke liye khaas dish nahi mili; ye available alternatives hain. ']);
+ // Keep no-result messages accurate; do not claim alternatives when none exist.
+ return {...result,text:context+(result.suggestions?.length?theme:'')+local(lang,['Nothing has been added.','कार्ट में कुछ नहीं जोड़ा गया।','ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.','Cart mein kuch add nahi hua.'])+'\n\n'+result.text};
+}

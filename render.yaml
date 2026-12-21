@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: INWORLD_API_KEY
+        sync: false
+      - key: INWORLD_TTS_MODEL
+        value: inworld-tts-2
+      - key: INWORLD_TTS_VOICE
+        value: Ashley
+      - key: WEATHER_ENABLED
+        value: "1"
+      - key: GENIE_TTS_ENABLED
+        value: "1"
+      - key: AUTH_MFA_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SEED_ON_START
+        value: "1"

@@ -1,0 +1,158 @@
+import {closureText} from './availability';
+import {romanHindi} from '../../../packages/guide/hinglish';
+import type {GenieLanguage} from '../../../packages/guide/languages';
+import type {GenieAction,GenieSuggestion} from '../../../packages/guide/assistant';
+import {extractConstraints,normalizeAllergens,type Constraints} from './policy';
+import {catalogSelection} from './catalog-order';
+import {previewReply,tr} from './reply-language';
+type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
+type Localized=[string,string,string];
+const local=(lang:GenieLanguage,copy:Localized)=>lang==='hinglish'?romanHindi(copy[1]):copy[lang==='hi'?1:lang==='kn'?2:0];
+export type AssistantOutcome={text:string;preview?:any;suggestions?:GenieSuggestion[];actions?:GenieAction[]};
+const normal=(s:string)=>s.toLowerCase().trim().replace(/[’]/g,"'").replace(/[.!?]+$/,'').trim().replace(/^(?:now|instead|new search:?)[, ]+/, '');
+const guide:Record<string,{copy:Localized;actions?:GenieAction[]}>={
+ greeting:{copy:['Hi! I’m Genie, your food and ordering assistant. I can find meals that match your preferences, explain checkout, edit your cart and track orders. What are you craving?','नमस्ते! मैं Genie हूँ। मैं आपके पसंद का भोजन खोजने, कार्ट बदलने, भुगतान समझाने और ऑर्डर की स्थिति देखने में मदद कर सकता हूँ। क्या खाना चाहेंगे?','ನಮಸ್ಕಾರ! ನಾನು Genie. ನಿಮ್ಮ ಇಷ್ಟದ ಊಟ ಹುಡುಕಲು, ಕಾರ್ಟ್ ಬದಲಾಯಿಸಲು, ಪಾವತಿ ವಿವರಿಸಲು ಮತ್ತು ಆರ್ಡರ್ ಸ್ಥಿತಿ ನೋಡಲು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ನಿಮಗೆ ಏನು ತಿನ್ನಲು ಇಷ್ಟ?']},
+ thanks:{copy:['You’re welcome! Let me know if you want to find food, review your cart or track an order.','आपका स्वागत है! भोजन खोजने, कार्ट देखने या ऑर्डर की स्थिति जानने के लिए कहें।','ಸ್ವಾಗತ! ಊಟ ಹುಡುಕಲು, ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಲು ಅಥವಾ ಆರ್ಡರ್ ಸ್ಥಿತಿ ನೋಡಲು ತಿಳಿಸಿ.']},
+ order:{copy:['**Order with Genie**\n1. Tell me what you want, including budget, dietary needs and delivery time.\n2. Choose a suggested dish, or ask me to order a suitable meal.\n3. Review the live cart, delivery address, total and estimated arrival.\n4. Confirm only when you are ready. Checkout offers simulated ordering and Razorpay test payment if configured.\n\nYou can also browse Home, add dishes manually and open Cart. No order is placed until you explicitly confirm.','**Genie से ऑर्डर करें**\n1. व्यंजन, बजट और डिलीवरी समय बताएं।\n2. सुझाया गया व्यंजन चुनें या मुझे उपयुक्त भोजन चुनने को कहें।\n3. कार्ट, पता, कुल और समय देखें।\n4. तैयार होने पर पुष्टि करें। उपलब्ध होने पर Razorpay का टेस्ट भुगतान भी कर सकते हैं।\nHome से सीधे भोजन चुनकर Cart भी खोल सकते हैं। पुष्टि के बिना ऑर्डर नहीं होगा।','**Genie ಮೂಲಕ ಆರ್ಡರ್ ಮಾಡಿ**\n1. ಬೇಕಾದ ಆಹಾರ, ಬಜೆಟ್ ಮತ್ತು ವಿತರಣಾ ಸಮಯ ತಿಳಿಸಿ.\n2. ಸೂಚಿಸಿದ ತಿನಿಸು ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ಸೂಕ್ತ ಊಟ ಆಯ್ಕೆ ಮಾಡಲು ಹೇಳಿ.\n3. ಕಾರ್ಟ್, ವಿಳಾಸ, ಒಟ್ಟು ಮತ್ತು ಸಮಯ ಪರಿಶೀಲಿಸಿ.\n4. ಸಿದ್ಧವಾದಾಗ ಖಚಿತಪಡಿಸಿ. ಲಭ್ಯವಿದ್ದರೆ Razorpay ಪರೀಕ್ಷಾ ಪಾವತಿ ಮಾಡಬಹುದು.\nHome ಮೂಲಕ ಆಹಾರ ಆಯ್ಕೆ ಮಾಡಿ Cart ತೆರೆಯಬಹುದು. ನಿಮ್ಮ ಖಚಿತಪಡಿಸುವಿಕೆ ಇಲ್ಲದೆ ಆರ್ಡರ್ ಆಗುವುದಿಲ್ಲ.'],actions:['home','cart']},
+ payment:{copy:['Open **Cart**, check the delivery address and bill, then select **Review order**. You can confirm a simulated order or use Razorpay test checkout if enabled. No real money is charged in this demo. Orders above ₹2,000 require an extra confirmation. Never share your card number, OTP or password in chat.','**Cart** खोलें, पता और बिल जाँचें, फिर **Review order** चुनें। सिमुलेटेड ऑर्डर की पुष्टि करें या उपलब्ध होने पर Razorpay टेस्ट भुगतान करें। असली पैसा नहीं कटता। ₹2,000 से ऊपर अतिरिक्त पुष्टि चाहिए। चैट में कार्ड नंबर, OTP या पासवर्ड न दें।','**Cart** ತೆರೆದು ವಿಳಾಸ ಮತ್ತು ಬಿಲ್ ಪರಿಶೀಲಿಸಿ, **Review order** ಆಯ್ಕೆ ಮಾಡಿ. ಅನುಕರಿಸಿದ ಆರ್ಡರ್ ಖಚಿತಪಡಿಸಿ ಅಥವಾ ಲಭ್ಯವಿದ್ದರೆ Razorpay ಪರೀಕ್ಷಾ ಪಾವತಿ ಮಾಡಿ. ನಿಜವಾದ ಹಣ ಕಡಿತವಾಗುವುದಿಲ್ಲ. ₹2,000 ಮೀರಿದರೆ ಹೆಚ್ಚುವರಿ ಖಚಿತಪಡಿಸುವಿಕೆ ಬೇಕು. ಚಾಟ್‌ನಲ್ಲಿ ಕಾರ್ಡ್ ಸಂಖ್ಯೆ, OTP ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ನೀಡಬೇಡಿ.'],actions:['cart']},
+ preferences:{copy:['Open **Preferences** to update your delivery address, city, diet, allergens and default budget. These apply to all orders. I cannot override allergy or diet protections. The catalogue is simulated; it cannot verify real-world ingredient safety.','**Preferences** में पता, शहर, आहार, एलर्जी और बजट बदलें। ये सभी ऑर्डर पर लागू होते हैं। मैं आहार या एलर्जी सुरक्षा नहीं हटा सकता। यह कैटलॉग वास्तविक सामग्री की सुरक्षा सत्यापित नहीं करता।','**Preferences** ನಲ್ಲಿ ವಿಳಾಸ, ನಗರ, ಆಹಾರ ಪದ್ಧತಿ, ಅಲರ್ಜಿ ಮತ್ತು ಬಜೆಟ್ ಬದಲಾಯಿಸಿ. ಇವು ಎಲ್ಲ ಆರ್ಡರ್‌ಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತವೆ. ಆಹಾರ ಮತ್ತು ಅಲರ್ಜಿ ರಕ್ಷಣೆಗಳನ್ನು ತೆಗೆದುಹಾಕಲು ಸಾಧ್ಯವಿಲ್ಲ. ಈ ಕ್ಯಾಟಲಾಗ್ ನೈಜ ಪದಾರ್ಥಗಳ ಸುರಕ್ಷತೆ ಪರಿಶೀಲಿಸುವುದಿಲ್ಲ.'],actions:['profile']},
+ tracking:{copy:['Open **My orders** to see the latest status and live tracking timeline. Ask “Where is my order?” and I can look up your latest order. Delivery is simulated, so the estimate is not a real-world guarantee.','**My orders** में नवीनतम स्थिति और लाइव ट्रैकिंग देखें। “Where is my order?” पूछकर भी स्थिति जान सकते हैं। डिलीवरी सिमुलेटेड है।','**My orders** ನಲ್ಲಿ ಇತ್ತೀಚಿನ ಸ್ಥಿತಿ ಮತ್ತು ನೇರ ಟ್ರ್ಯಾಕಿಂಗ್ ನೋಡಿ. “Where is my order?” ಎಂದು ಕೇಳಬಹುದು. ವಿತರಣೆ ಅನುಕರಣೆಯಾಗಿದೆ.'],actions:['orders']},
+ cancel:{copy:['Open **My orders**, select the order and use **Cancel order** if it is still eligible. If a delivery has progressed too far, cancellation may not be available. To cancel through chat, tell me the order ID.','**My orders** में ऑर्डर चुनें और उपलब्ध होने पर **Cancel order** दबाएं। डिलीवरी आगे बढ़ चुकी हो तो रद्द करना संभव नहीं होगा। चैट में रद्द करने के लिए ऑर्डर ID बताएं।','**My orders** ನಲ್ಲಿ ಆರ್ಡರ್ ಆಯ್ಕೆ ಮಾಡಿ, ಲಭ್ಯವಿದ್ದರೆ **Cancel order** ಒತ್ತಿ. ವಿತರಣೆ ಮುಂದುವರೆದಿದ್ದರೆ ರದ್ದು ಮಾಡಲಾಗದಿರಬಹುದು. ಚಾಟ್‌ನಲ್ಲಿ ರದ್ದು ಮಾಡಲು ಆರ್ಡರ್ ID ನೀಡಿ.'],actions:['orders']},
+ mcp:{copy:['Genie uses the same authenticated MCP tools as external assistants. Tools search the official catalogue, update the cart, preview, place and track orders. Open **MCP integration** for connection instructions. Your confirmation is required before placing any order.','Genie बाहरी AI सहायकों जैसे ही प्रमाणित MCP टूल इस्तेमाल करता है। ये कैटलॉग खोजते हैं, कार्ट बदलते हैं और ऑर्डर की पुष्टि व ट्रैकिंग करते हैं। कनेक्शन के लिए **MCP integration** देखें।','Genie ಹೊರಗಿನ AI ಸಹಾಯಕರಂತೆಯೇ ದೃಢೀಕೃತ MCP ಟೂಲ್‌ಗಳನ್ನು ಬಳಸುತ್ತದೆ. ಇವು ಕ್ಯಾಟಲಾಗ್ ಹುಡುಕುತ್ತವೆ, ಕಾರ್ಟ್ ಬದಲಾಯಿಸುತ್ತವೆ ಮತ್ತು ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ ಟ್ರ್ಯಾಕ್ ಮಾಡುತ್ತವೆ. ಸಂಪರ್ಕಕ್ಕೆ **MCP integration** ನೋಡಿ.'],actions:['mcp']},
+ safety:{copy:['I can filter the catalogue using your saved diet and allergen exclusions. I cannot guarantee real-world ingredient or cross-contact safety. Tell me which allergens to avoid, and update your profile in Preferences so restrictions apply to every order.','मैं दर्ज आहार और एलर्जी के अनुसार कैटलॉग फ़िल्टर कर सकता हूँ। वास्तविक सामग्री या संपर्क की सुरक्षा की गारंटी नहीं दे सकता। एलर्जी बताएं और Preferences में दर्ज करें।','ನಿಮ್ಮ ಆಹಾರ ಪದ್ಧತಿ ಮತ್ತು ಅಲರ್ಜಿ ಆಧರಿಸಿ ಕ್ಯಾಟಲಾಗ್ ಫಿಲ್ಟರ್ ಮಾಡಬಹುದು. ನೈಜ ಪದಾರ್ಥ ಅಥವಾ ಅಡ್ಡ ಸಂಪರ್ಕದ ಸುರಕ್ಷತೆ ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಅಲರ್ಜಿ ತಿಳಿಸಿ ಮತ್ತು Preferences ನಲ್ಲಿ ದಾಖಲಿಸಿ.'],actions:['profile']},
+};
+export function helpIntent(message:string):string|null{
+ const t=normal(message);
+ if(/^(hi|hello|hey|namaste|good (morning|afternoon|evening)|how are you|hola|नमस्ते|ಹಲೋ|ನಮಸ್ಕಾರ)(?: genie| there)?(?:[, ]+how are you)?$/.test(t))return 'greeting';
+ if(/^(thank(s| you)( genie)?|ok thanks|great thanks|धन्यवाद|ಧನ್ಯವಾದಗಳು)$/.test(t))return 'thanks';
+ if(/^(?:how (?:do|can|should) i|how to|can you (?:explain|guide me on how to)|please explain how to)\s+(?:pay|make (?:a|the) payment|checkout|check out)/.test(t)||/^(payment help|payment guidance|payment methods|how does payment work|is payment real|what (?:payment methods|payment options).*)$/.test(t))return 'payment';
+ if(/^(?:how (?:do|can|should) i|how to)\s+(?:track|check order status)/.test(t))return 'tracking';
+ if(/^(?:how (?:do|can|should) i|how to)\s+cancel/.test(t)||/^(cancel my order|cancel order)$/.test(t))return 'cancel';
+ if(/^(?:how (?:do|can|should) i|how to)\s+(?:change|update|edit|set)\s+(?:my )?(?:address|diet|allergies|allergens|preferences|budget|city)/.test(t)||/^(my preferences|change my address)$/.test(t))return 'preferences';
+ if(/^(?:how (?:do|can|should) i|how to|help me (?:learn to|understand how to)|can you guide me (?:on how to)?)\s+(?:order|buy|use|add|purchase|place an order)/.test(t)||/^(help|help me|help & support|what can you do|what is genie|who are you|how does genie work|how does it work|guide me|ordering help)$/.test(t))return 'order';
+ if(/^(?:what is|tell me about|how does|how to connect)\s+(?:mcp|the mcp)/.test(t))return 'mcp';
+ if(/^(?:how do you handle|what about|how to manage)\s+(?:food )?(?:allergies|allergens)/.test(t))return 'safety';
+ return null;
+}
+export function guideReply(message:string,lang:GenieLanguage):AssistantOutcome|null{
+ const kind=helpIntent(message);if(!kind)return null;const item=guide[kind];return {text:local(lang,item.copy),actions:item.actions};
+}
+// Unknown questions are read-only in the LLM path. An explicit transactional
+// verb is required for model-driven mutations; deterministic known food intents
+// preserve existing natural-language ordering behavior.
+export function allowsModelMutation(message:string){
+ const t=normal(message);if(/^(?:how|what|why|when|where|which|can i|could i|is|are|do you|does|help|tell me|show|find|suggest|recommend|search|list|compare)\b/.test(t))return false;
+ return /^(?:(?:please|can you|could you|would you)\s+)?(?:order|buy|purchase|place|add|remove|delete|swap|replace|change|update|make it|cancel|i want|i would like|get me|bring me)\b/.test(t);
+}
+export function unsupportedExclusion(message:string){
+ const tokens='peanuts?|groundnuts?|milk|dairy|eggs?|gluten|soy|soya|sesame|mustard|cashews?|almonds?|tree nuts?|nuts?|shellfish|fish|prawns?|shrimp|crustaceans|wheat';
+ const text=normal(message).replace(new RegExp('(?:no|without|avoid|allergic to)\\s+(?:'+tokens+')(?:\\s*(?:,|and|or|&)\\s*(?:'+tokens+'))*\\b','gi'),' ');
+ return /\b(?:without|avoid|allergic to|no)\s+[a-z]/.test(text)&&!/\bno (?:order|thanks|problem)\b/.test(text);
+}
+export function exclusionReply(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['I cannot verify that ingredient exclusion from the official menu data. Please clarify the catalogue allergen you need to avoid. I will not add a dish until the restriction is understood.','इस सामग्री का बहिष्कार आधिकारिक मेनू से सत्यापित नहीं कर सकता। कृपया कैटलॉग की एलर्जी श्रेणी बताएं। तब तक भोजन नहीं जोड़ूँगा।','ಆ ಪದಾರ್ಥವನ್ನು ತಪ್ಪಿಸಿರುವುದನ್ನು ಅಧಿಕೃತ ಮೆನುವಿನಿಂದ ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ವರ್ಗ ತಿಳಿಸಿ. ಅದುವರೆಗೆ ತಿನಿಸು ಸೇರಿಸುವುದಿಲ್ಲ.'])}}
+const browseStart=/^(?:(?:please|can you|could you)\s+)?(?:suggest|recommend|find|show(?: me)?|search(?: for)?|list|give(?: me)?(?: a list of)?|what (?:can|should) i eat|what (?:food|dishes|meals) (?:can i|are)|any recommendations)\b/;
+export function isNearbyRequest(message:string){
+ const t=normal(message);
+ // “Hotel” commonly means a restaurant in Indian food-ordering conversations.
+ // Do not reinterpret accommodation requests or explicit order mutations.
+ if(/\b(?:rooms?|accommodation|stay|lodging|check[ -]?in|booking)\b/.test(t)||/^(?:(?:please|can you|could you)\s+)?(?:order|buy|add|place|book|purchase)\b/.test(t))return false;
+ return /\b(?:hotels?|restaurants?|eateries|food places?|food outlets?)\b/.test(t)&&/\b(?:nearby|nearest|closest|near|around|close to)\b/.test(t);
+}
+// Vaguer cravings are discovery, not permission to mutate a cart.
+const cravingStart=/^(?:(?:i want|i would like|i feel like eating|i am craving|i'm craving|i need)\s+)(?=(?:(?:some|a|an|something|anything)\s+)?(?:spicy|hot|mild|cheap|affordable|light|quick|fast|tasty|delicious|good|nice|food|meal|lunch|dinner|breakfast)\b)/;
+const cravingDish=/^(?:i feel like eating|i am craving|i'm craving)\s+(?=\S)/;
+const cheapRequest=/^get me something (?:cheap|affordable)[.!?]*$/;
+const hungry=/^(?:i(?: am|'m) (?:really |very )?hungry|feeling hungry|something to eat|i want to eat)[.!?]*$/;
+export function isDiscovery(message:string){
+ const t=normal(message);
+ if(isNearbyRequest(message)||cravingStart.test(t)||cravingDish.test(t)||cheapRequest.test(t)||hungry.test(t)||/^(?:vegetarian|veg|non[ -]?veg(?:etarian)?|jain|eggetarian)\s+(?:food|dishes|meals?)\s+(?:under|below|within|up to)\b/.test(t))return true;
+ if(/^(?:(?:please|can you|could you)\s+)?give\b/.test(t))return /\b(?:veg(?:etarian)?|nonveg|jain|eggetarian|food|dishes|items|meals?|lunch|dinner|breakfast|menu|biryani|dosa|pizza|list)\b/.test(t);
+ return browseStart.test(t)||/^(?:non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain|eggetarian)\s+(?:list|options|recommendations)\b/.test(t)||/^(?:a )?(?:quick|fast|spicy|mild)\s+(?:(?:vegetarian|veg|jain|nonveg)\s+)?(?:lunch|meal|food|dinner|breakfast)\b/.test(t)||/^(?:meals?|food|dishes)\s+(?:under|below|within|up to)\b/.test(t);
+}
+export function discoveryArgs(message:string):Record<string,unknown>|null{
+ const t=normal(message),hard=extractConstraints([t]);const nearby=isNearbyRequest(message);const nonveg=/\bnon[ -]?veg(?:etarian)?\b/.test(t);const list=/\blist\b/.test(t);const quick=/\b(?:quick|fast)\s+(?:delivery|food|meal|lunch|dinner|breakfast)\b/.test(t)||/\b(?:delivery|deliver)\s+(?:quickly|fast)\b/.test(t);let q=(hungry.test(t)?'food':t.replace(cravingStart,'').replace(cravingDish,'').replace(/^get me something (?=cheap|affordable)/,'')).replace(browseStart,'').replace(/^(?:me|some|a|an|the)\s+/,'').trim();
+ if(nearby)q=q.replace(/\b(?:near to me|near me|near to my|around me|close to me|near my|nearby|nearest|closest|near|around|close to|which|where|is|are|my location|my address|hotels?|restaurants?|eateries|food places?|food outlets?|open|to me|to|me|the|can i find)\b/g,' ').replace(/\s+/g,' ').trim();
+ // Refuse unknown exclusion terms rather than pretending they were checked.
+ if(/\b(?:without|avoid|allergic to|no)\b/.test(q)){
+  const allowed='peanuts?|groundnuts?|milk|dairy|eggs?|gluten|soy|soya|sesame|mustard|cashews?|almonds?|tree nuts?|nuts?|shellfish|fish|prawns?|shrimp|crustaceans|wheat';
+  q=q.replace(new RegExp('(?:,?\\s*)(?:without|avoid|allergic to|no)\\s+(?:'+allowed+')(?:\\s*(?:,|and|or|&)\\s*(?:'+allowed+'))*\\b','gi'),' ');
+  if(/\b(?:without|avoid|allergic|no)\b/.test(q))return null;
+ }
+ q=q.replace(/\b(?:under|below|at most|within|up to|in|budget(?: of)?)\s*₹?\s*\d[\d,]*(?:\s*(?:minutes?|mins?|rupees|rs\.?|inr))?\b/g,' ')
+ .replace(/\b(?:i am|i'm)\s+(?:vegetarian|veg|jain|eggetarian)\b/g,' ')
+ .replace(/\b(?:gluten|dairy)[ -]free\b/g,' ');
+ const spice=/\b(?:extra hot|very spicy)\b/.test(q)?'extra_hot':/\b(?:mild|less spicy|not spicy)\b/.test(q)?'mild':/\b(?:spicy|hot)\b/.test(q)?'hot':undefined;
+ q=q.replace(/\b(?:extra hot|very spicy|less spicy|not spicy|spicy|hot|mild)\b/g,' ')
+ .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|food|dishes|items|meals?|lunch|dinner|breakfast|options|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
+ if(/^(?:my cart|cart|my order|order status|my orders|payment|preferences|budget|address)$/.test(q))return null;
+ const selection=q?catalogSelection(q):null;
+ return {...hard,...(nearby?{sort_by:'distance',distinct_restaurants:true}:/\b(?:cheap|affordable|cheapest|budget friendly)\b/.test(t)?{sort_by:'price'}:{}),...(nonveg?{dish_diet:'nonveg'}:{}),...(quick&&!hard.max_eta_minutes?{max_eta_minutes:30}:{}),...(spice?{spice_level:spice}:{}),...(selection?.cuisine?{cuisine:selection.cuisine}:q?{query:q}:{}),limit:list?30:12};
+}
+// A new independent discovery starts a new meal search. Cart mutations and
+// follow-up edits retain the latest search's limits. Explicit personal diet
+// declarations and all conversation allergen exclusions remain sticky.
+export function conversationConstraints(previous:string[],message:string):Constraints{
+ const prior=previous.filter(m=>!helpIntent(m));
+ const all=[...prior,message];
+ const anchor=(m:string)=>isDiscovery(m)&&discoveryArgs(m)!==null&&!/^(?:show(?: me)? |give(?: me)? )?(?:more|other options|something else|more options)[.!?]*$/i.test(m.trim());
+ let start=0;
+ for(let i=0;i<all.length;i++)if(anchor(all[i]))start=i;
+ const hard=extractConstraints(all.slice(start));
+ const allergies=extractConstraints(all).exclude_allergens;
+ if(allergies?.length)hard.exclude_allergens=normalizeAllergens(allergies);
+ const personal=extractConstraints(all.filter(m=>/\b(?:i am|i'm|im|i follow)\s+(?:a\s+)?(?:vegetarian|veg|jain|eggetarian)\b/i.test(m))).diet;
+ const strength={nonveg:0,eggetarian:1,veg:2,jain:3};
+ if(personal&&(!hard.diet||strength[personal]>strength[hard.diet]))hard.diet=personal;
+ return hard;
+}
+export async function runDiscovery(message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome>{
+ const nearby=isNearbyRequest(message);const args=discoveryArgs(message);
+ if(!args)return {text:local(lang,['Which dish or food category should I search for? If you need to avoid an ingredient, please give its catalogue allergen category.','कौन-सा व्यंजन खोजूँ? यदि किसी सामग्री से बचना है तो उसकी कैटलॉग एलर्जी श्रेणी बताएं।','ಯಾವ ತಿನಿಸು ಹುಡುಕಬೇಕು? ಪದಾರ್ಥ ತಪ್ಪಿಸಬೇಕಾದರೆ ಅದರ ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ವರ್ಗ ತಿಳಿಸಿ.'])};
+ const data=await call('search_restaurants',args);
+ if(!Array.isArray(data?.results))return {text:tr(lang,'I could not search the menu. Please try again.')};
+ const seen=new Set<string>();const suggestions:GenieSuggestion[]=[];
+ for(const row of data.results){const d=row.dish;if(!d?.dish_id||!row.name)continue;const key=nearby?String(row.restaurant_id??row.name):d.name.toLowerCase()+':'+row.name.toLowerCase();if(seen.has(key))continue;seen.add(key);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,...(nearby&&Number.isFinite(row.distance_km)?{distance_km:row.distance_km}:{}),price:d.price,total_price:d.total_price,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});if(suggestions.length===(/\blist\b/.test(normal(message))?6:3))break}
+ if(!suggestions.length){const closed=closureText(data,lang);if(closed)return {text:closed,actions:['home']}}
+ if(!suggestions.length&&nearby)return {text:local(lang,['I found no nearby open Twiggy restaurants with a dish matching your saved diet, allergies, budget and delivery radius. I use your saved delivery coordinates, not live GPS. You can check your location in Preferences.','आपकी आहार, एलर्जी और बजट सीमाओं के अनुसार पास में कोई खुला Twiggy रेस्तरां नहीं मिला। मैं सहेजे गए डिलीवरी स्थान का उपयोग करता हूँ, लाइव GPS का नहीं। Preferences में स्थान देखें।','ನಿಮ್ಮ ಆಹಾರ, ಅಲರ್ಜಿ ಮತ್ತು ಬಜೆಟ್‌ಗೆ ಹೊಂದುವ ಹತ್ತಿರದ ತೆರೆದ Twiggy ರೆಸ್ಟೋರೆಂಟ್ ಸಿಗಲಿಲ್ಲ. ಉಳಿಸಿದ ವಿತರಣಾ ಸ್ಥಳ ಬಳಸುತ್ತೇನೆ, ಲೈವ್ GPS ಅಲ್ಲ. Preferences ನೋಡಿ.']),actions:['profile']};
+ if(!suggestions.length){const time=args.max_eta_minutes,price=args.max_price;return {text:local(lang,[`No available dish matches your current search, saved preferences${time?' within '+time+' minutes':''}${price?' and ₹'+price:''}. Your cart is unchanged. Would you like to try another cuisine or delivery time? I will keep your allergy and diet protections.`,`आपकी आहार और एलर्जी सीमाओं${time?' में '+time+' मिनट':''}${price?' और ₹'+price:''} के भीतर कोई उपलब्ध व्यंजन नहीं मिला। कार्ट नहीं बदला। कोई दूसरी शैली या डिलीवरी समय आज़माएँ?`,`ನಿಮ್ಮ ಆಹಾರ ಮತ್ತು ಅಲರ್ಜಿ ಮಿತಿಗಳಿಗೆ${time?' '+time+' ನಿಮಿಷದಲ್ಲಿ':''}${price?' ₹'+price+' ಒಳಗೆ':''} ಹೊಂದುವ ಲಭ್ಯ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಬೇರೆ ಪಾಕಶೈಲಿ ಅಥವಾ ವಿತರಣಾ ಸಮಯ ಪ್ರಯತ್ನಿಸೋಣವೇ?`])}}
+ if(nearby){
+ const lines=suggestions.map((d,i)=>`${i+1}. **${d.restaurant_name}** — ${d.distance_km===undefined?'':d.distance_km.toFixed(2)+' km away · '}${d.name} · ₹${d.total_price} · ${d.eta_minutes} min`).join('\n');
+ return {suggestions,text:local(lang,['Here are the closest open Twiggy restaurants with eligible dishes, ranked by straight-line distance from your saved delivery coordinates (city centre by default, not live GPS). Prices include delivery; choose a dish to add it to your cart.','आपके सहेजे गए डिलीवरी स्थान (डिफ़ॉल्ट शहर का केंद्र, लाइव GPS नहीं) से सीधे फ़ासले के अनुसार पास के खुले Twiggy रेस्तरां और योग्य व्यंजन नीचे हैं। कीमत में डिलीवरी शामिल है।','ಉಳಿಸಿದ ವಿತರಣಾ ಸ್ಥಳದಿಂದ (ಪೂರ್ವನಿಯೋಜಿತ ನಗರ ಕೇಂದ್ರ, ಲೈವ್ GPS ಅಲ್ಲ) ನೇರ ದೂರದ ಆಧಾರದಲ್ಲಿ ಹತ್ತಿರದ ತೆರೆದ Twiggy ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು ಮತ್ತು ಹೊಂದುವ ತಿನಿಸುಗಳು ಇಲ್ಲಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.'])+'\n\n'+lines};
+ }
+ const lines=suggestions.map((d,i)=>`${i+1}. **${d.name}** — ${d.restaurant_name} · ₹${d.total_price} · ${d.eta_minutes} min`).join('\n');
+ return {suggestions,text:local(lang,['Here are available matches from your local menu. Prices include delivery for one portion. Choose an option or say “add the first one”. Nothing has been added.','आपके स्थानीय मेनू में ये विकल्प मिले। कीमत एक हिस्से और डिलीवरी सहित है। कोई विकल्प चुनें। अभी कार्ट में कुछ नहीं जुड़ा है।','ನಿಮ್ಮ ಸ್ಥಳೀಯ ಮೆನುವಿನಲ್ಲಿ ಈ ಆಯ್ಕೆಗಳು ಲಭ್ಯ. ಬೆಲೆ ಒಂದು ಭಾಗ ಮತ್ತು ವಿತರಣೆ ಒಳಗೊಂಡಿದೆ. ಆಯ್ಕೆ ಮಾಡಿ. ಇನ್ನೂ ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.'])+'\n\n'+lines};
+}
+export function choiceId(message:string,options:GenieSuggestion[]|undefined):string|null{
+ if(!options?.length)return null;const t=normal(message);
+ const id=t.match(/^add dish ([a-z0-9_-]+) to my cart$/i)?.[1];if(id)return options.find(o=>o.dish_id.toLowerCase()===id)?.dish_id??null;
+ const ordinal=t.match(/^(?:please )?(?:add|order|choose|select|get me) (?:the )?(?:(first|second|third|fourth|fifth|sixth)(?: one| option)?|(?:option )?([1-6]))(?: to (?:my|the) cart)?$/);
+ return ordinal?options[ordinal[1]?['first','second','third','fourth','fifth','sixth'].indexOf(ordinal[1]):Number(ordinal[2])-1]?.dish_id??null:null;
+}
+export function isChoice(message:string){return /^(?:please )?(?:add|order|choose|select|get me) (?:the )?(?:dish [a-z0-9_-]+ to my cart|(?:first|second|third|fourth|fifth|sixth)(?: one| option)?|(?:option )?[1-6])(?: to (?:my|the) cart)?$/i.test(normal(message))}
+export function staleChoice(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['That option is no longer in the latest suggestions. Please search again before adding it.','वह विकल्प नवीनतम सुझावों में नहीं है। जोड़ने से पहले फिर खोजें।','ಆ ಆಯ್ಕೆ ಇತ್ತೀಚಿನ ಸಲಹೆಗಳಲ್ಲಿ ಇಲ್ಲ. ಸೇರಿಸುವ ಮೊದಲು ಮತ್ತೆ ಹುಡುಕಿ.'])}}
+export async function addChoice(dishId:string,call:Call,lang:GenieLanguage,quantity=1):Promise<AssistantOutcome>{
+ const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
+ if(cart.items.some((i:any)=>i.dish_id===dishId))return {text:local(lang,['That dish is already in your cart. Say “make it two” to change quantity, or review the cart.','वह व्यंजन पहले से कार्ट में है। मात्रा बदलने के लिए कहें या कार्ट देखें।','ಆ ತಿನಿಸು ಈಗಾಗಲೇ ಕಾರ್ಟ್‌ನಲ್ಲಿದೆ. ಪ್ರಮಾಣ ಬದಲಾಯಿಸಲು ತಿಳಿಸಿ ಅಥವಾ ಕಾರ್ಟ್ ನೋಡಿ.']),actions:['cart']};
+ const updated=await call('add_to_cart',{dish_id:dishId,quantity,...(Number.isInteger(cart.version)?{expected_version:cart.version}:{})});
+ if(!Array.isArray(updated?.items))return {text:tr(lang,'I could not add that dish under your current constraints. Your cart is unchanged.'),actions:['cart']};
+ return previewCart(call,lang);
+}
+export async function previewCart(call:Call,lang:GenieLanguage):Promise<AssistantOutcome>{
+ const p=await call('preview_order',{});if(!p?.confirmation_id||!Array.isArray(p.items))return {text:local(lang,['I could not validate the cart for checkout. It may be empty, changed, or outside your restrictions. Review the cart before ordering.','कार्ट की पुष्टि नहीं हो सकी। कार्ट खाली, बदला हुआ या आपकी सीमाओं से बाहर हो सकता है। ऑर्डर से पहले कार्ट देखें।','ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಅದು ಖಾಲಿ, ಬದಲಾಗಿರಬಹುದು ಅಥವಾ ಮಿತಿಗಳನ್ನು ಮೀರಿರಬಹುದು. ಆರ್ಡರ್ ಮೊದಲು ಕಾರ್ಟ್ ನೋಡಿ.']),actions:['cart']};
+ return {preview:p,text:previewReply(lang,p.total,p.eta_minutes,p.items.map((i:any)=>`${i.quantity} × ${i.name} — ₹${i.quantity*i.price}`).join('\n'),p.items[0]?.restaurant_name)};
+}
+export async function readCart(call:Call,lang:GenieLanguage):Promise<AssistantOutcome>{
+ const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
+ if(!cart.items.length)return {text:local(lang,['Your cart is empty. Find food or tell me what you’d like to order.','आपका कार्ट खाली है। भोजन खोजें या बताएं क्या ऑर्डर करना है।','ನಿಮ್ಮ ಕಾರ್ಟ್ ಖಾಲಿಯಾಗಿದೆ. ಆಹಾರ ಹುಡುಕಿ ಅಥವಾ ಬೇಕಾದ ಊಟ ತಿಳಿಸಿ.']),actions:['home']};
+ return {text:local(lang,['Your current cart:','आपका वर्तमान कार्ट:','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಕಾರ್ಟ್:'])+'\n'+cart.items.map((i:any)=>`- ${i.quantity} × ${i.name}`).join('\n')+'\n\n'+local(lang,['Total including delivery:','डिलीवरी सहित कुल:','ವಿತರಣೆ ಸೇರಿದಂತೆ ಒಟ್ಟು:'])+' ₹'+cart.total+' · '+cart.eta_minutes+' min',actions:['cart']};
+}
+export function noPending(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['There is no active order preview to confirm. Ask me to review your cart first.','पुष्टि के लिए कोई सक्रिय पूर्वावलोकन नहीं है। पहले कार्ट की समीक्षा करने को कहें।','ಖಚಿತಪಡಿಸಲು ಸಕ್ರಿಯ ಪೂರ್ವವೀಕ್ಷಣೆ ಇಲ್ಲ. ಮೊದಲು ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಲು ಹೇಳಿ.']),actions:['cart']}}
+export async function removeRequest(message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome|null>{
+ const m=normal(message).match(/^(?:please )?remove (?:the )?(.+?)(?: from (?:my|the) cart)?$/);if(!m)return null;
+ const query=m[1],cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
+ const matches=cart.items.filter((i:any)=>i.name.toLowerCase()===query||i.name.toLowerCase().replace(/ \((regular|large|combo|special)\)$/,'')===query||(query==='item'||query==='it')&&cart.items.length===1);
+ if(matches.length!==1)return {text:local(lang,['Which exact dish should I remove? Open your cart to choose an item.','कौन-सा व्यंजन हटाऊँ? कार्ट खोलकर चुनें।','ಯಾವ ತಿನಿಸು ತೆಗೆದುಹಾಕಬೇಕು? ಕಾರ್ಟ್ ತೆರೆದು ಆಯ್ಕೆ ಮಾಡಿ.']),actions:['cart']};
+ const result=await call('remove_from_cart',{cart_item_id:matches[0].cart_item_id});
+ if(!Array.isArray(result?.items))return {text:local(lang,['I could not remove that dish. Review your cart and try again.','व्यंजन हटा नहीं सका। कार्ट देखें और फिर कोशिश करें।','ತಿನಿಸು ತೆಗೆದುಹಾಕಲಾಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.']),actions:['cart']};
+ return {text:local(lang,[`Removed ${matches[0].name} from your cart. Current total ₹${result.total}. No order was placed.`,`${matches[0].name} कार्ट से हटा दिया। वर्तमान कुल ₹${result.total}। ऑर्डर नहीं किया गया।`,`${matches[0].name} ಕಾರ್ಟ್‌ನಿಂದ ತೆಗೆದುಹಾಕಲಾಗಿದೆ. ಈಗಿನ ಒಟ್ಟು ₹${result.total}. ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.`]),actions:['cart']};
+}

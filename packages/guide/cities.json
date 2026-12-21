@@ -1,0 +1,32 @@
+[
+  {
+    "city": "Bengaluru",
+    "latitude": 12.9716,
+    "longitude": 77.5946
+  },
+  {
+    "city": "Hyderabad",
+    "latitude": 17.385,
+    "longitude": 78.4867
+  },
+  {
+    "city": "Mumbai",
+    "latitude": 19.076,
+    "longitude": 72.8777
+  },
+  {
+    "city": "Chennai",
+    "latitude": 13.0827,
+    "longitude": 80.2707
+  },
+  {
+    "city": "Delhi",
+    "latitude": 28.6139,
+    "longitude": 77.209
+  },
+  {
+    "city": "Pune",
+    "latitude": 18.5204,
+    "longitude": 73.8567
+  }
+]

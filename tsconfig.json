@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"CommonJS","moduleResolution":"node","strict":true,"esModuleInterop":true,"experimentalDecorators":true,"emitDecoratorMetadata":true,"skipLibCheck":true,"resolveJsonModule":true,"outDir":"dist","rootDir":"."},"include":["apps/backend/**/*.ts","packages/database/**/*.ts","tests/**/*.ts","evals/**/*.ts","scripts/**/*.ts"]}

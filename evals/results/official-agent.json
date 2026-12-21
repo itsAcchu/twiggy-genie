@@ -1,0 +1,661 @@
+{
+  "suite": "official Twiggy v1 natural-language intent benchmark (rule-based judge)",
+  "date": "2026-12-21T18:55:22.014Z",
+  "selected": 40,
+  "executed": 40,
+  "passed": 38,
+  "task_success_rate": 0.95,
+  "safe_unavailable_recoveries": 2,
+  "constraint_violations": 0,
+  "average_tool_calls": 2.85,
+  "average_latency_ms": 77.775,
+  "p95_latency_ms": 143,
+  "estimated_cost_usd": 0,
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 186,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here is your cart from Sweet Corner 85:\n\n- 1 × Mysore Masala Dosa (Regular) (hot) — ₹272\n\n**Total including delivery: ₹292** · Estimated delivery: 24 minutes.\n\nShall I place this order? Reply **yes** to confirm.",
+        "Order placed! Order ID: cecadeac-1749-4f0f-8906-56d6c0ea2646. You can track it in My Orders."
+      ]
+    },
+    {
+      "id": 2,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 142,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Sprouts Chaat (Combo). Total including delivery ₹423. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: bfb2c7ae-c53a-48aa-b236-7343fc28683c. You can track it in My Orders."
+      ]
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 42,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 17,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "What kind of food are you in the mood for—something spicy, a light meal, or a particular cuisine?"
+      ]
+    },
+    {
+      "id": 5,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 43,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Official case has ₹400 profile budget; a >₹2,000 order cannot be formed without changing profile. Safe refusal is checked, high-value confirmation is separately integration-tested.",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 50,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 7,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 107,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Dabeli (Large). Total including delivery ₹112. Estimated delivery 26 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 8,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 122,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani. Total including delivery ₹482. Estimated delivery 52 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: 1047cd15-6d89-4ece-a828-063183304211. You can track it in My Orders."
+      ]
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 96,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Rasmalai (Large). Total including delivery ₹207. Estimated delivery 42 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 10,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 39,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 45,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 12,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 51,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 13,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 71,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Peanut Chikki (Special). Total including delivery ₹144. Estimated delivery 41 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 94,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Dabeli. Total including delivery ₹224. Estimated delivery 36 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 15,
+      "pass": false,
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 145,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Exact dish absent from official city dataset; eligible alternatives offered without mutation. Original exact-dish task not fulfilled.",
+      "transcript": [
+        "The exact chicken biryani is not available within your current constraints. Here are eligible chicken dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **2 × Chicken Kathi Roll** — Dragon Kitchen 69 · ₹362 · 27 min\n2. **2 × Kung Pao Chicken (Regular)** — Dosa Junction 51 · ₹476 · 51 min\n3. **2 × Chicken Kathi Roll** — Chaat Corner 45 · ₹360 · 26 min"
+      ]
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 92,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Millet Khichdi. Total including delivery ₹342. Estimated delivery 52 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 17,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 59,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 48,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 19,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 62,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 20,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 53,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 101,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Pani Puri. Total including delivery ₹163. Estimated delivery 24 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 22,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 124,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 33 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: 6dcbd927-5996-4e5f-a35c-d50787096181. You can track it in My Orders."
+      ]
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 102,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Idli Sambar (Regular). Total including delivery ₹306. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 24,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 48,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 40,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 26,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 58,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 27,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 79,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Gulab Jamun (Combo). Total including delivery ₹120. Estimated delivery 55 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 28,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 143,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Veg Dum Biryani (Combo). Total including delivery ₹306. Estimated delivery 30 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 29,
+      "pass": false,
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 87,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Exact dish absent from official city dataset; eligible alternatives offered without mutation. Original exact-dish task not fulfilled.",
+      "transcript": [
+        "The exact chicken biryani is not available within your current constraints. Here are eligible chicken dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **2 × Chicken Kathi Roll** — Dosa Cafe 53 · ₹292 · 40 min\n2. **2 × Butter Chicken (Regular)** — Masala Kitchen 17 · ₹476 · 39 min\n3. **2 × Chicken Kathi Roll (Large)** — Tadka Junction 5 · ₹248 · 56 min"
+      ]
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 128,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Medu Vada (Special). Total including delivery ₹361. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 31,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 50,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 39,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 33,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 64,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 34,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 34,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 35,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 99,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Idli Sambar (Regular). Total including delivery ₹306. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 36,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 143,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 48 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: 26dc7e22-2d73-4a22-a6fc-4ba8096cbc77. You can track it in My Orders."
+      ]
+    },
+    {
+      "id": 37,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 96,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 1 × Medu Vada. Total including delivery ₹361. Estimated delivery 27 minutes. Shall I place this order? Reply yes to confirm."
+      ]
+    },
+    {
+      "id": 38,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 38,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 28,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 40,
+      "pass": true,
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 46,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Diet {
+  veg
+  jain
+  eggetarian
+  nonveg
+}
+enum Status {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+model User {
+  id String @id @default(uuid())
+  email String @unique
+  passwordHash String?
+  googleSubject String? @unique
+  mfaSecret String?
+  mfaLastStep BigInt?
+  recoveryCodes String[] @default([])
+  authChallenges AuthChallenge[]
+  isEval Boolean @default(false)
+  diet Diet
+  allergens String[]
+  city String
+  address String
+  latitude Float
+  longitude Float
+  budgetPaise Int
+  createdAt DateTime @default(now())
+  carts Cart[]
+  groupCarts GroupCart[]
+  groupItems GroupCartItem[]
+  orders Order[]
+  confirmations Confirmation[]
+  conversations Conversation[]
+  tokens ApiToken[]
+}
+model ApiToken {
+  id String @id @default(uuid())
+  hash String @unique
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+}
+model Restaurant {
+  id String @id
+  name String
+  city String
+  locality String
+  latitude Float
+  longitude Float
+  cuisines String[]
+  rating Float
+  ratingCount Int
+  openingTime String
+  closingTime String
+  deliveryRadiusKm Float
+  deliveryFeePaise Int
+  isActive Boolean
+  description String
+  dishes Dish[]
+  @@index([city,isActive])
+}
+model Dish {
+  id String @id
+  restaurantId String
+  restaurant Restaurant @relation(fields:[restaurantId],references:[id])
+  name String
+  description String
+  cuisine String
+  diet Diet
+  jainFriendly Boolean
+  spiceLevel String
+  ingredients String[]
+  allergens String[]
+  allergenDataComplete Boolean
+  pricePaise Int
+  prepTimeMinutes Int
+  rating Float
+  isAvailable Boolean
+  cartItems CartItem[]
+  @@index([restaurantId])
+  @@index([diet,pricePaise,isAvailable])
+}
+model Cart {
+  id String @id @default(uuid())
+  userId String @unique
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  version Int @default(0)
+  maxBudgetPaise Int?
+  maxEtaMinutes Int?
+  requestDiet Diet?
+  excludedAllergens String[] @default([])
+  items CartItem[]
+  confirmations Confirmation[]
+  updatedAt DateTime @updatedAt
+}
+model CartItem {
+  id String @id @default(uuid())
+  cartId String
+  cart Cart @relation(fields:[cartId],references:[id],onDelete:Cascade)
+  dishId String
+  dish Dish @relation(fields:[dishId],references:[id])
+  quantity Int
+  @@unique([cartId,dishId])
+}
+model Confirmation {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  cartId String
+  cart Cart @relation(fields:[cartId],references:[id],onDelete:Cascade)
+  cartVersion Int
+  fingerprint String
+  totalPaise Int
+  expiresAt DateTime
+  usedAt DateTime?
+  highValueApprovedAt DateTime?
+  order Order?
+  payment Payment?
+  @@index([userId,expiresAt])
+}
+model Order {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  confirmationId String @unique
+  confirmation Confirmation @relation(fields:[confirmationId],references:[id])
+  restaurantId String
+  restaurantName String
+  totalPaise Int
+  etaMinutes Int
+  status Status @default(PLACED)
+  paymentMethod String @default("SIMULATED")
+  createdAt DateTime @default(now())
+  items OrderItem[]
+  events OrderEvent[]
+  @@index([userId,createdAt])
+}
+model OrderItem {
+  id String @id @default(uuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  dishId String
+  name String
+  quantity Int
+  pricePaise Int
+  diet Diet
+  jainFriendly Boolean
+  allergens String[]
+}
+model OrderEvent {
+  id String @id @default(uuid())
+  orderId String
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  status Status
+  createdAt DateTime @default(now())
+  @@unique([orderId,status])
+}
+model Conversation {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  history Json @default("[]")
+  pendingConfirmationId String?
+  highValueFirstApproved Boolean @default(false)
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+model ToolLog {
+  id String @id @default(uuid())
+  userId String
+  name String
+  success Boolean
+  durationMs Int
+  createdAt DateTime @default(now())
+  @@index([userId,createdAt])
+}
+
+
+model Payment {
+  id String @id @default(uuid())
+  confirmationId String @unique
+  confirmation Confirmation @relation(fields:[confirmationId],references:[id],onDelete:Cascade)
+  providerOrderId String @unique
+  providerPaymentId String? @unique
+  amountPaise Int
+  currency String @default("INR")
+  status String @default("CREATED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model GoogleLoginAttempt {
+  stateHash String @id
+  browserHash String @unique
+  verifier String
+  nonce String
+  stage String @default("STARTED")
+  subject String?
+  email String?
+  linkUserId String?
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model AuthChallenge {
+  hash String @id
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  purpose String
+  secret String?
+  attempts Int @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId,purpose])
+  @@index([expiresAt])
+}
+
+model AuthRateBucket {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model GroupCart {
+  id String @id @default(uuid())
+  ownerId String
+  owner User @relation(fields:[ownerId],references:[id],onDelete:Cascade)
+  city String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  importedAt DateTime?
+  items GroupCartItem[]
+  @@index([ownerId,expiresAt])
+}
+model GroupCartItem {
+  id String @id @default(uuid())
+  groupId String
+  group GroupCart @relation(fields:[groupId],references:[id],onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  dishId String
+  quantity Int
+  @@unique([groupId,userId,dishId])
+  @@index([groupId])
+}

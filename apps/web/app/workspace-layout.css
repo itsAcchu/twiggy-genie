@@ -1,0 +1,68 @@
+/* The main workspace adapts to its actual width after both sidebars are allocated. */
+.shell>.center{container-name:workspace;container-type:inline-size;min-width:0;min-height:0}
+.shell[data-page="orders"]>.center,.shell[data-page="cart"]>.center,.shell[data-page="group"]>.center,.shell[data-page="profile"]>.center,.shell[data-page="mcp"]>.center{background:#f6f7f3}
+.center>.commerce-page,.center>.group-page,.center>.preferences-page,.center>.connect-page{width:100%;max-width:none;margin:0;flex:1;min-height:0;min-width:0;overflow:auto;padding:28px clamp(18px,2.5cqw,40px) 32px;background:transparent}
+.center>.preferences-page{margin:0}
+.center>.connect-page{background:transparent}
+.center>.commerce-page .history-list,.center>.commerce-page .checkout-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+.center>.commerce-page .history-card,.center>.commerce-page .checkout-card{padding:20px}
+.center>.commerce-page .history-actions button{min-width:0;white-space:normal}
+.center>.commerce-page .history-title h2,.center>.commerce-page .checkout-item-info h3,.center>.group-page .group-row>div{overflow-wrap:anywhere}
+.center>.commerce-page .delivery-tracking-grid{grid-template-columns:minmax(0,1fr)}
+.center>.commerce-page .checkout-card-heading .pill{white-space:normal}
+.center>.commerce-page #checkout-review:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.center>.group-page .group-hero,.center>.group-page .group-card{width:100%;max-width:none}
+.center>.group-page .group-link input{min-width:0}
+.center>.group-page .group-row{min-width:0;gap:12px}
+.center>.group-page .group-row>div{min-width:0}
+.center>.group-page .group-row>span{white-space:nowrap}
+.center>.preferences-page .preferences-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+.center>.preferences-page .preferences-form{grid-template-columns:minmax(0,1fr);align-items:start}
+.center>.preferences-page .preferences-security{grid-template-columns:minmax(0,1fr)}
+.center>.preferences-page .preferences-input-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.center>.connect-page .connect-grid{grid-template-columns:minmax(0,1fr);align-items:stretch}
+.center>.connect-page .connect-clients{margin-top:0}
+.center>.connect-page .connect-capabilities{grid-template-columns:repeat(2,minmax(0,1fr))}
+.center>.connect-page .connect-tool-grid{grid-template-columns:minmax(0,1fr)}
+.center>.connect-page .connect-code-row pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+@container workspace (min-width:720px){
+ .center>.commerce-page .delivery-tracking-grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ .center>.preferences-page .preferences-security{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .center>.preferences-page .preferences-aside-heading{grid-column:1/-1}
+ .center>.connect-page .connect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .center>.connect-page .connect-clients{grid-column:1/-1}
+ .center>.connect-page .connect-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container workspace (min-width:900px){
+ .center>.commerce-page .history-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .center>.commerce-page .checkout-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+ .center>.connect-page .connect-capabilities{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container workspace (min-width:1040px){
+ .center>.preferences-page .preferences-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+ .center>.preferences-page .preferences-security{grid-template-columns:minmax(0,1fr)}
+}
+@container workspace (min-width:1400px){
+ .center>.preferences-page .preferences-grid{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}
+ .center>.preferences-page .preferences-form{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .center>.preferences-page .preferences-actions,.center>.preferences-page .preferences-form>.preferences-hint,.center>.preferences-page .preferences-form-error{grid-column:1/-1}
+ .center>.preferences-page .preferences-input-grid{grid-template-columns:minmax(0,1fr)}
+ .center>.connect-page .connect-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1.15fr)}
+ .center>.connect-page .connect-clients{grid-column:auto}
+ .center>.connect-page .connect-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container workspace (max-width:600px){
+ .center>.commerce-page .commerce-intro{flex-direction:column;align-items:flex-start;gap:10px}
+ .center>.commerce-page .history-top{gap:8px;flex-wrap:wrap}
+ .center>.commerce-page .history-image,.center>.commerce-page .checkout-image{width:52px;height:52px}
+ .center>.commerce-page .history-title h2{font-size:16px}
+ .center>.commerce-page .history-card,.center>.commerce-page .checkout-card{padding:14px}
+ .center>.commerce-page .checkout-item{gap:8px;flex-wrap:wrap}
+ .center>.commerce-page .checkout-item-end{margin-left:auto}
+ .center>.preferences-page .preferences-input-grid{grid-template-columns:minmax(0,1fr)}
+ .center>.group-page .group-link{flex-wrap:wrap}
+}
+@media(max-width:760px){
+ .shell>.center{min-height:65vh}
+ .center>.commerce-page,.center>.group-page,.center>.preferences-page,.center>.connect-page{padding:18px 12px 28px;overflow:visible;flex:none}
+}

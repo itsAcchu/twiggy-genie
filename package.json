@@ -1,0 +1,49 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "generate:data": "node datasets/scripts/generate.mjs",
+    "validate:data": "node datasets/scripts/validate.mjs",
+    "check:publish": "node scripts/check-public-files.mjs",
+    "check:release": "node --import tsx scripts/check-release.ts",
+    "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
+    "db:seed": "node --import tsx packages/database/seed.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:api": "tsc -p tsconfig.build.json",
+    "build:web": "pnpm --filter @twiggy/web build",
+    "dev:api": "tsx watch apps/backend/src/main.ts",
+    "start": "node dist/apps/backend/src/main.js",
+    "eval": "node --import tsx evals/run.ts",
+    "eval:commerce": "node --import tsx evals/commerce.ts",
+    "test:seed": "node --import tsx tests/seed-upgrade.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "@prisma/client": "6.19.0",
+    "ai": "^5.0.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "jose": "6.3.1",
+    "qrcode": "1.5.4",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/qrcode": "1.5.5",
+    "prisma": "6.19.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

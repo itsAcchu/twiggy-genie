@@ -1,0 +1,35 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: twiggy
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-timeout=3s --health-retries=10
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/twiggy
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_MFA_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install -g pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:publish
+      - run: pnpm validate:data
+      - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed && pnpm test:seed
+      - run: pnpm typecheck && pnpm build:api && pnpm build:web
+      - run: |
+          WEB_ORIGIN=http://127.0.0.1:3001 NODE_ENV=test TWIGGY_TEST_CATALOG_TIME=2026-12-21T13:00:00Z PORT=3001 EVAL_TOKEN_RATE_LIMIT=300 MCP_RATE_LIMIT=2000 CHAT_RATE_LIMIT=200 pnpm start > /tmp/twiggy.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3001/health/ready && break; sleep 1; done
+          TEST_WEB_ORIGIN=http://127.0.0.1:3001 TEST_BASE_URL=http://127.0.0.1:3001 pnpm test
+          EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval:commerce
+          EVAL_BASE_URL=http://127.0.0.1:3001 EVAL_ALLOW_KNOWN_UNAVAILABLE=1 pnpm eval
+          RELEASE_BASE_URL=http://127.0.0.1:3001 pnpm check:release

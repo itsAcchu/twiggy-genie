@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: twiggy
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy_dev_password
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [twiggy_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U twiggy -d twiggy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://twiggy:twiggy_dev_password@postgres:5432/twiggy
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      AUTH_MFA_KEY: ${AUTH_MFA_KEY:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      INWORLD_API_KEY: ${INWORLD_API_KEY:-}
+      INWORLD_TTS_MODEL: ${INWORLD_TTS_MODEL:-inworld-tts-2}
+      INWORLD_TTS_VOICE: ${INWORLD_TTS_VOICE:-Ashley}
+      GENIE_TTS_ENABLED: ${GENIE_TTS_ENABLED:-1}
+      WEATHER_ENABLED: ${WEATHER_ENABLED:-1}
+      GENIE_TTS_VOICE: ${GENIE_TTS_VOICE:-daniel}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      PUBLIC_ORIGIN: http://localhost:3001
+      PORT: 3001
+      SEED_ON_START: "1"
+    ports: ["127.0.0.1:3001:3001"]
+volumes:
+  twiggy_data:

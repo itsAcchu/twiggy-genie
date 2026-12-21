@@ -1,0 +1,324 @@
+{
+  "aloo paratha": {
+    "src": "/dishes/aloo-paratha.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AAloo_Paratha_Curd.jpg",
+    "author": "DineshGowd",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Aloo_Paratha_Curd.jpg"
+  },
+  "bhel puri": {
+    "src": "/dishes/bhel-puri.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHaldiram%27s_Bhel_Puri.jpg",
+    "author": "Aashita Kawatra",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/db/Haldiram%27s_Bhel_Puri.jpg"
+  },
+  "butter chicken": {
+    "src": "/dishes/butter-chicken.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AButter_Chicken%2C_Goa.jpg",
+    "author": "Shairilay",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Butter_Chicken%2C_Goa.jpg"
+  },
+  "chettinad chicken": {
+    "src": "/dishes/chettinad-chicken.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChicken_Chettinad.jpg",
+    "author": "Thamizhpparithi Maari",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Chicken_Chettinad.jpg"
+  },
+  "chicken kathi roll": {
+    "src": "/dishes/chicken-kathi-roll.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Chicken_Kathi_Roll_(5646735923).jpg",
+    "author": "Andy Mitchell from Glasgow, UK",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/25/Chicken_Kathi_Roll_%285646735923%29.jpg"
+  },
+  "chilli paneer": {
+    "src": "/dishes/chilli-paneer.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChilli_Paneer.JPG",
+    "author": "Arsonarfield",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Chilli_Paneer.JPG"
+  },
+  "chocolate brownie": {
+    "src": "/dishes/chocolate-brownie.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AChocolate_Brownie_with_toppings_of_white_and_dark_chocochips.jpg",
+    "author": "Kavaljeet Singh",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Chocolate_Brownie_with_toppings_of_white_and_dark_chocochips.jpg"
+  },
+  "chole bhature": {
+    "src": "/dishes/chole-bhature.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACHOLE_BHATURE.JPG",
+    "author": "AASTHA MITTAL",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/00/CHOLE_BHATURE.JPG"
+  },
+  "crab masala": {
+    "src": "/dishes/crab-masala.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACrab_masala.jpg",
+    "author": "Kajori.p",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Crab_masala.jpg"
+  },
+  "dabeli": {
+    "src": "/dishes/dabeli.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ADabeli.jpg",
+    "author": "Noopur28",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/63/Dabeli.jpg"
+  },
+  "dal makhani": {
+    "src": "/dishes/dal-makhani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ADal-Makhani.jpg",
+    "author": "Yugaljoshi",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Dal-Makhani.jpg"
+  },
+  "egg biryani": {
+    "src": "/dishes/egg-biryani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AEgg_Biryani_in_a_restaurant.jpg",
+    "author": "Medhi jyoti",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/16/Egg_Biryani_in_a_restaurant.jpg"
+  },
+  "egg fried rice": {
+    "src": "/dishes/egg-fried-rice.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AEgg_Fried_rice.jpg",
+    "author": "Anna Ekambaram",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Egg_Fried_rice.jpg"
+  },
+  "fish fry": {
+    "src": "/dishes/fish-fry.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFish_Fry%2C_Salad_and_Sauce.jpg",
+    "author": "Agamani Saha",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/Fish_Fry%2C_Salad_and_Sauce.jpg"
+  },
+  "fruit custard": {
+    "src": "/dishes/fruit-custard.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AFruit_Custard.jpg",
+    "author": "Maysara4u",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Fruit_Custard.jpg"
+  },
+  "grilled chicken bowl": {
+    "src": "/dishes/grilled-chicken-bowl.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHotFreshGrilledChickenBowl.jpg",
+    "author": "Amar Nath Adak",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/20/HotFreshGrilledChickenBowl.jpg"
+  },
+  "gulab jamun": {
+    "src": "/dishes/gulab-jamun.webp",
+    "source": "https://commons.wikimedia.org/wiki/File:Gulab_Jamuns.jpg",
+    "author": "Amit.jay32",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Gulab_Jamuns.jpg"
+  },
+  "hyderabadi chicken biryani": {
+    "src": "/dishes/hyderabadi-chicken-biryani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHyderabadi_Chicken_Biryani.jpg",
+    "author": "Garrett Ziegler from New York, United States",
+    "license": "https://creativecommons.org/licenses/by/2.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Hyderabadi_Chicken_Biryani.jpg"
+  },
+  "idli sambar": {
+    "src": "/dishes/idli-sambar.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AIdli_with_Sambar.jpg",
+    "author": "Gpics at English Wikipedia",
+    "license": "https://creativecommons.org/licenses/by-sa/2.5",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Idli_with_Sambar.jpg"
+  },
+  "jeera rice": {
+    "src": "/dishes/jeera-rice.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AJeera_Rice.jpg",
+    "author": "Choudhuryabir",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Jeera_Rice.jpg"
+  },
+  "kadai paneer": {
+    "src": "/dishes/kadai-paneer.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKadai_Paneer_the_Indian_recipe.jpg",
+    "author": "CHAO 777",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/79/Kadai_Paneer_the_Indian_recipe.jpg"
+  },
+  "kung pao chicken": {
+    "src": "/dishes/kung-pao-chicken.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKung_Pao_Chicken_1.jpg",
+    "author": "Wheeler Cowperthwaite",
+    "license": "https://creativecommons.org/licenses/by/2.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/Kung_Pao_Chicken_1.jpg"
+  },
+  "lemon rice": {
+    "src": "/dishes/lemon-rice.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ALemon_rice.jpg",
+    "author": "Hrishikes",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/05/Lemon_rice.jpg"
+  },
+  "masala dosa": {
+    "src": "/dishes/masala-dosa.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMASALA_DOSA.jpg",
+    "author": "Sharath Prasad",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/1b/MASALA_DOSA.jpg"
+  },
+  "medu vada": {
+    "src": "/dishes/medu-vada.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMedu_Vadas.JPG",
+    "author": "Mdsmds0",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Medu_Vadas.JPG"
+  },
+  "millet khichdi": {
+    "src": "/dishes/millet-khichdi.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AKodo_millet_khichdi.jpg",
+    "author": "Medhi jyoti",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/58/Kodo_millet_khichdi.jpg"
+  },
+  "mutton biryani": {
+    "src": "/dishes/mutton-biryani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMutton-Biryani.jpg",
+    "author": "Rashid Jorvee",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/42/Mutton-Biryani.jpg"
+  },
+  "mysore masala dosa": {
+    "src": "/dishes/mysore-masala-dosa.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMysuru_Masala_Dosa_-_Naivedyam_-_Karnataka_-_KaedeNaga002.jpg",
+    "author": "KaedeNaga",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/70/Mysuru_Masala_Dosa_-_Naivedyam_-_Karnataka_-_KaedeNaga002.jpg"
+  },
+  "paneer biryani": {
+    "src": "/dishes/paneer-biryani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ACashew_paneer_%26_Veg_Biriyani.jpg",
+    "author": "Sidhabiswanath",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/49/Cashew_paneer_%26_Veg_Biriyani.jpg"
+  },
+  "paneer butter masala": {
+    "src": "/dishes/paneer-butter-masala.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3APaneer_Butter_Masala_by_me.jpg",
+    "author": "TabassumJawed",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/07/Paneer_Butter_Masala_by_me.jpg"
+  },
+  "paneer tikka salad": {
+    "src": "/dishes/paneer-tikka-salad.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3APaneer_Tikka_in_Food.jpg",
+    "author": "Wannabefoodii",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/06/Paneer_Tikka_in_Food.jpg"
+  },
+  "pani puri": {
+    "src": "/dishes/pani-puri.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3APani_Puri-Street_food.jpg",
+    "author": "Rutvi Mistry",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Pani_Puri-Street_food.jpg"
+  },
+  "pav bhaji": {
+    "src": "/dishes/pav-bhaji.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3APav_Bhaji%2C_New_Delhi.jpg",
+    "author": "Bulbul10",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/94/Pav_Bhaji%2C_New_Delhi.jpg"
+  },
+  "peanut chikki": {
+    "src": "/dishes/peanut-chikki.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3APeanut_Chikki.JPG",
+    "author": "Zeel Patel",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Peanut_Chikki.JPG"
+  },
+  "prawn curry": {
+    "src": "/dishes/prawn-curry.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHomemade_prawn_curry.jpg",
+    "author": "Asifaminvb",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/48/Homemade_prawn_curry.jpg"
+  },
+  "quinoa salad": {
+    "src": "/dishes/quinoa-salad.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AQuinoa_salad_%283329169850%29.jpg",
+    "author": "Karen and Brad Emerson",
+    "license": "https://creativecommons.org/licenses/by/2.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Quinoa_salad_%283329169850%29.jpg"
+  },
+  "rasmalai": {
+    "src": "/dishes/rasmalai.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARasmalai%2C_Indian_Dessert.jpg",
+    "author": "Avanthika Duraiswamy",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Rasmalai%2C_Indian_Dessert.jpg"
+  },
+  "rava upma": {
+    "src": "/dishes/rava-upma.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARava_Upma_%28Suji_or_Semolina_Upma%29.JPG",
+    "author": "Mdsmds0",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/44/Rava_Upma_%28Suji_or_Semolina_Upma%29.JPG"
+  },
+  "rogan josh": {
+    "src": "/dishes/rogan-josh.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ARogan_Josh.JPG",
+    "author": "Miansari66",
+    "license": "Public domain",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Rogan_Josh.JPG"
+  },
+  "schezwan fried rice": {
+    "src": "/dishes/schezwan-fried-rice.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASchezwan_fried_rice.jpg",
+    "author": "Thamizhpparithi Maari",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/71/Schezwan_fried_rice.jpg"
+  },
+  "sprouts chaat": {
+    "src": "/dishes/sprouts-chaat.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ASprout_chaat.jpg",
+    "author": "Sraddhs",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Sprout_chaat.jpg"
+  },
+  "vada pav": {
+    "src": "/dishes/vada-pav.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AVADA_PAV.jpg",
+    "author": "Yesha01",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b3/VADA_PAV.jpg"
+  },
+  "veg dum biryani": {
+    "src": "/dishes/veg-dum-biryani.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AMughlai_Delicacy_Vegetable_Dum_Biryani_%26_Apple_Raita.jpg",
+    "author": "Aryan786Tandon",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/00/Mughlai_Delicacy_Vegetable_Dum_Biryani_%26_Apple_Raita.jpg"
+  },
+  "veg hakka noodles": {
+    "src": "/dishes/veg-hakka-noodles.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AHakka_Noodles_Veg.jpg",
+    "author": "Farhana Sayyed",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Hakka_Noodles_Veg.jpg"
+  },
+  "veg manchurian": {
+    "src": "/dishes/veg-manchurian.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3AVeg_manchurian_recipe.jpg",
+    "author": "Kvr.lohith",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/47/Veg_manchurian_recipe.jpg"
+  },
+  "veg thali (coastal)": {
+    "src": "/dishes/veg-thali-coastal.webp",
+    "source": "https://commons.wikimedia.org/wiki/File%3ATamil_Nadu%27s_Veg_Thali.jpg",
+    "author": "Lokeswaran Kaliyappan",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Tamil_Nadu%27s_Veg_Thali.jpg"
+  }
+}

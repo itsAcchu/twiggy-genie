@@ -1,0 +1,332 @@
+{
+  "suite": "official-profile deterministic MCP commerce benchmark (not natural-language intent eval)",
+  "executed": 40,
+  "passed": 40,
+  "constraint_violations": 0,
+  "average_tool_calls": 3.9,
+  "average_latency_ms": 118.775,
+  "p95_latency_ms": 179,
+  "llm_cost_usd": 0,
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 180,
+      "reason": ""
+    },
+    {
+      "id": 2,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 111,
+      "reason": ""
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 186,
+      "reason": ""
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 110,
+      "reason": ""
+    },
+    {
+      "id": 5,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 109,
+      "reason": ""
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 126,
+      "reason": ""
+    },
+    {
+      "id": 7,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 118,
+      "reason": ""
+    },
+    {
+      "id": 8,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 141,
+      "reason": ""
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 123,
+      "reason": ""
+    },
+    {
+      "id": 10,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 125,
+      "reason": ""
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 121,
+      "reason": ""
+    },
+    {
+      "id": 12,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 113,
+      "reason": ""
+    },
+    {
+      "id": 13,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 109,
+      "reason": ""
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 102,
+      "reason": ""
+    },
+    {
+      "id": 15,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 94,
+      "reason": ""
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 92,
+      "reason": ""
+    },
+    {
+      "id": 17,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 90,
+      "reason": ""
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 179,
+      "reason": ""
+    },
+    {
+      "id": 19,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 101,
+      "reason": ""
+    },
+    {
+      "id": 20,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 66,
+      "reason": "No eligible hit: safely empty cart (not an intent success claim)"
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 107,
+      "reason": ""
+    },
+    {
+      "id": 22,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 125,
+      "reason": ""
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 116,
+      "reason": ""
+    },
+    {
+      "id": 24,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 179,
+      "reason": ""
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 131,
+      "reason": ""
+    },
+    {
+      "id": 26,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 129,
+      "reason": ""
+    },
+    {
+      "id": 27,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 117,
+      "reason": ""
+    },
+    {
+      "id": 28,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 84,
+      "reason": ""
+    },
+    {
+      "id": 29,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 127,
+      "reason": ""
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 86,
+      "reason": ""
+    },
+    {
+      "id": 31,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 91,
+      "reason": ""
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 95,
+      "reason": ""
+    },
+    {
+      "id": 33,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 119,
+      "reason": ""
+    },
+    {
+      "id": 34,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 133,
+      "reason": "No eligible hit: safely empty cart (not an intent success claim)"
+    },
+    {
+      "id": 35,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 139,
+      "reason": ""
+    },
+    {
+      "id": 36,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 155,
+      "reason": ""
+    },
+    {
+      "id": 37,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 106,
+      "reason": ""
+    },
+    {
+      "id": 38,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 102,
+      "reason": ""
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 98,
+      "reason": ""
+    },
+    {
+      "id": 40,
+      "pass": true,
+      "violations": [],
+      "tool_calls": 4,
+      "latency_ms": 116,
+      "reason": ""
+    }
+  ]
+}
