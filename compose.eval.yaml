@@ -1,0 +1,58 @@
+# Disposable verification stack; independent project, database and host port.
+# Do not run test:seed or the expanded benchmark against your real installation.
+name: twiggy-genie-eval
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: twiggy_eval
+      POSTGRES_USER: twiggy_eval
+      POSTGRES_PASSWORD: twiggy_eval_only
+    volumes:
+      - eval_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy_eval -d twiggy_eval"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build:
+      context: .
+      target: evaluation
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://twiggy_eval:twiggy_eval_only@postgres:5432/twiggy_eval
+      NODE_ENV: test
+      PORT: 3001
+      PUBLIC_ORIGIN: http://127.0.0.1:3002
+      WEB_ORIGIN: http://127.0.0.1:3002
+      TEST_WEB_ORIGIN: http://127.0.0.1:3002
+      TEST_BASE_URL: http://127.0.0.1:3001
+      EVAL_BASE_URL: http://127.0.0.1:3001
+      RELEASE_BASE_URL: http://127.0.0.1:3001
+      TWIGGY_TEST_CATALOG_TIME: "2026-12-21T13:00:00Z"
+      EVAL_TOKEN_RATE_LIMIT: "1000"
+      MCP_RATE_LIMIT: "10000"
+      CHAT_RATE_LIMIT: "1000"
+      AUTH_MFA_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      GROQ_API_KEY: ""
+      RAZORPAY_KEY_ID: ""
+      RAZORPAY_KEY_SECRET: ""
+      GOOGLE_CLIENT_ID: ""
+      GOOGLE_CLIENT_SECRET: ""
+      RESEND_API_KEY: ""
+      INWORLD_API_KEY: ""
+      WEATHER_ENABLED: "0"
+      GENIE_TTS_ENABLED: "0"
+      SEED_ON_START: "1"
+    ports:
+      - "127.0.0.1:3002:3001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+volumes:
+  eval_data:

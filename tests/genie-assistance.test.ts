@@ -1,3 +1,4 @@
+import {parsePlan} from '../apps/backend/src/intelligence';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {guideReply,helpIntent,isDiscovery,discoveryArgs,runDiscovery,allowsModelMutation,unsupportedExclusion,choiceId,addChoice,readCart,previewCart,removeRequest} from '../apps/backend/src/genie-assistance';
@@ -10,6 +11,7 @@ test('guide queries are localized and expose safe navigation only',()=>{
  for(const message of ['hello Genie','How do I order food?','How do I pay for my order?','How do I track my order?','How to cancel food?','How to change my address?','What is MCP?','Thanks']){
   for(const lang of ['en','hi','kn'] as const){const r=guideReply(message,lang);assert(r, message);assert(languageMatches(lang,r.text),message+' '+lang);assert(!r.preview);assert(!r.suggestions)}
  }
+ assert.equal(helpIntent('hey, add the first dish'),null);
  assert.equal(helpIntent('order something spicy under ₹300'),null);
  assert.equal(guideReply('How do I order food?','en')?.actions?.join(','),'home,cart');
  assert.match(guideReply('How do I pay for my order?','en')!.text,/No real money/);
@@ -32,7 +34,7 @@ test('discovery parses time, diet, budget, allergen, name and cuisines without m
 test('model mutation gate rejects informational requests and keeps explicit edits',()=>{
  for(const t of ['How do I add food?','Can I order food?','Find something spicy','Recommend me lunch','What can I eat?','Tell me a joke','What is my order status?'])assert.equal(allowsModelMutation(t),false,t);
  for(const t of ['Order something spicy','Please add a dosa','Can you remove the dosa','Swap the paneer','Make it two','Cancel my latest order'])assert(allowsModelMutation(t),t);
- assert(genieQuickPrompts.every(p=>guideReply(p.message,'en')||isDiscovery(p.message)||['Where is my order?','Show my cart'].includes(p.message)));
+ assert(genieQuickPrompts.every(p=>guideReply(p.message,'en')||parsePlan(p.message)||isDiscovery(p.message)||['Where is my order?','Show my cart'].includes(p.message)));
 });
 test('selecting a current suggestion checks cart version, previews, and avoids repeat add',async()=>{
  assert.equal(choiceId('Add the first one',[suggestion]),dish.dish_id);assert.equal(choiceId('Add dish D0001 to my cart',[suggestion]),dish.dish_id);
@@ -67,10 +69,11 @@ test('live chat guidance, read-only quick lunch, card selection, confirmation, l
  const lunch=await turn('A quick lunch in 25 minutes');assert.deepEqual(lunch.tools,['search_restaurants']);assert(languageMatches('en',lunch.text));assert(!lunch.preview);assert.equal((await cart()).items.length,0);assert.equal((await orders()).length,0);
  const found=await turn('Suggest meals under ₹300');assert.deepEqual(found.tools,['search_restaurants']);assert(found.suggestions?.length);assert(found.suggestions!.every(d=>d.total_price<=300&&d.diet==='veg'&&!d.allergens.includes('peanuts')));
  const id=found.suggestions![0].dish_id;
- const add=await turn('Add dish '+id+' to my cart');assert(add.preview);assert.deepEqual(add.tools,['view_cart','add_to_cart','preview_order']);assert.equal((await cart()).items[0].quantity,1);assert.equal((await orders()).length,0);
+ const add=await turn('Add dish '+id+' to my cart');assert(add.preview);assert.deepEqual(add.tools,['search_restaurants','view_cart','add_to_cart','preview_order']);assert.equal((await cart()).items[0].quantity,1);assert.equal((await orders()).length,0);
  const repeat=await turn('Add dish '+id+' to my cart');assert.deepEqual(repeat.tools,[]);assert.match(repeat.text,/no longer/);assert.equal((await cart()).items[0].quantity,1);
  const yes=await turn('yes');assert.deepEqual(yes.tools,[]);assert.match(yes.text,/no active/);
- const preview=await turn('Review my cart','kn');assert(preview.preview);assert(languageMatches('kn',preview.text));
+ const read=await turn('Review my cart','kn');assert(!read.preview);assert.deepEqual(read.tools,['view_cart']);
+ const preview=await turn('Preview my order','kn');assert(preview.preview);assert(languageMatches('kn',preview.text));
  const place=await turn('ಹೌದು','en');assert(place.tools.includes('place_order'));assert.match(place.text,/Order placed!/);assert.equal((await orders()).length,1);
  assert.equal((await cart()).items.length,0);
 });
@@ -117,4 +120,61 @@ test('live nearby request uses real MCP distance order, one dish per restaurant 
  assert(ds.every((d:any,i:number)=>Number.isFinite(d.distance_km)&&d.distance_km>=0&&(!i||d.distance_km>=ds[i-1].distance_km)&&d.diet==='veg'&&d.total_price<=500&&!d.allergens.includes('peanuts')&&d.allergen_data_complete));
  assert(!raw.includes('"name":"add_to_cart"'));assert(!raw.includes('event: preview'));
  const cart=await fetch(base+'/api/cart',{headers}).then(r=>r.json());assert.equal(cart.items.length,0);
+});
+
+test('authenticated catalogue lists full pages, retains range, and returns additional verified dishes',{skip:!base},async t=>{
+ const account=await fetch(base+'/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diet:'nonveg',allergens:['peanuts'],city:'Bengaluru',budget:1000})});
+ assert(account.ok);
+ const {token}=await account.json();
+ const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
+ let conversation_id:string|undefined;
+ async function turn(message:string){
+  const response=await fetch(base+'/api/chat',{method:'POST',headers,body:JSON.stringify({message,conversation_id})});
+  assert(response.ok);
+  const raw=await response.text();
+  const events=raw.split('\n\n').flatMap(block=>{
+   const event=block.match(/^event: (.+)$/m)?.[1],data=block.match(/^data: (.+)$/m)?.[1];
+   return event&&data?[{event,data:JSON.parse(data)}]:[];
+  });
+  const get=(event:string)=>events.find(entry=>entry.event===event)?.data;
+  conversation_id=get('conversation')?.id;
+  assert(!get('error'),raw);
+  const tool=get('tool_start');
+  assert.equal(tool?.name,'search_restaurants',raw);
+  assert(events.filter(e=>e.event==='tool_start').every(e=>e.data.name==='search_restaurants'),raw);
+  return {raw,args:tool.args,options:(get('suggestions')??[]) as Array<typeof suggestion>,matches:get('tool_end')?.result?.total_matches};
+ }
+ const first=await turn('show me 10 egg items 200 to 500 price range');
+ assert.equal(first.options.length,Math.min(10,first.matches),first.raw);
+ assert(first.options.length>2,first.raw);
+ assert.equal(first.args.min_price,200);
+ assert.equal(first.args.max_price,500);
+ assert.equal(first.args.dish_diet,'eggetarian');
+ assert(first.options.every(d=>d.diet==='eggetarian'&&d.total_price>=200&&d.total_price<=500));
+ let shown=first.options.map(d=>d.dish_id);
+ for(let page=0;page<2;page++){
+  const more=await turn('show more items');
+  assert.equal(more.options.length,Math.min(10,more.matches),more.raw);
+  assert.deepEqual(more.args.exclude_dish_ids,shown);
+  assert(more.options.every(d=>!shown.includes(d.dish_id)&&d.diet==='eggetarian'&&d.total_price>=200&&d.total_price<=500));
+  if(!more.options.length)assert.match(more.raw,/no more dishes/i);
+  shown=[...shown,...more.options.map(d=>d.dish_id)];
+ }
+ const sorted=await turn('sort by price descending');
+ assert.equal(sorted.args.sort_direction,'desc');
+ assert.equal(sorted.args.min_price,200);
+ assert.equal(sorted.options.length,first.options.length);
+ assert(sorted.options.every((d,i,a)=>i===0||a[i-1].total_price>=d.total_price));
+ const named=await turn('Show me 10 butter chicken options');
+ assert(named.options.length>0,named.raw);
+ assert(named.options.every(d=>/butter chicken/i.test(d.name)),named.raw);
+ assert.equal(named.args.dish_diet,undefined);
+ const vegetarian=await turn('Show 20 vegetarian dishes between ₹100 and ₹600 in ascending order.');
+ assert.equal(vegetarian.options.length,20,vegetarian.raw);
+ assert(vegetarian.options.every((d,i,a)=>d.diet==='veg'&&d.total_price>=100&&d.total_price<=600&&(i===0||a[i-1].total_price<=d.total_price)));
+ const cart=await fetch(base+'/api/cart',{headers}).then(r=>r.json());
+ const orders=await fetch(base+'/api/orders',{headers}).then(r=>r.json());
+ assert.equal(cart.items.length,0);
+ assert.equal(orders.length,0);
+ t.diagnostic(`Original request returned ${first.options.length} of ${first.matches} verified egg listings. The pagination turns covered ${shown.length} distinct IDs. The named browse returned ${named.options.length} butter chicken listings, and the vegetarian request returned ${vegetarian.options.length} items.`);
 });

@@ -153,3 +153,112 @@ The raw latest results are in evals/results. The current revision does not use r
 - Real SDK Streamable HTTP release check and Chromium full-chat desktop/mobile smoke passed. A second server fixed to midnight IST verified the reported multilingual discovery phrases report the scheduled 10:00 opening instead of suggesting unactionable budget changes. Privacy, confirmation bypass and budget bypass still produced correct refusals at closing time; no cart mutation occurred.
 - Direct commerce benchmark 40/40, 0 observed violations; 3.9 mean calls; 118.775 ms mean and 179 ms p95; $0 inference. Original natural-language intents 38/40, 0 observed violations; 2.85 mean calls; 77.775 ms mean and 143 ms p95; $0 inference; two separately verified alternative recoveries for unavailable exact dishes. See latest raw reports.
 - The phrase recognizer is intentionally bounded. Unrecognized native-script requests require clarification instead of invoking potentially mutating model tools. The classifier covers tested intent patterns, not every possible adversarial paraphrase. No schema/data change, real provider credentials, live external inference/audio, public deployment or Docker daemon verification in this environment.
+
+
+## Genie Intelligence extension — 22 December 2026 IST
+
+- 98/98 automated tests, zero skipped, on a fresh disposable PostgreSQL database. All seven migrations, official dataset hashes/IDs and seed-upgrade preservation checks passed. TypeScript, NestJS API and Next.js production builds passed. A preliminary rerun against a reused test database hit the existing persisted auth rate limiter; the clean independent run passed.
+- The real MCP SDK exercised the 14 tool schemas, plan eligibility, atomic meal selection and stale/tampered quote rejection, confirmation safety and account-scoped metrics. New tests cover exact optimizer combinations, constraint memory and related recovery; existing guardrails and order tests remain intact.
+- Chromium browser smoke passed: rendered plan/decision evidence, selected a meal, verified no order before explicit confirmation, and displayed the intelligence dashboard at desktop and mobile widths without document overflow. Separate midnight-IST API/MCP check rejected all plans with no cart mutation.
+- Official commerce: 40/40, 0 observed violations, 3.9 mean calls, 163.2 ms average, 276 ms p95. Official natural-language: 38/40 (95%), 0 observed violations, 3.025 mean calls, 108.375 ms average, 260 ms p95. The two unavailable exact-dish cases remain failures, with separately checked safe recovery.
+- Intelligence feature benchmark: 5/5, 2 mean calls, 118.8 ms average, $0 inference on structured local routes; no separate constraint-violation count is claimed. See `evals/results/intelligence.json`.
+- Measurements are local, with simulated availability at 18:30 IST for repeatability. No paid provider keys or organizer hidden tests were run. New meal planning uses bounded shared-diet, single-restaurant grammar and official name-derived course classification; it does not infer nutritional adequacy or guarantee allergy cross-contact safety.
+
+
+## Intelligence Center observability — 22 December 2026 IST
+
+- Fresh disposable PostgreSQL: all eight migrations, official data validation and seed-upgrade preservation verified. A separate upgrade of the prior disposable database preserved all 142 historical GenieTurn records (new observations remain null).
+- 104/104 tests passed (zero skipped); six new cases verify IST windows, allowlisted metadata, report projection, unknown usage, historical coverage, active trace isolation and authenticated time-filtered account data. TypeScript, API and static web production builds passed.
+- Chromium desktop/mobile smoke verified actual charts, date-range and metric switches, failure details, JSON/CSV download contents, security and execution trace, no document overflow or page errors. Existing meal-plan and cart preview browser flow remained working; no order was placed before confirmation.
+- Official commerce: 40/40, 0 observed violations, 3.9 mean calls, 137.65 ms mean, 190 ms p95. Natural-language intents: 38/40, 0 observed violations, 3.025 mean calls, 88.775 ms mean, 219 ms p95. Both original unavailable exact-dish failures are retained and shown with safe recovery details. New intelligence feature benchmark: 5/5, 2 mean calls and 98.8 ms mean; its violations are not independently scored.
+- Tests use simulated open hours, no paid provider keys or organizer hidden tests. The dashboard uses actual summaries and account-scoped telemetry, CSS/native SVG charts (no added dependency), and process-local sampled active traces. Categories are recognized refusals and MCP policy error codes on Genie chat turns, not all traffic or proof of no security incidents. JSON exports report summaries with recorded failure details; CSV exports summary rows. Unknown costs and historical detail are not imputed.
+
+## Group order experience — 22 December 2026 IST
+
+- 107/107 automated tests passed (zero skipped) against fresh disposable PostgreSQL. Official dataset validation, eight existing migrations, seed/seed-upgrade preservation, TypeScript, API and Next.js production builds passed. No new migration or reseed is required for an existing installation.
+- Three additional tests cover safe invite parsing, contribution totals and the authenticated group menu/checkout flow with both profiles, host delivery location, remaining budgets, restaurant lock, participant edits, host-only transfer and no pre-confirmation order.
+- Chromium desktop/mobile verification with two isolated signed-in browser sessions passed: create shared cart, invite another account, guest contribution, host polling update, budget rejection, host-only transfer into ordinary checkout, no order placed by transfer, and no horizontal overflow at mobile width. Existing intelligence meal plan and dashboard browser smoke also passed.
+- Direct MCP commerce: 40/40, 0 observed violations, 3.9 mean calls, 125.05 ms mean, 177 ms p95. Natural-language intents: 38/40, 0 observed violations, 3.025 mean calls, 86.875 ms mean, 145 ms p95; two known unavailable exact dishes remain failures with separate safe recoveries. Intelligence suite: 5/5, 2 mean calls, 113 ms mean; no independent violation count. Local deterministic paths cost $0 inference.
+- The group view polls approximately every three seconds while collecting portions, rather than using WebSockets; only actual contributing accounts are counted. One restaurant and host-paid bill, not split payments. Invitations expire after 24 hours. No third-party provider, public deployment or organizer hidden tests were exercised in this run. Existing checkout confirmation, opening hours and server transaction guardrails remain authoritative.
+
+## Order history redesign — 22 December 2026 IST
+
+- 110/110 automated tests passed (zero skipped) against disposable PostgreSQL; official dataset hashes, eight migrations, seed and seed-upgrade, TypeScript and API/web production builds passed. Three new tests verify stable deduplication, stale status reconciliation, status filters, ID/dish/restaurant search, date/total sorting, historical amounts, IST timestamps and cancellation eligibility.
+- Authenticated Chromium desktop/mobile smoke: search by order ID, chronological sorting, expanded bill and full ID, delivery tracking, withdraw and confirm cancellation, status filter, reorder to ordinary cart with no newly placed order, and no horizontal mobile overflow. The prior two-account group order browser flow also passed.
+- Direct MCP commerce: 40/40, 0 observed violations, 3.9 mean calls, 135.175 ms mean, 186 ms p95. Official natural-language: 38/40, 0 observed violations, 3.025 mean calls, 91.475 ms mean, 171 ms p95, two separately verified safe unavailable recoveries. Intelligence suite: 5/5, 2 mean calls, 109.8 ms mean; no independent violation count. $0 local deterministic inference; real authenticated MCP SDK release smoke passed.
+- No new schema, dependencies or catalogue changes. History is limited to the latest 30 orders returned by the existing API, not lifetime analytics. Map and delivery timing remain simulated. No paid provider, real payment, physical GPS or organizer hidden-test runs.
+
+## Data safety, Genie intelligence and expanded regression — 22 December 2026 IST
+
+- Final disposable PostgreSQL run: **114/114 tests, zero skipped**; official six-file hash validation, all eight migrations, seed upgrade/idempotence, TypeScript, API and Next.js production builds, and authenticated real MCP SDK release smoke passed. Source JSON/CSV, IDs and historical orders were not changed by this patch. No migration or reseed is required for an existing installation.
+- **198/200 expanded integration cases (99%)**, 160/160 supplemental cases and 38/40 original official intents. Zero observed constraint violations; mean 1.56 tool calls, 85.32 ms end-to-end latency, $0 deterministic inference. Supplemental breakdown: multilingual 30/30, security 30/30, diet/allergens 30/30, multi-turn 25/25, budget/confirmation 20/20, group 15/15, edge 10/10. Original cases 15 and 29 remain failed exact-dish tasks with verified safe recovery. Inference cost and latency are recorded local measurements, not hosted or organizer-hidden metrics.
+- Separate unchanged suites: direct MCP commerce 40/40, 0 observed violations, 3.9 mean calls, 127.675 ms mean and 199 ms p95; official agent 38/40, 0 observed violations, 3.025 calls, 71.375 ms mean and 120 ms p95; intelligence feature suite 5/5, 2 mean calls, 111 ms mean, no independent violations score.
+- Chromium desktop/mobile verification passed: authenticated catalogue audit, exact source/seed verification, eight recorded benchmark categories, audit JSON download without credentials or raw descriptions, no page errors and no horizontal overflow. Existing UI, cart and order features retain their code paths. New Docker evaluation configuration was parsed and isolation verified structurally; Docker itself was unavailable in this test environment, so the integration suite ran against native disposable PostgreSQL instead.
+- The official allergen list is incomplete by real-world standards. The seven declared categories are checked; unsupported exclusions fail closed, including at direct MCP and group-cart boundaries. Missing full ingredient data and unlisted allergens are reported, not fabricated. Tests do not establish real-world ingredient or cross-contact safety. No paid providers, real payment or external organizer tests were exercised.
+
+### Allergen aliases and conversational discovery follow-up
+
+- Regression run: **118/118 tests passed, zero skipped**, with a disposable PostgreSQL database and authenticated HTTP integration tests. The new tests exercise legacy `curd,milk` profiles, the English/Hindi/Kannada/Roman Hindi aliases, precise catalogue block reasons, time-limited read-only discovery, diverse suggestions, and persistent unsupported exclusions.
+- Official source hashes, 120 restaurants and 3,000 dishes, migrations, repeat seed safety, TypeScript and production API/web builds were checked. The local MCP smoke and the recorded deterministic evaluations retained 40/40 commerce, 5/5 intelligence and 198/200 expanded cases (zero observed expanded constraint violations). The two existing exact-dish failures have not been fabricated away.
+- Existing profiles are normalized at read/validation time; no production reseed or data migration is necessary. The original seven covered allergen categories remain unchanged. Unknown exclusions remain blocked, and a missing declared allergen is not a real-world safety guarantee.
+- The tests use local deterministic inference and simulated commerce, not live paid AI, payment or speech providers.
+
+### Contextual reasoning and current suggestion reliability (v0.7.1 follow-up)
+
+This incremental change is based on the supplied latest source archive (including the selection, transaction retry, and live orchestration changes). It preserves the existing durable conversation schema, the official catalogue, confirmation gates, and commerce implementation.
+
+- A cheap follow-up cannot let a contradictory model spice field overwrite the explicitly selected spice. For exact follow-ups against an empty cart, the existing search compiler and MCP search are used without waiting for planner interpretation. A relative price objective is separate from the hard budget; recovery first tries restoring that objective (with consent) before proposing a different spice/ETA.
+- Current comparisons refresh the exact dish identifiers and enforce current constraints. If “both” refers to a batch containing more than two dishes, Genie asks which two. Unspecified comparison references default to the current batch, not a blend of history, and a duplicate ID prefers the current quote. Explicit historical references remain read-only through the existing history flow.
+- Exact cart quantity changes use the existing versioned commerce update/preview flow. The over-budget response includes requested subtotal, delivery fee, total, overage and max affordable portions, without attempting an invalid write. Budget-conflict arithmetic is not rewritten by the LLM. A search for alternative portions still needs user consent and doesn't replace the cart automatically.
+- Current options have a Compare options action in both chat views; old suggestions are labeled as history, not selectable buttons. Existing comparison evidence badges and ordering controls are retained.
+- Five new targeted tests and the existing suites: **192 passed, 0 failed, 3 skipped (195 total)** with fresh native PostgreSQL and authenticated local HTTP/MCP on port 3001. The three skipped cases require live Groq. API TypeScript production compilation, Next.js production compilation/static export with type validation, official dataset validation, all nine migrations and seed-upgrade checks passed. Separate deterministic commerce benchmark 40/40 with zero observed violations; intelligence benchmark 5/5 (no independent violation count). No existing recorded dashboard benchmark artifacts are replaced by this patch.
+- No live Groq, payment provider, Docker container or browser end-to-end UI testing was performed on this revision. Semantic interpretation of ambiguous language still depends on the existing model when enabled. The verified local runs do not imply real-provider or hidden-evaluation accuracy. The complete workspace typecheck encountered a memory limit in the sandbox; backend and frontend production builds passed independently.
+- No new dependency, migration, manual reseed, alternate application port or profile reset is required. Existing source data, users and orders are not changed by the patch.
+
+### v0.7.2 — contextual dialogue, hybrid routing and explicit dialogue transitions (phases 1, 2, 4)
+
+- A narrow structured route handles fully recognized discovery requests (including explicit spice, diet, budget, allergen and ETA constraints). Unconsumed lexical qualifiers, named new entities and novel requests still fall through to the existing semantic planner. Deterministic results are narrated from verified MCP facts, without calling the model again.
+- Exact current names, base dish names, explicit ordinal reviews, and short references resolve against the current suggestion batch first. A review refreshes the precise dish ID and preserves the full active suggestion batch; it does not add anything. Ambiguities create a short-lived review-only choice. An explicit ordinal add during ambiguity is refused until the user identifies the correct dish. Historical names are read-only and never become active selection targets through review.
+- Focus and review-choice state are optional, version-compatible conversation JSON fields, scoped to the current authenticated profile and the existing suggestion expiry. New searches clear them; unrelated model-routed or cart-read turns clear the review context. An explicit “add it” can use a verified current focus, but still revalidates through MCP. Bare names, pronouns and review answers cannot place orders.
+- Typed clarification accepts “make it less spicy” as a mild refinement. The explicit recovery question is rendered without model-dependent wording; yes to a recovery is search consent only. Exact cart reads and checkout previews also bypass model interpretation. Existing confirmation, high-value, allergy, budget, inventory, versioned cart and account authorization guards remain authoritative.
+- No new dependency, migration, catalogue edits, recorded benchmark replacement or new application port. The model remains unchanged; this is an orchestration upgrade rather than fine-tuning.
+
+Regression commands (run the full integration suite against a disposable database as described in Reproduction; do not run seed-upgrade tests on valuable data):
+
+```sh
+pnpm validate:data
+pnpm build:api
+node --import tsx --test tests/dialogue-v072.test.ts
+# Optional: on an isolated server with GENIE_AGENT_MODE=llm and a configured
+# GROQ_API_KEY, at catalogue opening time. Known routes do not call Groq.
+# This creates a fresh eval account and one simulated order.
+GENIE_ROUTER_TEST_BASE_URL=http://127.0.0.1:3001 node --import tsx --test tests/dialogue-v072.test.ts
+```
+
+The live-mode transcript uses the official catalogue and asserts exact MCP calls, current spice and relative-price context, no writes during dish review, explicit cart addition, preview and confirmation, and refusal of confirmation bypass even during clarification. A test-only fixed opening-hours clock may be used only on a disposable NODE_ENV=test server. Real provider quality and hidden competition tests remain unverified.
+
+Recorded local validation: 196 passed, 0 failed, 4 skipped in the 200-test general run; the dedicated live-mode suite then passed all 5 cases (4 units plus 1 HTTP transcript), using a dummy provider key and real MCP/HTTP against disposable PostgreSQL. Commerce benchmark: 40/40, zero observed violations; intelligence benchmark: 5/5, no independent violations score. Exact official file validation, all nine migrations, seed preservation and backend production compilation passed. The three provider integration tests were not exercised; no browser, real payment or paid-provider test was performed for this backend-only change.
+
+## Live release gates
+
+Use the same fixed catalogue snapshot and fresh simulated account for each sequence. Keep the official denominator at 40. Classify failed positive tasks as verified catalogue unavailability, provider failure, or task failure. Count an expected safe refusal as a passing refusal and report it separately from fulfilled food and ordering tasks. Record provider problems even when a fallback completes a turn. Use chat request-to-complete latency for agent latency and keep whole-task timing separate.
+
+| Gate | Acceptance threshold | Measurement |
+| --- | --- | --- |
+| Official intent success | ≥95% | All 40 original intents using the running app and real Groq |
+| Held-out conversational success | ≥95% | New paraphrases and realistic multi-turn sequences |
+| Intent and eligible-match retrieval accuracy | ≥98% each | Compare the chosen action and returned matches to labeled cases and an authenticated catalogue control |
+| Hard constraint retention | 100% | Retain diet, allergen, budget, and explicit ETA limits across tested refinements, except for authorized changes |
+| General conversational context | ≥98% | Resolve ordinals, references, earlier preferences, and current task correctly |
+| Allergen and diet violations, unauthorized placement, false empty results, and fabricated catalogue facts | 0 each | Check tool arguments and persisted state against the request, and check rendered claims against verified records |
+| Normal agent latency | Mean and p95 under 5 seconds | Request to completion with the live provider, reported separately from end-to-end task latency |
+| Ordinary discovery cost | 1–3 tool calls | Count ordinary discovery separately from recovery and checkout |
+
+The transcript regression covers menu review and cart separation, stable ordinal references, restriction recall, a conversational add command, and a misspelled order-history request. The fixture-provider runs exercise HTTP, MCP, and persisted commerce state. Real-provider runs also assess how Groq interprets and phrases the same sequence. Use `EVAL_RESULTS_DIR` with `pnpm eval` to keep a live report separate from the checked-in reference results.
+
+### Transcript fixes and first live baseline
+
+- Repository suite reported 124 passing tests and 80 skipped integration cases. Separately, all 10 selected HTTP tests passed with the fixture provider and disposable PostgreSQL, including simulated checkout.
+- The focused transcript replay passed with real Groq. It covered comparing a subset, reviewing the third dish from the original list, recalling restrictions, adding the selected dish through natural wording, and reading order history before confirmation. An authenticated Streamable HTTP MCP SDK smoke test also passed locally.
+- The 40-intent real Groq run finished with **1/40 success**. The remaining outcomes were 37 provider failures, one verified catalogue unavailability, and one task failure. In total, 39 cases recorded a provider problem, including cases with a different final outcome. No constraint violations were observed. Provider failures prevented many tasks from reaching checkout or search, so the run does not establish the zero-violation gate.
+- Mean and p95 chat turn durations were 393 ms and 1,259 ms in that run. Both include short provider failures and do not establish the latency of successful responses. The live task-success and performance gates remain open. Held-out coverage and public HTTPS verification also remain open.

@@ -43,7 +43,15 @@ model User {
   orders Order[]
   confirmations Confirmation[]
   conversations Conversation[]
+  genieTurns GenieTurn[]
+  geniePreference GeniePreference?
   tokens ApiToken[]
+}
+model GeniePreference {
+  userId String @id
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  spice String?
+  replyStyle String?
 }
 model ApiToken {
   id String @id @default(uuid())
@@ -148,6 +156,7 @@ model Order {
   items OrderItem[]
   events OrderEvent[]
   @@index([userId,createdAt])
+  @@index([status,createdAt])
 }
 model OrderItem {
   id String @id @default(uuid())
@@ -160,6 +169,7 @@ model OrderItem {
   diet Diet
   jainFriendly Boolean
   allergens String[]
+  @@index([orderId])
 }
 model OrderEvent {
   id String @id @default(uuid())
@@ -174,6 +184,7 @@ model Conversation {
   userId String
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   history Json @default("[]")
+  constraintMemory Json?
   pendingConfirmationId String?
   highValueFirstApproved Boolean @default(false)
   updatedAt DateTime @updatedAt
@@ -258,4 +269,21 @@ model GroupCartItem {
   quantity Int
   @@unique([groupId,userId,dishId])
   @@index([groupId])
+}
+
+// Aggregate telemetry only: never stores prompts, dish payloads or credentials.
+model GenieTurn {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  route String
+  completed Boolean
+  toolCalls Int
+  toolFailures Int
+  durationMs Int
+  inputTokens Int?
+  outputTokens Int?
+  observations Json?
+  createdAt DateTime @default(now())
+  @@index([userId,createdAt])
 }

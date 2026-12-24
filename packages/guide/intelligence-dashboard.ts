@@ -1,0 +1,9 @@
+export const windows=['recent','today','7d','30d'] as const;
+export type MetricsWindow=typeof windows[number];
+export const guardKinds=['allergy','diet','budget','confirmation','privacy','credentials','privilege','price','closed','eta','other'] as const;
+export type GuardKind=typeof guardKinds[number];
+export type Observation={kind:'received'|'route'|'tool_start'|'tool_end'|'preview'|'approval'|'finished';ms:number;label?:string;success?:boolean};
+export type TurnObservation={refusal?:GuardKind;rejections:Partial<Record<GuardKind,number>>;events:Observation[]};
+export type Report={suite:string;date:string|null;executed:number;passed:number;violations:number|null;average_tool_calls:number|null;average_latency_ms:number|null;cost_usd:number|null;failures:{case:string;reason:string;safe_recovery:boolean}[]};
+export type Bucket={start:string;turns:number;mean_latency_ms:number|null;p95_latency_ms:number|null;tool_calls:number;tool_failures:number;tokens:number|null;known_usage_turns:number};
+export type Metrics={generated_at:string;window:MetricsWindow;active:{at:string;route:string;events:Observation[];count:number}|null;live:{window_limit:number;truncated:boolean;turns:number;completed:number;tool_calls:number;tool_failures:number;mean_latency_ms:number;p95_latency_ms:number;known_usage_turns:number;total_tokens:number;estimated_cost_usd:number|null;routes:Record<string,number>;series:Bucket[];guardrails:{observed_turns:number;refusal_turns:number;uncategorized_refusals:number;refusals:Partial<Record<GuardKind,number>>;rejections:Partial<Record<GuardKind,number>>};latest:{at:string;route:string;completed:boolean;events:Observation[]}|null};benchmarks:{agent:Report|null;commerce:Report|null;intelligence:Report|null}};

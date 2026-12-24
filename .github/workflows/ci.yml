@@ -27,9 +27,10 @@ jobs:
       - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed && pnpm test:seed
       - run: pnpm typecheck && pnpm build:api && pnpm build:web
       - run: |
-          WEB_ORIGIN=http://127.0.0.1:3001 NODE_ENV=test TWIGGY_TEST_CATALOG_TIME=2026-12-21T13:00:00Z PORT=3001 EVAL_TOKEN_RATE_LIMIT=300 MCP_RATE_LIMIT=2000 CHAT_RATE_LIMIT=200 pnpm start > /tmp/twiggy.log 2>&1 &
+          WEB_ORIGIN=http://127.0.0.1:3001 NODE_ENV=test TWIGGY_TEST_CATALOG_TIME=2026-12-21T13:00:00Z PORT=3001 EVAL_TOKEN_RATE_LIMIT=1000 MCP_RATE_LIMIT=10000 CHAT_RATE_LIMIT=1000 pnpm start > /tmp/twiggy.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3001/health/ready && break; sleep 1; done
           TEST_WEB_ORIGIN=http://127.0.0.1:3001 TEST_BASE_URL=http://127.0.0.1:3001 pnpm test
           EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval:commerce
-          EVAL_BASE_URL=http://127.0.0.1:3001 EVAL_ALLOW_KNOWN_UNAVAILABLE=1 pnpm eval
+          EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval:expanded
+          EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval:intelligence
           RELEASE_BASE_URL=http://127.0.0.1:3001 pnpm check:release

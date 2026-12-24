@@ -1,14 +1,15 @@
 import {closureText} from './availability';
-import {extractConstraints} from './policy';
+import {romanHindi} from '../../../packages/guide/hinglish';
+import {extractConstraints,type Constraints} from './policy';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 import {tr,previewReply,spiceReply} from './reply-language';
 
 type Call=(name:string,args:Record<string,unknown>)=>Promise<unknown>;
 type Item={cart_item_id:string;dish_id:string;name:string;quantity:number;spice_level:string;price:number;restaurant_name:string};
-type Cart={items:Item[];budget:number;total:number;eta_minutes:number};
+type Cart={items:Item[];budget:number;total:number;eta_minutes:number;version?:number;subtotal?:number;delivery_fee?:number};
 type Candidate={dish:{dish_id:string;spice_level:string;price:number;total_price:number}};
 type Preview=Cart&{confirmation_id:string};
-type Outcome={text:string;preview?:Preview};
+type Outcome={text:string;preview?:Preview;budgetConflict?:{quantity:number}};
 type Intent={kind:'select';spice?:'hot'|'medium'|'mild'}|{kind:'less_spicy'}|{kind:'quantity';quantity:number};
 
 // Only handle unambiguous, explicitly delegated requests. Everything else goes
@@ -16,8 +17,8 @@ type Intent={kind:'select';spice?:'hot'|'medium'|'mild'}|{kind:'less_spicy'}|{ki
 export function simpleOrderIntent(message:string):Intent|null{
  const t=message.toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').trim();
  if(/^(?:make it |something |can you make it )?less spicy$/.test(t))return {kind:'less_spicy'};
- const qty=t.match(/^make it (\d+|two|three|four)$/);
- if(qty){const n=({two:2,three:3,four:4} as Record<string,number>)[qty[1]]??Number(qty[1]);if(n>=1&&n<=100)return {kind:'quantity',quantity:n}}
+ const qty=t.match(/^make it (?:for )?(\d+|one|two|three|four|five|six)(?: people| portions)?$/);
+ if(qty){const n=({one:1,two:2,three:3,four:4,five:5,six:6} as Record<string,number>)[qty[1]]??Number(qty[1]);if(n>=1&&n<=100)return {kind:'quantity',quantity:n}}
  const m=t.match(/^order (?:me )?(?:something|anything|a meal)(?:\s+(spicy|mild|medium spicy))?\b(.*)$/);
  if(!m)return null;
  const rest=m[2]
@@ -44,15 +45,38 @@ function candidates(value:unknown):Candidate[]|null{
 }
 const ranks:Record<string,number>={mild:0,medium:1,hot:2,extra_hot:3};
 
-export async function runSimpleOrder(message:string,previousUserMessage:string|undefined,call:Call,lang:GenieLanguage='en'):Promise<Outcome|null>{
+function budgetError(result:unknown){
+ const r=result as {details?:{type?:string;text?:string}[]}|null;
+ for(const part of Array.isArray(r?.details)?r.details:[]){try{const e=JSON.parse(part.text??'');const d=e.details;if(e.code==='BUDGET_EXCEEDED'&&Number.isSafeInteger(d?.requested_total_paise)&&Number.isSafeInteger(d?.budget_paise)&&d.requested_total_paise>d.budget_paise)return d as {requested_total_paise:number;budget_paise:number};}catch{}}
+ return null;
+}
+export function budgetConflict(lang:GenieLanguage,item:Pick<Item,'name'|'price'>,quantity:number,totalPaise:number,budgetPaise:number,offerAlternatives=true):Outcome{
+ const total=totalPaise/100,budget=budgetPaise/100,excess=(totalPaise-budgetPaise)/100,subtotal=Math.round(item.price*100)*quantity/100,fee=total-subtotal;
+ const affordable=Math.min(100,Math.max(0,Math.floor((budgetPaise-Math.round(fee*100))/Math.max(1,Math.round(item.price*100)))));
+ const copy=[`Changing to ${quantity} × ${item.name} would cost ₹${subtotal} + ₹${fee} delivery = **₹${total}**, exceeding your ₹${budget} budget by **₹${excess}**. Your existing cart is unchanged. At this price, the budget covers at most ${affordable} portion(s).`,`${quantity} × ${item.name} की कीमत ₹${subtotal} + ₹${fee} डिलीवरी = **₹${total}** होगी। ₹${budget} बजट से **₹${excess}** अधिक है। कार्ट नहीं बदला। इस कीमत पर अधिकतम ${affordable} हिस्से बजट में हैं।`,`${quantity} × ${item.name} ಬೆಲೆ ₹${subtotal} + ₹${fee} ವಿತರಣೆ = **₹${total}**. ₹${budget} ಬಜೆಟ್‌ಗಿಂತ **₹${excess}** ಹೆಚ್ಚು. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಈ ಬೆಲೆಗೆ ಗರಿಷ್ಠ ${affordable} ಭಾಗಗಳು ಬಜೆಟ್‌ನಲ್ಲಿವೆ.`];
+ const questions=[
+  ' Would you like cheaper alternatives for '+quantity+' portions?',
+  ' क्या '+quantity+' हिस्सों के लिए सस्ते विकल्प चाहेंगे?',
+  ' '+quantity+' ಭಾಗಗಳಿಗೆ ಕಡಿಮೆ ಬೆಲೆಯ ಆಯ್ಕೆಗಳು ಬೇಕೇ?',
+ ];
+ const i=lang==='en'?0:lang==='kn'?2:1;
+ const text=copy[i]+(offerAlternatives?questions[i]:'');
+ return {text:lang==='hinglish'?romanHindi(text):text,budgetConflict:{quantity}};
+}
+export async function runSimpleOrder(message:string,previousUserMessage:string|undefined,call:Call,lang:GenieLanguage='en',hard:Constraints={}):Promise<Outcome|null>{
  const intent=simpleOrderIntent(message);if(!intent)return null;
  const cart=cartResult(await call('view_cart',{}));
  if(!cart)return {text:tr(lang,'I could not read your cart. Please try again.')};
  if(intent.kind==='select'&&cart.items.length)return {text:tr(lang,'You already have items in your cart. Should I replace them or keep them?')};
  if(intent.kind==='quantity'){
   if(cart.items.length!==1)return {text:cart.items.length?tr(lang,'Which dish should I change the quantity of?'):tr(lang,'Which dish would you like to order?')};
-  const updated=cartResult(await call('update_cart',{cart_item_id:cart.items[0].cart_item_id,quantity:intent.quantity}));
-  if(!updated)return {text:tr(lang,'I could not change the quantity within your cart constraints. Your previous cart is unchanged.')};
+  const item=cart.items[0];
+  const requested=Math.round(cart.total*100)+Math.round(item.price*100)*(intent.quantity-item.quantity);
+  const budget=Math.round(Math.min(cart.budget,hard.max_price??Infinity)*100);
+  if(requested>budget&&Number.isFinite(requested)&&Number.isFinite(budget))return budgetConflict(lang,item,intent.quantity,requested,budget);
+  const result=await call('update_cart',{cart_item_id:item.cart_item_id,quantity:intent.quantity,...(Number.isInteger(cart.version)?{expected_version:cart.version}:{})});
+  const updated=cartResult(result);
+  if(!updated){const bill=budgetError(result);if(bill)return budgetConflict(lang,item,intent.quantity,bill.requested_total_paise,bill.budget_paise);return {text:tr(lang,'I could not change the quantity within your cart constraints. Your previous cart is unchanged.')};}
  }else{
   const old=cart.items[0];
   if(intent.kind==='less_spicy'&&cart.items.length>1)return {text:tr(lang,'Which dish in your cart should be less spicy?')};

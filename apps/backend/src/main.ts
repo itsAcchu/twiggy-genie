@@ -8,12 +8,14 @@ import {rateLimit,ipKeyGenerator} from 'express-rate-limit';
 import {z} from 'zod';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {db} from './db';
+import {db,databaseErrorCode} from './db';
 import {auth,createEval,register,login,publicProfile,updateProfile} from './auth';
 import {handleMcp,searchSchema} from './mcp';
 import * as c from './commerce';
 import {constraintsSchema,DomainError,fail,sha} from './policy';
 import {chat} from './agent';
+import {catalogueQuality} from './catalog-quality';
+import {intelligenceMetrics} from './intelligence-metrics';
 import * as groups from './group-cart';
 import {speechConfig,synthesizeSpeechDetailed} from './speech';
 import {genieLanguages} from '../../../packages/guide/languages';
@@ -29,7 +31,7 @@ const id=z.string().min(1).max(120);
 const qty=z.coerce.number().int().min(1).max(100);
 const sse=(res:Response)=>{res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();return (event:string,data:unknown)=>{if(!res.writableEnded)res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n')}};
 @Catch()
-class Errors implements ExceptionFilter{catch(e:unknown,host:ArgumentsHost){const res=host.switchToHttp().getResponse<Response>();if(res.headersSent){res.end();return}if(e instanceof DomainError)res.status(e.status).json({code:e.code,message:e.message});else if(e instanceof z.ZodError)res.status(400).json({code:'INVALID_INPUT',message:'Invalid input',issues:e.issues.map(i=>({path:i.path,message:i.message}))});else if(e instanceof HttpException)res.status(e.getStatus()).json({code:'HTTP_ERROR',message:e.message});else{console.error('Request failed',e instanceof Error?e.name:'unknown');res.status(500).json({code:'INTERNAL_ERROR',message:'Request failed'})}}}
+class Errors implements ExceptionFilter{catch(e:unknown,host:ArgumentsHost){const res=host.switchToHttp().getResponse<Response>();if(res.headersSent){res.end();return}if(e instanceof DomainError)res.status(e.status).json({code:e.code,message:e.message,...(e.details?{details:e.details}:{})});else if(e instanceof z.ZodError)res.status(400).json({code:'INVALID_INPUT',message:'Invalid input',issues:e.issues.map(i=>({path:i.path,message:i.message}))});else if(e instanceof HttpException)res.status(e.getStatus()).json({code:'HTTP_ERROR',message:e.message});else{console.error('Request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));res.status(500).json({code:'INTERNAL_ERROR',message:'Request failed'})}}}
 @Controller()
 class Api{
  @Get('health/live') live(){return {status:'ok'}}
@@ -83,10 +85,12 @@ class Api{
  }
  @Get('api/speech/config') async speechConfig(@Req() r:Request){await user(r);return speechConfig()}
  @Post('api/speech') async speech(@Req() r:Request,@Res() res:Response,@Body() b:unknown){const u=await user(r);const {bytes,provider}=await synthesizeSpeechDetailed(u.id,b);res.set({'Content-Type':'audio/wav','Cache-Control':'no-store','Content-Length':String(bytes.length),'X-TTS-Provider':provider});res.status(200).send(bytes)}
+ @Get('api/intelligence/catalogue-quality') async quality(@Req() r:Request,@Res({passthrough:true}) res:Response){await user(r);res.set('Cache-Control','no-store');return catalogueQuality()}
+ @Get('api/intelligence/metrics') async intelligence(@Req() r:Request,@Res({passthrough:true}) res:Response,@Query('window') window:unknown){res.set('Cache-Control','no-store');const u=await user(r);return intelligenceMetrics(u.id,z.enum(['recent','today','7d','30d']).default('recent').parse(window))}
  @Get('api/conversations') async list(@Req() r:Request){return db.conversation.findMany({where:{userId:(await user(r)).id},orderBy:{updatedAt:'desc'},take:30})}
  @Post('api/chat') async agent(@Req() r:Request,@Res() res:Response,@Body() b:unknown){
   const u=await user(r);const x=z.object({message:z.string().trim().min(1).max(1500),conversation_id:id.optional(),response_language:z.enum(genieLanguages).default('en')}).parse(b);const emit=sse(res);
-  try{await chat(u,r.headers.authorization!.split(' ')[1],x,emit)}catch(e){console.error('Agent request failed',e instanceof Error?e.name:'unknown');emit('error',{message:tr(x.response_language,'Genie could not finish this request. Please retry or check your cart.')})}finally{emit('done',{});res.end()}
+  try{await chat(u,r.headers.authorization!.split(' ')[1],x,emit)}catch(e){console.error('Agent request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));emit('error',{message:tr(x.response_language,'Genie could not finish this request. Please retry or check your cart.')})}finally{emit('done',{});res.end()}
  }
 }
 @Module({controllers:[Api]}) class AppModule{}
@@ -120,7 +124,8 @@ async function main(){
  if(existsSync(staticDir))raw.use(express.static(staticDir,{extensions:['html'],index:'index.html'}));
  await app.init();
  await app.listen(Number(process.env.PORT??3001),'0.0.0.0');
- const timer=setInterval(()=>{void c.simulate().catch(()=>{})},5000);timer.unref();
+ let simulationRunning=false;
+ const timer=setInterval(()=>{if(simulationRunning)return;simulationRunning=true;void c.simulate().catch(e=>console.warn('Order simulator failed',databaseErrorCode(e)??(e instanceof DomainError?e.code:'unknown'))).finally(()=>{simulationRunning=false})},5000);timer.unref();
  const authCleanup=setInterval(()=>{void db.authRateBucket.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{});void db.authChallenge.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{})},300000);authCleanup.unref();
  app.enableShutdownHooks();
 }

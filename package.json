@@ -18,8 +18,12 @@
     "dev:api": "tsx watch apps/backend/src/main.ts",
     "start": "node dist/apps/backend/src/main.js",
     "eval": "node --import tsx evals/run.ts",
+    "eval:intelligence": "node --import tsx evals/intelligence.ts",
     "eval:commerce": "node --import tsx evals/commerce.ts",
-    "test:seed": "node --import tsx tests/seed-upgrade.ts"
+    "test:seed": "node --import tsx tests/seed-upgrade.ts",
+    "eval:expanded": "node --import tsx evals/expanded.ts",
+    "eval:llm-live": "node --import tsx evals/llm-live.ts",
+    "eval:advanced": "node --import tsx evals/advanced/run.ts"
   },
   "dependencies": {
     "@ai-sdk/groq": "^2.0.0",

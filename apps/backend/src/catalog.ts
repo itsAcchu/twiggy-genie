@@ -23,15 +23,15 @@ type DishWithRestaurant=Prisma.DishGetPayload<{include:{restaurant:true}}>;
 function catalogRow(user:User,d:DishWithRestaurant,meta:{km:number;open:boolean}){
  const r=d.restaurant;
  const total=(d.pricePaise+r.deliveryFeePaise)/100;
-  let reason:string|null=null;
-  try{checkDish(user,d)}catch(e){if(!(e instanceof DomainError))throw e;reason=e.code}
+  let reason:string|null=null,reason_detail:string|null=null;
+  try{checkDish(user,d)}catch(e){if(!(e instanceof DomainError))throw e;reason=e.code;if(e.code==='ALLERGEN_CONFLICT')reason_detail=e.message}
   if(!reason&&!meta.open)reason='RESTAURANT_CLOSED';
   if(!reason&&meta.km>r.deliveryRadiusKm)reason='OUT_OF_RANGE';
   if(!reason&&Math.round(total*100)>user.budgetPaise)reason='BUDGET_EXCEEDED';
   return {dish_id:d.id,name:d.name,cuisine:d.cuisine,diet:d.diet,jain_friendly:d.jainFriendly,spice_level:d.spiceLevel,
    allergens:d.allergens,allergen_data_complete:d.allergenDataComplete,price:d.pricePaise/100,
    rating:d.rating,eta_minutes:eta(d.prepTimeMinutes,meta.km),delivery_fee:r.deliveryFeePaise/100,total_price:total,
-   restaurant_id:r.id,restaurant_name:r.name,eligible:reason===null,reason};
+   restaurant_id:r.id,restaurant_name:r.name,eligible:reason===null,reason,reason_detail};
 }
 export async function dishDetails(user:User,id:string){
  const d=await db.dish.findFirst({where:{id,restaurant:{city:user.city}},include:{restaurant:true}});

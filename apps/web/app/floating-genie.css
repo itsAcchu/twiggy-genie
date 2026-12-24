@@ -29,3 +29,20 @@
 .genie-table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:10px 0;border:1px solid #e1e6dd;border-radius:8px}.genie-table-scroll:focus-visible{outline:2px solid #cf4019;outline-offset:2px}.markdown .genie-table-scroll table{width:100%;min-width:540px;margin:0;table-layout:auto;font-size:13px;word-break:normal;overflow-wrap:normal}.markdown .genie-table-scroll th{white-space:nowrap}.markdown .genie-table-scroll td{min-width:55px;overflow-wrap:normal;word-break:normal}.markdown .genie-table-scroll td:first-child{min-width:32px}
 .gg-panel .genie-meal-photo{width:92px;height:76px}.gg-panel .genie-meal-info strong{font-size:15px}.gg-panel .genie-meal-info>small,.gg-panel .genie-meal-allergens{font-size:12px}.gg-panel .genie-meal-price{font-size:13px}.gg-panel .genie-meal-add{font-size:13px}
 @media(max-width:700px){.floating-genie{right:12px;bottom:12px}.gg-panel{max-width:calc(100vw - 24px);height:calc(100dvh - 90px);bottom:62px}.gg-header{padding:12px;gap:7px}.gg-header>div>span{font-size:10px}.gg-reset{padding:7px 8px;font-size:11px}.gg-body{padding:10px}.gg-panel .genie-meal-photo{width:74px;height:63px}.gg-panel .genie-meal-info strong{font-size:13px}}
+
+/* Evidence badge uses the catalogue comparison result, never a generated label. */
+.genie-comparison-badge{font-size:.72rem;font-weight:700;color:#275d42;background:#e8f3eb;border:1px solid #d0e5d6;border-radius:8px;padding:6px 9px;margin-bottom:8px}
+
+.genie-batch-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;color:#275d42;font-size:.78rem;flex-wrap:wrap}
+.genie-batch-heading button{border:1px solid #cce1d2;border-radius:8px;background:#f0f7f1;color:#275d42;font-weight:700;padding:7px 10px;cursor:pointer}
+.genie-batch-heading button:disabled{opacity:.5;cursor:default}
+.genie-batch-heading button:focus-visible{outline:2px solid #275d42;outline-offset:2px}
+.genie-past-option{display:block;color:#68736c;font-size:.72rem;padding:8px 0 2px;text-align:center}
+
+/* Shared by the full chat and floating panel. Motion runs when a reply arrives. */
+.genie-reply-enter{animation:genie-reply-in 220ms ease-out both}
+@keyframes genie-reply-in{
+ from{opacity:0;transform:translateY(6px)}
+ to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){.genie-reply-enter{animation:none}}

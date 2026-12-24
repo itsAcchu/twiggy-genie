@@ -1,3 +1,4 @@
+import {looksLikeDishPhrase,requestsEggCategory,searchControls} from './search-compiler';
 import {closureText} from './availability';
 import {extractConstraints} from './policy';
 import type {GenieSuggestion} from '../../../packages/guide/assistant';
@@ -46,6 +47,25 @@ export function catalogSelection(message:string):Selection|null{
  }
  return null;
 }
+// A named browse request preserves its full wording as evidence. The search
+// tool resolves spelling against its own catalogue rather than trusting a
+// model to drop words or invent a substitution.
+export function namedDishDiscovery(message:string){
+ message=searchControls(message).rest;
+ if(requestsEggCategory(message))return undefined;
+ const requested=/^(?:(?:please|ok(?:ay)?)[, ]+)?(?:i (?:want|need|would like|feel like(?: eating)?)|(?:can|could) you (?:find|show|suggest|recommend)|find|show(?: me)?|suggest|recommend|give me)\s+(.+)$/i.exec(message.trim())?.[1];
+ if(!requested||/\b(?:order|add|buy|replace|without any(?:thing)? other|instead of)\b/i.test(requested))return undefined;
+ const target=requested.replace(/^(?:(?:some|a|an|the|spicy|mild|hot|non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain)\s+)+/i,'');
+ let name=target.replace(/[.!?]+$/,'').trim();
+ const hard=extractConstraints([name]);
+ if(hard.max_price)name=name.replace(/\s+(?:under|below|within|at most|up to)\s*₹?\s*\d[\d,]*(?:\s*(?:rupees?|rs\.?|inr))?$/i,'');
+ if(hard.max_eta_minutes)name=name.replace(/\s+(?:in|within|under|at most|up to)\s+\d+\s*(?:minutes?|mins?)$/i,'');
+ name=name.replace(/\s+(?:dishes|items|options|choices)$/i,'');
+ const selection=catalogSelection('i want '+name);
+ if(selection?.nameMatch)return selection.nameMatch;
+ if(selection?.cuisine==='biryani'&&/^biryani$/i.test(name))return name;
+ return !selection&&looksLikeDishPhrase(name)?name:undefined;
+}
 export async function runCatalogRequest(message:string,call:Call,lang:GenieLanguage='en'){
  if(/^(?:something (?:nice|good|tasty)|anything (?:nice|good|tasty)|i am hungry|i'm hungry|food)[.!?\s]*$/i.test(message.trim()))return {text:tr(lang,'What kind of food are you in the mood for—something spicy, a light meal, or a particular cuisine?')};
  const request=catalogSelection(message);if(!request)return null;
@@ -61,18 +81,20 @@ export async function runCatalogRequest(message:string,call:Call,lang:GenieLangu
   if(candidates.length)return {text:tr(lang,'I found matching dishes but the requested quantity exceeds your budget. I cannot add them. Would you like fewer portions or a different dish?')};
   // For an unavailable exact chicken-biryani request, offer actual eligible
   // chicken dishes for the same quantity, never silently substitute or mutate.
-  if(request.nameMatch&&matches(request.nameMatch,'chicken biryani')){
-   const alternative=await call('search_restaurants',{query:'chicken',dish_diet:'nonveg',limit:30});
+  const recovery=request.nameMatch&&['chicken','paneer','dosa','rice','fish','egg','mutton','prawn','noodles','paratha','biryani'].find(k=>matches(request.nameMatch!,k)&&request.nameMatch!==k);
+  if(recovery){
+   const meat=['chicken','fish','mutton','prawn'].includes(recovery);
+   const alternative=await call('search_restaurants',{query:recovery,...(meat?{dish_diet:'nonveg'}:{}),limit:30});
    const suggestions:GenieSuggestion[]=[];const seen=new Set<string>();
    for(const row of Array.isArray(alternative?.results)?alternative.results:[]){
-    const d=row.dish;if(!d||!row.name||!d.dish_id||!matches(d.name,'chicken')||d.diet!=='nonveg'||!Number.isFinite(d.price)||!Number.isFinite(d.total_price))continue;
+    const d=row.dish;if(!d||!row.name||!d.dish_id||!matches(d.name,recovery)||(meat&&d.diet!=='nonveg')||!Number.isFinite(d.price)||!Number.isFinite(d.total_price))continue;
     const total=Math.round((d.total_price+d.price*(request.quantity-1))*100)/100;
     if(total>budget||seen.has(d.dish_id))continue;
-    seen.add(d.dish_id);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,quantity:request.quantity,price:d.price,total_price:total,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});
+    seen.add(d.dish_id);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,quantity:request.quantity,price:d.price,total_price:total,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});
     if(suggestions.length===3)break;
    }
    if(suggestions.length){
-    const copy=['The exact chicken biryani is not available within your current constraints. Here are eligible chicken dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.','आपकी वर्तमान सीमाओं में चिकन बिरयानी उपलब्ध नहीं है। उसी मात्रा में डिलीवरी सहित ये योग्य चिकन व्यंजन हैं। क्या इनमें से कोई विकल्प चाहेंगे? कार्ट में कुछ नहीं जोड़ा गया।','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ಚಿಕನ್ ಬಿರಿಯಾನಿ ಲಭ್ಯವಿಲ್ಲ. ಅದೇ ಪ್ರಮಾಣಕ್ಕೆ ವಿತರಣೆ ಸೇರಿದಂತೆ ಇವು ಹೊಂದುವ ಚಿಕನ್ ತಿನಿಸುಗಳು. ಇವುಗಳಲ್ಲಿ ಒಂದು ಆಯ್ಕೆ ಬೇಕೇ? ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.'];
+    const copy=['The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.','आपकी वर्तमान सीमाओं में व्यंजन उपलब्ध नहीं है। उसी मात्रा में डिलीवरी सहित ये संबंधित योग्य व्यंजन हैं। क्या इनमें से कोई विकल्प चाहेंगे? कार्ट में कुछ नहीं जोड़ा गया।','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ವಿನಂತಿಸಿದ ತಿನಿಸು ಲಭ್ಯವಿಲ್ಲ. ಅದೇ ಪ್ರಮಾಣಕ್ಕೆ ವಿತರಣೆ ಸೇರಿದಂತೆ ಇವು ಹೊಂದುವ ತಿನಿಸುಗಳು. ಇವುಗಳಲ್ಲಿ ಒಂದು ಆಯ್ಕೆ ಬೇಕೇ? ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.'];
     const text=lang==='hinglish'?romanHindi(copy[1]):copy[lang==='hi'?1:lang==='kn'?2:0];
     const lines=suggestions.map((d,i)=>`${i+1}. **${d.quantity} × ${d.name}** — ${d.restaurant_name} · ₹${d.total_price} · ${d.eta_minutes} min`).join('\n');
     return {text:text+'\n\n'+lines,suggestions};

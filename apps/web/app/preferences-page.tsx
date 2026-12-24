@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,useRef,type FormEvent} from 'react';
 import SecuritySettings from './security-settings';
+import {normalizeAllergens,unsupportedAllergens,allergenLabel} from '../../../packages/guide/allergen-policy';
 import {draftFromProfile,parseAllergens,preferenceUpdate,type FoodProfile,type PreferenceDraft,type PreferenceUpdate,type Diet} from './preference-model';
 
 const diets:{value:Diet;label:string;description:string;mark:string}[]=[
@@ -10,24 +11,28 @@ const diets:{value:Diet;label:string;description:string;mark:string}[]=[
  {value:'eggetarian',label:'Eggetarian',description:'Vegetarian food with eggs',mark:'◉'}
 ];
 const suggestions=[['Peanuts','peanuts'],['Milk','milk'],['Gluten','gluten'],['Tree nuts','tree_nuts'],['Soy','soy'],['Eggs','eggs'],['Crustaceans','crustaceans'],['Sesame','sesame']];
-const allergenKey=(s:string)=>s.trim().toLowerCase().replace(/[\s-]+/g,'_');
-type Props={profile:FoodProfile;cities:string[];token:string;busy:boolean;blocked:boolean;googleAvailable:boolean;mfaAvailable:boolean;onSave:(update:PreferenceUpdate)=>Promise<FoodProfile>;onLinkGoogle:()=>void;api:(path:string,token:string,method?:string,body?:unknown)=>Promise<any>;onToken:(token:string)=>void};
-export default function PreferencesPage({profile,cities,token,busy,blocked,googleAvailable,mfaAvailable,onSave,onLinkGoogle,api,onToken}:Props){
+
+type Props={profile:FoodProfile;checkoutAddressDraft?:{address:string;needsDetails:boolean}|null;cities:string[];token:string;busy:boolean;blocked:boolean;googleAvailable:boolean;mfaAvailable:boolean;onSave:(update:PreferenceUpdate)=>Promise<FoodProfile>;onLinkGoogle:()=>void;api:(path:string,token:string,method?:string,body?:unknown)=>Promise<any>;onToken:(token:string)=>void};
+export default function PreferencesPage({profile,checkoutAddressDraft,cities,token,busy,blocked,googleAvailable,mfaAvailable,onSave,onLinkGoogle,api,onToken}:Props){
  const baseline=JSON.stringify(draftFromProfile(profile));
  const [draft,setDraft]=useState<PreferenceDraft>(()=>draftFromProfile(profile));
  const [saving,setSaving]=useState(false),[status,setStatus]=useState<'idle'|'saved'|'error'>('idle'),[error,setError]=useState('');
  const saveLock=useRef(false);
- useEffect(()=>{setDraft(JSON.parse(baseline))},[baseline]);
+ useEffect(()=>{
+  const next:PreferenceDraft=JSON.parse(baseline);
+  setDraft(checkoutAddressDraft?{...next,address:checkoutAddressDraft.address}:next);
+ },[baseline,checkoutAddressDraft]);
  const dirty=JSON.stringify(draft)!==baseline,disabled=busy||blocked||saving||profile.is_eval;
+ const incompleteAddress=Boolean(checkoutAddressDraft?.needsDetails&&draft.address.trim()===checkoutAddressDraft.address.trim());
  const allergens=parseAllergens(draft.allergens);
  function change<K extends keyof PreferenceDraft>(name:K,value:PreferenceDraft[K]){
   setDraft(d=>({...d,[name]:value}));setStatus('idle');setError('');
  }
  function addAllergen(value:string){
-  if(!allergens.some(x=>allergenKey(x)===value))change('allergens',[...allergens,value].join(', '));
+  if(!normalizeAllergens(allergens).includes(value))change('allergens',[...allergens,value].join(', '));
  }
  async function save(e:FormEvent){
-  e.preventDefault();if(disabled||!dirty||saveLock.current)return;
+  e.preventDefault();if(disabled||!dirty||incompleteAddress||saveLock.current)return;
   saveLock.current=true;setSaving(true);setStatus('idle');setError('');
   try{const update=preferenceUpdate(draft);const saved=await onSave(update);setDraft(draftFromProfile(saved));setStatus('saved')}
   catch(e){setError((e as Error).message);setStatus('error')}
@@ -48,9 +53,9 @@ export default function PreferencesPage({profile,cities,token,busy,blocked,googl
        {diets.map(d=><label key={d.value} className={'preferences-diet '+(draft.diet===d.value?'selected':'')}><input type="radio" name="diet" value={d.value} checked={draft.diet===d.value} onChange={()=>change('diet',d.value)}/><span aria-hidden="true" className={'diet-symbol '+d.value}>{d.mark}</span><span><strong>{d.label}</strong><small>{d.description}</small></span></label>)}
       </div>
       <label className="preferences-label">Allergens<input value={draft.allergens} onChange={e=>change('allergens',e.target.value)} placeholder="e.g. peanuts, milk, sesame" aria-describedby="allergen-hint" maxLength={1900}/></label>
-      <p id="allergen-hint" className="preferences-hint">Separate allergens with commas. Select any additional allergens below.</p>
-      <div className="preferences-chips">{suggestions.map(([label,value])=>{const selected=allergens.some(x=>allergenKey(x)===value);return <button key={value} type="button" disabled={selected||disabled} onClick={()=>addAllergen(value)} className={selected?'selected':''}>{selected?'✓': '+'} {label}</button>})}</div>
-      <div className="preferences-allergy-note"><span aria-hidden="true">ⓘ</span><span>Saved allergens and diet are enforced when adding dishes. Menu information cannot guarantee absence of cross-contact.</span></div>
+      <p id="allergen-hint" className="preferences-hint">Separate allergens with commas. Synonyms such as curd, dahi and yogurt are treated as milk.</p>
+      <div className="preferences-chips">{suggestions.map(([label,value])=>{const selected=normalizeAllergens(allergens).includes(value);return <button key={value} type="button" disabled={selected||disabled} onClick={()=>addAllergen(value)} className={selected?'selected':''}>{selected?'✓': '+'} {label}</button>})}</div>
+      {allergens.length>0&&<p className="preferences-hint">Catalogue exclusions: {normalizeAllergens(allergens).map(allergenLabel).join(', ')}.</p>}{unsupportedAllergens(allergens).length>0&&<p className="preferences-hint" role="status">The official catalogue cannot verify {unsupportedAllergens(allergens).map(allergenLabel).join(', ')}. Ordering remains blocked for these exclusions.</p>}<div className="preferences-allergy-note"><span aria-hidden="true">ⓘ</span><span>Saved allergens and diet are enforced when adding dishes. Menu information cannot guarantee absence of cross-contact.</span></div>
      </fieldset>
     </article>
     <article className="preferences-card">
@@ -61,12 +66,12 @@ export default function PreferencesPage({profile,cities,token,busy,blocked,googl
        <label className="preferences-label">Default order budget (₹)<input type="number" min="0.01" max="100000" step="0.01" required value={draft.budget} onChange={e=>change('budget',e.target.value)}/></label>
       </div>
       <label className="preferences-label">Delivery address<textarea required maxLength={300} rows={3} value={draft.address} onChange={e=>change('address',e.target.value)} placeholder="House number, street, area"/></label>
-      <p className="preferences-hint">Delivery estimates use the saved city and location data.</p>
+      <p className="preferences-hint">{incompleteAddress?"Add your house or flat number and street before saving.":"Delivery estimates use the saved city and location data."}</p>
      </fieldset>
     </article>
     <div className="preferences-actions">
      <div role="status" className={status==='saved'?'preferences-saved':'preferences-change-status'}>{status==='saved'?'✓ Preferences saved':dirty?'Unsaved changes':profile.is_eval?'Evaluation profile is read-only':'All changes saved'}</div>
-     <div className="preferences-action-buttons"><button type="button" className="secondary" disabled={disabled||!dirty} onClick={()=>{setDraft(JSON.parse(baseline));setStatus('idle');setError('')}}>Discard changes</button><button type="submit" className="primary" disabled={disabled||!dirty}>{saving?'Saving…':'Save preferences'}</button></div>
+     <div className="preferences-action-buttons"><button type="button" className="secondary" disabled={disabled||!dirty} onClick={()=>{setDraft(JSON.parse(baseline));setStatus('idle');setError('')}}>Discard changes</button><button type="submit" className="primary" disabled={disabled||!dirty||incompleteAddress}>{saving?'Saving…':'Save preferences'}</button></div>
     </div>
     {blocked&&<p className="preferences-hint" role="status">Complete the pending checkout or approval before changing food preferences.</p>}
     {status==='error'&&<p className="preferences-form-error" role="alert">{error}</p>}

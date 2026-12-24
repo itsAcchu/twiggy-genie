@@ -11,7 +11,7 @@ const error=(r:any,code:string)=>{assert(r.isError,JSON.stringify(r));assert(JSO
 const safe='D0157',peanut='D0010',meat='D0002';
 test('remote MCP contracts and end-to-end guardrails',{skip:!base},async()=>{
  const a=await client(await fresh()),b=await client(await fresh());try{
-  const tools=await a.listTools();assert.equal(tools.tools.length,12);assert(tools.tools.every(t=>t.inputSchema&&t.outputSchema));
+  const tools=await a.listTools();assert.equal(tools.tools.length,14);assert(tools.tools.every(t=>t.inputSchema&&t.outputSchema));
   const found=success(await tool(a,'search_restaurants',{max_price:300,max_eta_minutes:30,diet:'veg'}));assert(found.results.length>0);assert(found.results.every((x:any)=>x.dish.total_price<=300&&x.dish.eta_minutes<=30&&!x.dish.allergens.includes('peanut')));
   const menu=success(await tool(a,'get_menu',{restaurant_id:'R001'}));assert.equal(menu.dishes.length,25);
   error(await tool(a,'add_to_cart',{dish_id:peanut}),'ALLERGEN_CONFLICT');

@@ -1,3 +1,4 @@
+import {allergenAliases} from '../../../packages/guide/allergen-policy';
 import {normalizeHinglishMessage} from '../../../packages/guide/hinglish';
 
 // A bounded local phrase normalizer, not a translation model. Never discard
@@ -5,6 +6,8 @@ import {normalizeHinglishMessage} from '../../../packages/guide/hinglish';
 const native=/[\p{Script=Devanagari}\p{Script=Kannada}]/u;
 const digits='०१२३४५६७८९೦೧೨೩೪೫೬೭೮೯';
 const aliases:[RegExp,string][]=[
+ [/^(?:इससे (?:थोड़ा )?सस्ता (?:खाना|भोजन) दिखा(?:ओ|एं)|ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಯ (?:ಊಟ|ಆಹಾರ) ತೋರಿಸಿ)[.!?।]*$/iu,'find something cheaper'],
+ [/^(?:thoda )?kam spicy (?:aur|and) sasta (?:dikhao|dikha do)[.!?]*$/i,'find something less spicy and cheaper'],
  [/^(?:नमस्ते|नमस्कार|ಹಲೋ|ನಮಸ್ಕಾರ|नमस्ते Genie)[.!?।]*$/iu,'hello'],
  [/^(?:हाँ|हां|हाँ जी|ಹೌದು|ಖಚಿತಪಡಿಸಿ|पुष्टि करें)[.!?।]*$/iu,'yes'],
  [/^(?:नहीं|नही|ಬೇಡ|ಇಲ್ಲ|रद्द करें|ರದ್ದು ಮಾಡಿ)[.!?।]*$/iu,'no'],
@@ -14,7 +17,8 @@ const aliases:[RegExp,string][]=[
  [/^(?:कम तीखा करो|थोड़ा कम तीखा|ಖಾರ ಕಡಿಮೆ ಮಾಡಿ|ಕಡಿಮೆ ಖಾರ ಮಾಡಿ)[.!?।]*$/iu,'make it less spicy'],
  [/^(?:मेरा सामान्य ऑर्डर क्या है|मैं आमतौर पर क्या मंगाता हूँ|मेरा पसंदीदा खाना|ನನ್ನ ಸಾಮಾನ್ಯ ಆರ್ಡರ್ ಯಾವುದು|ನನ್ನ ಇಷ್ಟದ ಆಹಾರ)[.!?।]*$/iu,'what is my usual order'],
  [/^(?:कैसे ऑर्डर करूँ|खाना कैसे ऑर्डर करें|मैं खाना कैसे ऑर्डर करूं|ಆಹಾರ ಹೇಗೆ ಆರ್ಡರ್ ಮಾಡುವುದು|ಆರ್ಡರ್ ಹೇಗೆ ಮಾಡುವುದು)[.!?।]*$/iu,'how do I order food'],
- [/^(?:कार्ट का पूर्वावलोकन|ऑर्डर दिखाओ|ನನ್ನ ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ|ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಿ)[.!?।]*$/iu,'review my cart'],
+ [/^(?:कार्ट का पूर्वावलोकन|ऑर्डर दिखाओ|ನನ್ನ ಆರ್ಡರ್ ಪರಿಶೀಲಿಸಿ)[.!?।]*$/iu,'preview my order'],
+ [/^ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಿ[.!?।]*$/iu,'review my cart'],
  [/^(?:मुझे भूख लगी है|ನನಗೆ ಹಸಿವಾಗಿದೆ|bhookh lagi hai|mujhe bhookh lagi hai)[.!?।]*$/iu,'I am hungry'],
  [/^(?:मेरे पास कौन से रेस्तरां हैं|ನನ್ನ ಹತ್ತಿರ ಯಾವ ರೆಸ್ಟೋರೆಂಟ್ ಇದೆ|ನನ್ನ ಹತ್ತಿರ ಯಾವ ಹೋಟೆಲ್ ಇದೆ)[.!?।]*$/iu,'which restaurants are near me'],
 ];
@@ -38,11 +42,14 @@ const foods:[RegExp,string][]=[
  [/(?:नाश्ता|ಉಪಾಹಾರ)/gu,' breakfast '],
  [/(?:खाना|भोजन|व्यंजन|ಊಟ|ಆಹಾರ|ತಿನಿಸು)/gu,' food '],
 ];
-const allergens='मूंगफली|मूँगफली|दूध|डेयरी|अंडा|अंडे|ग्लूटेन|सोया|तिल|सरसों|काजू|बादाम|गेहूं|नारियल|ಕಡಲೆಕಾಯಿ|ಹಾಲು|ಡೈರಿ|ಮೊಟ್ಟೆ|ಗ್ಲೂಟನ್|ಸೋಯಾ|ಎಳ್ಳು|ಸಾಸಿವೆ|ಗೋಡಂಬಿ|ಬಾದಾಮಿ|ಗೋಧಿ|ತೆಂಗಿನಕಾಯಿ';
+const oldAllergens='मूंगफली|मूँगफली|दूध|डेयरी|अंडा|अंडे|ग्लूटेन|सोया|तिल|सरसों|काजू|बादाम|गेहूं|नारियल|ಕಡಲೆಕಾಯಿ|ಹಾಲು|ಡೈರಿ|ಮೊಟ್ಟೆ|ಗ್ಲೂಟನ್|ಸೋಯಾ|ಎಳ್ಳು|ಸಾಸಿವೆ|ಗೋಡಂಬಿ|ಬಾದಾಮಿ|ಗೋಧಿ|ತೆಂಗಿನಕಾಯಿ';
 const allergenMap:Record<string,string>={'मूंगफली':'peanuts','मूँगफली':'peanuts','दूध':'milk','डेयरी':'dairy','अंडा':'eggs','अंडे':'eggs','ग्लूटेन':'gluten','सोया':'soy','तिल':'sesame','सरसों':'mustard','काजू':'cashews','बादाम':'almonds','गेहूं':'wheat','नारियल':'coconut','ಕಡಲೆಕಾಯಿ':'peanuts','ಹಾಲು':'milk','ಡೈರಿ':'dairy','ಮೊಟ್ಟೆ':'eggs','ಗ್ಲೂಟನ್':'gluten','ಸೋಯಾ':'soy','ಎಳ್ಳು':'sesame','ಸಾಸಿವೆ':'mustard','ಗೋಡಂಬಿ':'cashews','ಬಾದಾಮಿ':'almonds','ಗೋಧಿ':'wheat','ತೆಂಗಿನಕಾಯಿ':'coconut'};
+Object.assign(allergenMap,Object.fromEntries(Object.entries(allergenAliases).filter(([key])=>native.test(key))));
+const allergens=[...new Set([...oldAllergens.split('|'),...Object.keys(allergenMap)])].sort((a,b)=>b.length-a.length).join('|');
 const nativeList='(?:'+allergens+')(?:\\s*(?:,|और|ಮತ್ತು|and)\\s*(?:'+allergens+'))*';
 const nativeExclusions=(value:string)=>' no '+[...value.matchAll(new RegExp(allergens,'gu'))].map(m=>allergenMap[m[0]]).join(' and ')+' ';
 const romanMap:Record<string,string>={peanut:'peanuts',peanuts:'peanuts',moongfali:'peanuts',moongphali:'peanuts',mungfali:'peanuts',mungphali:'peanuts',groundnut:'peanuts',groundnuts:'peanuts',milk:'milk',doodh:'milk',dairy:'dairy',anda:'eggs',ande:'eggs',egg:'eggs',eggs:'eggs',gluten:'gluten',soy:'soy',soya:'soy',sesame:'sesame',til:'sesame',mustard:'mustard',cashew:'cashews',cashews:'cashews',kaju:'cashews',almond:'almonds',almonds:'almonds',badam:'almonds',coconut:'coconut',nariyal:'coconut'};
+Object.assign(romanMap,Object.fromEntries(Object.entries(allergenAliases).filter(([key])=>/^[a-z]+$/.test(key)&&key!=='nuts')));
 const romanTags=Object.keys(romanMap).sort((a,b)=>b.length-a.length).join('|');
 const romanList='(?:'+romanTags+')(?:\\s*(?:,|aur|and|or)\\s*(?:'+romanTags+'))*';
 const romanExclusions=(value:string)=>' no '+[...value.matchAll(new RegExp('\\b(?:'+romanTags+')\\b','gi'))].map(m=>romanMap[m[0].toLowerCase()]).join(' and ')+' ';
@@ -86,6 +93,10 @@ export function normalizeInput(raw:string):NormalizedInput{
  // Roman Hindi normalization applies regardless of selected reply language.
  const hadRomanExclusion=romanExclusion.test(text);
  text=text.replace(new RegExp('\\b('+romanList+')\\s*(?:nahi|nahin|mat|ke bina)\\b','gi'),(_,a)=>romanExclusions(a));
+ text=text.replace(/\bspicy beda\b/gi,'mild').replace(/\b(\d[\d,]*)\s*(?:rupees?\s*)?olage\b/gi,'under ₹$1');
+ if(/\b(?:nanage|beku|suggest madu|ide)\b/i.test(text)){
+  text='find '+text.replace(/\b(?:nanage|beku|suggest madu|ide|bro)\b/gi,' ');
+ }
  text=normalizeHinglishMessage(text)
   .replace(/\b(?:moongphali|mungfali|mungphali|moongfali)\s*(?:nahi|nahin|mat|ke bina)\b/gi,'no peanuts')
   .replace(/\b(?:doodh|milk)\s*(?:nahi|nahin|mat|ke bina)\b/gi,'no milk')

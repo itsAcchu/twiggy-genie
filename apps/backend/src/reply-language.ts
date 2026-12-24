@@ -1,6 +1,27 @@
 import {romanHindi} from '../../../packages/guide/hinglish';
 import {GenieLanguage,genieLanguage,genieLanguageOptions} from '../../../packages/guide/languages';
 const fixed:Record<string,[string,string]>={
+ 'I found no mild egg dishes that meet your current limits.':['आपकी मौजूदा सीमाओं में कोई हल्का अंडे का व्यंजन नहीं मिला।','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ಸೌಮ್ಯ ಮೊಟ್ಟೆಯ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ.'],
+ 'I found no available egg dishes that meet your current limits.':['आपकी मौजूदा सीमाओं में अंडे का कोई उपलब्ध व्यंजन नहीं मिला।','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಮಿತಿಗಳಿಗೆ ಹೊಂದುವ ಲಭ್ಯ ಮೊಟ್ಟೆಯ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ.'],
+
+ 'Delivery address':['डिलीवरी का पता','ವಿತರಣಾ ವಿಳಾಸ'],
+
+ 'I have this delivery address draft:':['डिलीवरी पते के लिए आपने यह बताया है','ವಿತರಣಾ ವಿಳಾಸಕ್ಕಾಗಿ ನೀವು ನೀಡಿದ್ದು'],
+ 'Review and save it in Preferences, then ask me for a fresh checkout preview.':['Preferences में पता जाँचकर सहेजें, फिर नया चेकआउट सारांश माँगें।','Preferences ನಲ್ಲಿ ವಿಳಾಸ ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ, ನಂತರ ಹೊಸ ಚೆಕ್‌ಔಟ್ ಸಾರಾಂಶ ಕೇಳಿ.'],
+ 'Add the house or flat number and street in Preferences. I’ve filled in the area you gave me.':['Preferences में मकान या फ़्लैट नंबर और सड़क डालें। आपका बताया इलाका भर दिया है।','Preferences ನಲ್ಲಿ ಮನೆ ಅಥವಾ ಫ್ಲಾಟ್ ಸಂಖ್ಯೆ ಮತ್ತು ರಸ್ತೆ ಸೇರಿಸಿ. ನೀವು ನೀಡಿದ ಪ್ರದೇಶವನ್ನು ಭರ್ತಿ ಮಾಡಿದ್ದೇನೆ.'],
+ 'What’s the new delivery address? You can send the area first and fill in the rest in Preferences.':['नया डिलीवरी पता क्या है? पहले इलाका बताएं, बाकी जानकारी Preferences में भर सकते हैं।','ಹೊಸ ವಿತರಣಾ ವಿಳಾಸ ಯಾವುದು? ಮೊದಲು ಪ್ರದೇಶ ತಿಳಿಸಿ, ಉಳಿದ ವಿವರಗಳನ್ನು Preferences ನಲ್ಲಿ ತುಂಬಬಹುದು.'],
+
+ 'That dish is already in your cart. Review your current checkout preview when you are ready.':['वह व्यंजन पहले से आपके कार्ट में है। तैयार होने पर अपना मौजूदा चेकआउट सारांश देखें।','ಆ ತಿನಿಸು ಈಗಾಗಲೇ ನಿಮ್ಮ ಕಾರ್ಟ್‌ನಲ್ಲಿದೆ. ಸಿದ್ಧವಾದಾಗ ಪ್ರಸ್ತುತ ಚೆಕ್‌ಔಟ್ ಸಾರಾಂಶವನ್ನು ಪರಿಶೀಲಿಸಿ.'],
+
+ 'These are browse-only results for another city. To order there, change your delivery location in Preferences.':['ये दूसरे शहर के विकल्प हैं। वहाँ ऑर्डर करने के लिए Preferences में डिलीवरी का स्थान बदलें।','ಇವು ಬೇರೆ ನಗರದ ಆಯ್ಕೆಗಳು. ಅಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಲು Preferences ನಲ್ಲಿ ವಿತರಣಾ ಸ್ಥಳ ಬದಲಿಸಿ.'],
+
+ 'I cleared that saved preference.':['मैंने वह सहेजी हुई पसंद हटा दी है।','ಉಳಿಸಿದ ಆ ಆದ್ಯತೆಯನ್ನು ತೆಗೆದುಹಾಕಿದ್ದೇನೆ.'],
+ 'I saved your preference for future chats.':['मैंने आने वाली बातचीत के लिए आपकी पसंद सहेज ली है।','ಮುಂದಿನ ಚಾಟ್‌ಗಳಿಗಾಗಿ ನಿಮ್ಮ ಆದ್ಯತೆಯನ್ನು ಉಳಿಸಿದ್ದೇನೆ.'],
+ 'I could not find suggestions from an earlier chat.':['मुझे पिछली बातचीत के सुझाव नहीं मिले।','ಹಿಂದಿನ ಚಾಟ್‌ನ ಸಲಹೆಗಳು ಸಿಗಲಿಲ್ಲ.'],
+
+ 'Choose a current dish card or say add followed by its exact name. Your cart is unchanged.':['वर्तमान सुझाव का कार्ड चुनें या व्यंजन का सही नाम बताकर जोड़ने को कहें। कार्ट में बदलाव नहीं हुआ।','ಪ್ರಸ್ತುತ ಸಲಹೆಯ ಕಾರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ನಿಖರವಾದ ತಿನಿಸಿನ ಹೆಸರು ಹೇಳಿ ಸೇರಿಸಲು ಕೇಳಿ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+ 'One verified candidate remains. Choose its card or explicitly ask to add it.':['एक सत्यापित विकल्प बचा है। उसका कार्ड चुनें या स्पष्ट रूप से जोड़ने को कहें।','ಒಂದು ಪರಿಶೀಲಿಸಿದ ಆಯ್ಕೆ ಉಳಿದಿದೆ. ಅದರ ಕಾರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ಸೇರಿಸಲು ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿ.'],
+ 'No referenced candidate currently meets the constraints. Ask me to find fresh options.':['संदर्भित कोई विकल्प अभी शर्तें पूरी नहीं करता। नए विकल्प खोजने को कहें।','ಉಲ್ಲೇಖಿಸಿದ ಯಾವುದೇ ಆಯ್ಕೆ ಈಗ ಮಿತಿಗಳನ್ನು ಪೂರೈಸುವುದಿಲ್ಲ. ಹೊಸ ಆಯ್ಕೆಗಳನ್ನು ಹುಡುಕಲು ಕೇಳಿ.'],
  'I can help you find food, review your cart, explain ordering or track deliveries. Tell me which dish you want, or try a quick action.':['मैं भोजन खोजने, कार्ट देखने, ऑर्डर समझाने या डिलीवरी ट्रैक करने में मदद कर सकता हूँ। व्यंजन बताएं या कोई त्वरित विकल्प चुनें।','ಆಹಾರ ಹುಡುಕಲು, ಕಾರ್ಟ್ ನೋಡಲು, ಆರ್ಡರ್ ವಿವರಿಸಲು ಅಥವಾ ವಿತರಣೆ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ಬೇಕಾದ ತಿನಿಸು ತಿಳಿಸಿ ಅಥವಾ ತ್ವರಿತ ಆಯ್ಕೆ ಮಾಡಿ.'],
  'I could not read your cart. Please try again.':['मैं आपका कार्ट पढ़ नहीं पाया। फिर कोशिश करें।','ನಿಮ್ಮ ಕಾರ್ಟ್ ನೋಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
  'You already have items in your cart. Should I replace them or keep them?':['आपके कार्ट में पहले से चीज़ें हैं। उन्हें बदलूँ या रखूँ?','ನಿಮ್ಮ ಕಾರ್ಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಆಹಾರವಿದೆ. ಬದಲಾಯಿಸಬೇಕೇ ಅಥವಾ ಹಾಗೆಯೇ ಉಳಿಸಬೇಕೇ?'],
@@ -26,6 +47,8 @@ const fixed:Record<string,[string,string]>={
  'You have no orders yet.':['आपका अभी कोई ऑर्डर नहीं है।','ನೀವು ಇನ್ನೂ ಯಾವುದೇ ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.'],
  'I could not retrieve your order status. Please try again.':['ऑर्डर की स्थिति नहीं मिल सकी। फिर कोशिश करें।','ಆರ್ಡರ್ ಸ್ಥಿತಿ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
  'Genie AI is not configured. Set GROQ_API_KEY; the commerce and MCP tools remain available.':['Genie AI कॉन्फ़िगर नहीं है। GROQ_API_KEY सेट करें; कॉमर्स और MCP टूल उपलब्ध हैं।','Genie AI ಕಾನ್ಫಿಗರ್ ಮಾಡಲಾಗಿಲ್ಲ. GROQ_API_KEY ಹೊಂದಿಸಿ; ವಾಣಿಜ್ಯ ಮತ್ತು MCP ಸಾಧನಗಳು ಲಭ್ಯವಿವೆ.'],
+ 'I could not finish that request because Genie’s AI service is busy. Please try again shortly.':['Genie की AI सेवा अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।','Genie AI ಸೇವೆ ಈಗ ಕಾರ್ಯನಿರತವಾಗಿದೆ. ಸ್ವಲ್ಪ ಹೊತ್ತಿನ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
+ 'I could not finish that request. Please try again.':['अनुरोध पूरा नहीं हो सका। कृपया फिर कोशिश करें।','ವಿನಂತಿ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
  'I could not finish that request. No order was placed. Please try again or review your cart.':['अनुरोध पूरा नहीं हो सका। ऑर्डर नहीं किया गया। फिर कोशिश करें या कार्ट देखें।','ವಿನಂತಿ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಿ.'],
  'I could not complete that request. No order was placed. Please try again or tell me which dish you want.':['अनुरोध पूरा नहीं हो सका। ऑर्डर नहीं किया गया। फिर कोशिश करें या व्यंजन बताएं।','ವಿನಂತಿ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಬೇಕಾದ ತಿನಿಸನ್ನು ತಿಳಿಸಿ.'],
  'Genie could not finish this request. Please retry or check your cart.':['Genie अनुरोध पूरा नहीं कर सका। फिर कोशिश करें या कार्ट देखें।','Genie ವಿನಂತಿ ಪೂರ್ಣಗೊಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಿ.'],
