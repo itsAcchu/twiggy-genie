@@ -5,7 +5,7 @@ RUN npm install -g pnpm@11.25.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/database/prisma packages/database/prisma
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=twiggy-pnpm-store,target=/root/.local/share/pnpm/store,sharing=locked pnpm install --frozen-lockfile
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm db:generate && pnpm build:api && pnpm build:web

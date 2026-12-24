@@ -1,3 +1,4 @@
+import {InferenceScope} from './inference-gateway';
 import {asksOrderableNow,wantsMenuPreview} from './availability';
 import {addressChangeRequest,collectAddress,hasUnitOrHouse,looksLikeAddress} from './checkout-address';
 import {entityQuery,maxSeenDishes,requestedBrowseCity,requestsNonveg,requestsEggCategory,searchControls} from './search-compiler';
@@ -41,14 +42,14 @@ const affirmative=/^(yes|y|confirm|yes[, ]+(please|confirm( the order)?|place( t
 const negative=/^(no|cancel|not now|don't order|do not order|नहीं|नही|रद्द करें|ಇಲ್ಲ|ರದ್ದು ಮಾಡಿ)[.!\s]*$/i;
 const cartMutations=new Set(['add_to_cart','update_cart','replace_cart_item','remove_from_cart','add_meal_to_cart']);
 const stable=(args:Record<string,unknown>)=>JSON.stringify(Object.fromEntries(Object.entries(args).sort(([a],[b])=>a.localeCompare(b))));
-export async function chat(user:User,token:string,input:{message:string;conversation_id?:string;response_language?:GenieLanguage},forward:Emit){
+export async function chat(user:User,token:string,input:{message:string;conversation_id?:string;response_language?:GenieLanguage},forward:Emit,signal?:AbortSignal){
  const startTime=Date.now();let route='standard',toolCalls=0,toolFailures=0,inputTokens:number|null=null,outputTokens:number|null=null,completed=false;
  const recorder=turnRecorder(startTime),active=registerActive(user.id,startTime,recorder.observation);
- const emit:Emit=(event,data)=>{recorder.event(event,data);if(event==='tool_start')toolCalls++;if(event==='tool_end'&&!(data as any)?.success)toolFailures++;if(event==='usage'){const u=data as any;inputTokens=Number.isSafeInteger(u?.inputTokens)?u.inputTokens:null;outputTokens=Number.isSafeInteger(u?.outputTokens)?u.outputTokens:null;}forward(event,data)};
- try{await chatTurn(user,token,input,emit,r=>{route=r;recorder.route(r);active.route(r)},recorder.refusal);completed=true}
+ const emit:Emit=(event,data)=>{recorder.event(event,data);if(event==='tool_start')toolCalls++;if(event==='tool_end'&&!(data as any)?.success)toolFailures++;if(event==='usage'){const u=data as any;inputTokens=u?.usageKnown!==false&&Number.isSafeInteger(u?.inputTokens)?u.inputTokens:null;outputTokens=u?.usageKnown!==false&&Number.isSafeInteger(u?.outputTokens)?u.outputTokens:null;}forward(event,data)};
+ try{await chatTurn(user,token,input,emit,r=>{route=r;recorder.route(r);active.route(r)},recorder.refusal,signal);completed=true}
  finally{recorder.finish(completed);await db.genieTurn.create({data:{userId:user.id,route,completed,toolCalls,toolFailures,durationMs:Date.now()-startTime,inputTokens,outputTokens,observations:recorder.observation as Prisma.InputJsonValue}}).catch(()=>{});active.close()}
 }
-async function chatTurn(user:User,token:string,input:{message:string;conversation_id?:string;response_language?:GenieLanguage},emit:Emit,setRoute:(route:string)=>void,recordRefusal:(kind:GuardKind)=>void){
+async function chatTurn(user:User,token:string,input:{message:string;conversation_id?:string;response_language?:GenieLanguage},emit:Emit,setRoute:(route:string)=>void,recordRefusal:(kind:GuardKind)=>void,signal?:AbortSignal){
  const lang=genieLanguage(input.response_language);
  const conversation=input.conversation_id?await db.conversation.findFirst({where:{id:input.conversation_id,userId:user.id}}):await db.conversation.create({data:{userId:user.id}});
  if(!conversation)fail('NOT_FOUND','Conversation not found',404);
@@ -64,8 +65,10 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  const live=llmEnabled();
  const savedPreferences=live?await db.geniePreference.findUnique({where:{userId:user.id},select:{spice:true,replyStyle:true}}):null;
  let interpretationUsage={inputTokens:0,outputTokens:0,totalTokens:0};
- const zeroUsage=()=>emit('usage',interpretationUsage);
+ let usageKnown=true;
+ const zeroUsage=()=>emit('usage',{...interpretationUsage,usageKnown});
  const addUsage=(u:Usage)=>{interpretationUsage.inputTokens+=u.inputTokens;interpretationUsage.outputTokens+=u.outputTokens;interpretationUsage.totalTokens+=u.totalTokens};
+ const inference=new InferenceScope({signal,onAttempt:a=>{if(a.usage)addUsage(a.usage);else usageKnown=false;emit('provider_attempt',a)}});
  const complete=async(result:PlanOutcome,historical=false,compose=true,preserveBatch=false)=>{
   const menuOnly=result.replyFacts?.menuOnly===true;
   menuClosed=(result.replyFacts?.availability as {reason?:string}|undefined)?.reason==='city_closed';
@@ -121,7 +124,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    let rendered=false;
    // Retry a rejected narrative once using the same verified facts. Never
    // replay the planner, MCP mutations, or any consent/checkout operation.
-   try{for(let attempt=0;attempt<2;attempt++){const r=await renderWithLlm(input.message,facts,lang,attempt>0,previousQuestion);addUsage(r.usage);if(r.text){text=r.text;rendered=true;break}emit('model_status',{stage:'narrator',status:'rejected',attempt:attempt+1})}}
+   try{for(let attempt=0;attempt<2;attempt++){const r=await renderWithLlm(input.message,facts,lang,attempt>0,previousQuestion,inference);if(r.text){text=r.text;rendered=true;break}emit('model_status',{stage:'narrator',status:'rejected',attempt:attempt+1,reason:r.rejection})}}
    catch(e){emit('model_status',{stage:'narrator',status:'provider_error',reason:providerFailure(e)})}
    if(rendered)emit('model_status',{stage:'narrator',status:'ok'});
    else{setRoute('llm_response_unavailable');emit('model_status',{stage:'narrator',status:'fallback'});
@@ -598,7 +601,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const latestMeal=safeHistory.map(turn=>Boolean(turn.mealRequest||turn.suggestions?.length)).lastIndexOf(true);
    const priorMeal=latestMeal>=0?safeHistory[latestMeal].mealRequest:undefined;
    let plan:LlmPlan;let emptyCart=false;
-   try{const cartContext=await db.cart.findUnique({where:{userId:user.id},select:{items:{take:20,select:{quantity:true,dish:{select:{name:true,spiceLevel:true,pricePaise:true}}}}}});emptyCart=!cartContext?.items.length;const r=await planWithLlm({cart:cartContext?.items.map(i=>({name:i.dish.name,quantity:i.quantity,spice:i.dish.spiceLevel,unitPrice:i.dish.pricePaise/100}))??[],message,originalMessage:input.message,savedPreferences,focusedId:focusedOption(priorState.memory,profileKey)?.dish_id,recommendedId:recommendedOption(priorState.memory,profileKey)?.dish_id,originalBudget:remembered.memory.originalBudget,mealRequest:priorMeal,language:lang,profile:{diet:user.diet,allergens:user.allergens,city:user.city,budget:user.budgetPaise/100},constraints:hard,preferences:remembered.memory.preferences,pendingQuestion:decision?{kind:decision.kind,eta:decision.eta,spice:decision.spice}:null,active:priorOptions?.map(candidateFacts)??[],batches:batches.map(b=>b.slice(0,6).map(candidateFacts)),history:safeHistory.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,600)}))});plan=r.plan;addUsage(r.usage);emit('model_status',{stage:'planner',status:'ok',action:plan.action})}
+   try{const cartContext=await db.cart.findUnique({where:{userId:user.id},select:{items:{take:20,select:{quantity:true,dish:{select:{name:true,spiceLevel:true,pricePaise:true}}}}}});emptyCart=!cartContext?.items.length;const r=await planWithLlm({cart:cartContext?.items.map(i=>({name:i.dish.name,quantity:i.quantity,spice:i.dish.spiceLevel,unitPrice:i.dish.pricePaise/100}))??[],message,originalMessage:input.message,savedPreferences,focusedId:focusedOption(priorState.memory,profileKey)?.dish_id,recommendedId:recommendedOption(priorState.memory,profileKey)?.dish_id,originalBudget:remembered.memory.originalBudget,mealRequest:priorMeal,language:lang,profile:{diet:user.diet,allergens:user.allergens,city:user.city,budget:user.budgetPaise/100},constraints:hard,preferences:remembered.memory.preferences,pendingQuestion:decision?{kind:decision.kind,eta:decision.eta,spice:decision.spice}:null,active:priorOptions?.map(candidateFacts)??[],batches:batches.map(b=>b.slice(0,6).map(candidateFacts)),history:safeHistory.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,600)}))},inference);plan=r.plan;emit('model_status',{stage:'planner',status:'ok',action:plan.action})}
    catch(e){
     const reason=providerFailure(e);
     setRoute('llm_planner_unavailable');emit('model_status',{stage:'planner',status:'provider_or_schema_error',reason});

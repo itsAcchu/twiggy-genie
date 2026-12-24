@@ -6,3 +6,10 @@ allowBuilds:
   prisma: true
   esbuild: true
   sharp: true
+
+# Build network reliability
+networkConcurrency: 4
+fetchTimeout: 300000
+fetchRetries: 3
+fetchRetryMintimeout: 10000
+fetchRetryMaxtimeout: 60000

@@ -29,7 +29,7 @@ import {guestGuide,guideInput} from './guest-guide';
 const user=(r:Request)=>auth(r.headers.authorization);
 const id=z.string().min(1).max(120);
 const qty=z.coerce.number().int().min(1).max(100);
-const sse=(res:Response)=>{res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();return (event:string,data:unknown)=>{if(!res.writableEnded)res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n')}};
+const sse=(res:Response)=>{res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();return (event:string,data:unknown)=>{if(!res.writableEnded&&!res.destroyed)res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n')}};
 @Catch()
 class Errors implements ExceptionFilter{catch(e:unknown,host:ArgumentsHost){const res=host.switchToHttp().getResponse<Response>();if(res.headersSent){res.end();return}if(e instanceof DomainError)res.status(e.status).json({code:e.code,message:e.message,...(e.details?{details:e.details}:{})});else if(e instanceof z.ZodError)res.status(400).json({code:'INVALID_INPUT',message:'Invalid input',issues:e.issues.map(i=>({path:i.path,message:i.message}))});else if(e instanceof HttpException)res.status(e.getStatus()).json({code:'HTTP_ERROR',message:e.message});else{console.error('Request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));res.status(500).json({code:'INTERNAL_ERROR',message:'Request failed'})}}}
 @Controller()
@@ -89,8 +89,9 @@ class Api{
  @Get('api/intelligence/metrics') async intelligence(@Req() r:Request,@Res({passthrough:true}) res:Response,@Query('window') window:unknown){res.set('Cache-Control','no-store');const u=await user(r);return intelligenceMetrics(u.id,z.enum(['recent','today','7d','30d']).default('recent').parse(window))}
  @Get('api/conversations') async list(@Req() r:Request){return db.conversation.findMany({where:{userId:(await user(r)).id},orderBy:{updatedAt:'desc'},take:30})}
  @Post('api/chat') async agent(@Req() r:Request,@Res() res:Response,@Body() b:unknown){
-  const u=await user(r);const x=z.object({message:z.string().trim().min(1).max(1500),conversation_id:id.optional(),response_language:z.enum(genieLanguages).default('en')}).parse(b);const emit=sse(res);
-  try{await chat(u,r.headers.authorization!.split(' ')[1],x,emit)}catch(e){console.error('Agent request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));emit('error',{message:tr(x.response_language,'Genie could not finish this request. Please retry or check your cart.')})}finally{emit('done',{});res.end()}
+  const u=await user(r);const x=z.object({message:z.string().trim().min(1).max(1500),conversation_id:id.optional(),response_language:z.enum(genieLanguages).default('en')}).parse(b);const emit=sse(res);const disconnect=new AbortController();
+  res.once('close',()=>disconnect.abort());
+  try{await chat(u,r.headers.authorization!.split(' ')[1],x,emit,disconnect.signal)}catch(e){console.error('Agent request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));emit('error',{message:tr(x.response_language,'Genie could not finish this request. Please retry or check your cart.')})}finally{emit('done',{});res.end()}
  }
 }
 @Module({controllers:[Api]}) class AppModule{}

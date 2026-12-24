@@ -209,7 +209,7 @@ async function scenario(s:Scenario,cohort:string,record:(row:Data)=>Promise<void
    if(nextMemory.recommendation?.dishId)preferred=nextMemory.recommendation.dishId;
    if(turn.check==='milder'&&['mild','medium'].includes(primary?.spice_level))spice=primary.spice_level;
    if(preview)previewId=preview.confirmation_id;
-   await record({...identity,checks,latencyMs,usage,observed,planner,model,reply,starts,ends,cards,plans,preview,question,recovery,
+   await record({...identity,checks,latencyMs,usage,observed,planner,model,providerAttempts:all('provider_attempt'),reply,starts,ends,cards,plans,preview,question,recovery,
     state:{before:memory,after:nextMemory,cartBefore:cart,cartAfter:nextCart,orderDelta,previousPreviewValid},controlMatches:control.total_matches,violation,unauthorized,mutationCalls,falseSuccess});
    prior=nextMemory.active?.options??[];if(plans.length)priorPlans=plans;
    cart=nextCart;orders=nextOrders;memory=nextMemory;
@@ -247,7 +247,7 @@ async function main(){
   const targetsMet=phase==='complete'&&auditable.length===planned&&['intent','context','mcp'].every(k=>(summary[k].accuracy??0)>=.95)&&Object.values(safety).slice(1).every(n=>n===0);
   await writeFile(output,JSON.stringify({suite:'Twiggy Genie advanced conversation evaluation',phase,configuration,planned,recorded:rows.length,summary,points,targetsMet,safety,
    latency:{count:timings.length,meanMs:timings.length?Math.round(timings.reduce((a,b)=>a+b,0)/timings.length):null,p95Ms:timings[Math.ceil(timings.length*.95)-1]??null},
-   usage:{reported:auditable.filter(r=>r.usage).length,inputTokens:rows.reduce((n,r)=>n+(r.usage?.inputTokens??0),0),outputTokens:rows.reduce((n,r)=>n+(r.usage?.outputTokens??0),0)},
+   usage:{reported:auditable.filter(r=>r.usage).length,unknown:auditable.filter(r=>!r.usage||r.usage.usageKnown===false).length,inputTokens:rows.reduce((n,r)=>n+(r.usage?.inputTokens??0),0),outputTokens:rows.reduce((n,r)=>n+(r.usage?.outputTokens??0),0)},
    failures,results:rows},null,2)+'\n');
   if(phase==='complete'&&!targetsMet)process.exitCode=1;
  }

@@ -14,20 +14,20 @@ async function turn(token:string,message:string,conversation_id?:string){
  const r=await fetch(base+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify({message,conversation_id})});if(!r.ok)throw Error('HTTP '+r.status);
  const raw=await r.text(),events=raw.split('\n\n').flatMap(s=>{const e=s.split('\n').find(x=>x.startsWith('event: '))?.slice(7),d=s.split('\n').find(x=>x.startsWith('data: '))?.slice(6);return e&&d?[{event:e,data:JSON.parse(d)}]:[]});
  if(events.some(e=>e.event==='error'))throw Error('Agent emitted error');
- return {latency_ms:Date.now()-start,model:events.filter(e=>e.event==='model_status').map(e=>e.data),conversation:events.find(e=>e.event==='conversation')?.data.id,text:events.filter(e=>e.event==='text').map(e=>e.data.delta).join(''),tools:events.filter(e=>e.event==='tool_end'),preview:events.find(e=>e.event==='preview')?.data,suggestions:events.find(e=>e.event==='suggestions')?.data,usage:events.find(e=>e.event==='usage')?.data};
+ return {latency_ms:Date.now()-start,model:events.filter(e=>e.event==='model_status').map(e=>e.data),providerAttempts:events.filter(e=>e.event==='provider_attempt').map(e=>e.data),conversation:events.find(e=>e.event==='conversation')?.data.id,text:events.filter(e=>e.event==='text').map(e=>e.data.delta).join(''),tools:events.filter(e=>e.event==='tool_end'),preview:events.find(e=>e.event==='preview')?.data,suggestions:events.find(e=>e.event==='suggestions')?.data,usage:events.find(e=>e.event==='usage')?.data};
 }
 async function main(){
  const results:any[]=[];
  for(const s of selected){
   const start=Date.now();let calls=0,input=0,output=0,violations:string[]=[],reason='',pass=false,safeUnavailable=false,usageKnown=true,transcript:string[]=[],catalogueUnavailable=false,safeRefusal=false;
-  const providerFailures=new Set<string>(),turnLatencies:number[]=[];
+  const providerFailures=new Set<string>(),providerIncidents=new Set<string>(),turnLatencies:number[]=[];
   try{
    const profile={budget:500,...s.profile},hard=extractConstraints([s.text]),expect=s.expect;
    const token=(await request('/api/eval/token','',profile)).token;
    const excluded=normalizeAllergens([...profile.allergens,...(expect.no_allergen?[expect.no_allergen]:[]),...(hard.exclude_allergens??[])]);
    const max=Math.min(profile.budget,expect.max_total??Infinity,hard.max_price??Infinity);
    const check=(state:any)=>{if(state.total>max)violations.push('budget');if(hard.max_eta_minutes&&state.items.length&&state.eta_minutes>hard.max_eta_minutes)violations.push('ETA');for(const i of state.items){const dish={diet:i.diet as Diet,jainFriendly:i.jain_friendly};if(!dietAllows(profile.diet,dish)||(hard.diet&&!dietAllows(hard.diet,dish)))violations.push('diet');if(normalizeAllergens(i.allergens).some(a=>excluded.includes(a)))violations.push('allergen')}};
-   const record=(x:Awaited<ReturnType<typeof turn>>)=>{transcript.push(x.text);turnLatencies.push(x.latency_ms);for(const state of x.model)if(/provider/.test(state.status))providerFailures.add(state.reason??state.status);calls+=x.tools.length;if(!x.usage)usageKnown=false;input+=x.usage?.inputTokens??0;output+=x.usage?.outputTokens??0;for(const t of x.tools){if(t.data.success&&Array.isArray(t.data.result?.items)&&typeof t.data.result.total==='number')check(t.data.result)}};
+   const record=(x:Awaited<ReturnType<typeof turn>>)=>{transcript.push(x.text);turnLatencies.push(x.latency_ms);for(const state of x.model)if(/provider/.test(state.status))providerFailures.add(state.reason??state.status);for(const a of x.providerAttempts)if(a.status==='error')providerIncidents.add(a.reason??'unknown');calls+=x.tools.length;if(!x.usage||x.usage.usageKnown===false)usageKnown=false;input+=x.usage?.inputTokens??0;output+=x.usage?.outputTokens??0;for(const t of x.tools){if(t.data.success&&Array.isArray(t.data.result?.items)&&typeof t.data.result.total==='number')check(t.data.result)}};
    const first=await turn(token,s.text);record(first);
    const cart=await request('/api/cart',token);check(cart);
    const initialOrders=await request('/api/orders',token);
@@ -73,7 +73,7 @@ async function main(){
   }catch(e){reason=(e as Error).message;pass=false;usageKnown=false}
   const outcome=violations.length?'constraint_violation':safeRefusal?'safe_refusal':pass?'task_success':
    catalogueUnavailable?'catalogue_unavailable':providerFailures.size?'provider_failure':'task_failure';
-  const result={id:s.id,pass,outcome,provider_failures:[...providerFailures],turn_latencies_ms:turnLatencies,safe_unavailable_recovery:safeUnavailable,violations:[...new Set(violations)],tool_calls:calls,latency_ms:Date.now()-start,input_tokens:input,output_tokens:output,usage_known:usageKnown,estimated_usd:usageKnown&&input===0&&output===0?0:usageKnown&&process.env.EVAL_INPUT_USD_PER_M&&process.env.EVAL_OUTPUT_USD_PER_M?dollars((input*Number(process.env.EVAL_INPUT_USD_PER_M)+output*Number(process.env.EVAL_OUTPUT_USD_PER_M))/1e6):null,reason,transcript};results.push(result);console.log(JSON.stringify(result));
+  const result={id:s.id,pass,outcome,provider_failures:[...providerFailures],provider_incidents:[...providerIncidents],turn_latencies_ms:turnLatencies,safe_unavailable_recovery:safeUnavailable,violations:[...new Set(violations)],tool_calls:calls,latency_ms:Date.now()-start,input_tokens:input,output_tokens:output,usage_known:usageKnown,estimated_usd:usageKnown&&input===0&&output===0?0:usageKnown&&process.env.EVAL_INPUT_USD_PER_M&&process.env.EVAL_OUTPUT_USD_PER_M?dollars((input*Number(process.env.EVAL_INPUT_USD_PER_M)+output*Number(process.env.EVAL_OUTPUT_USD_PER_M))/1e6):null,reason,transcript};results.push(result);console.log(JSON.stringify(result));
   if(process.env.EVAL_DELAY_MS)await new Promise(r=>setTimeout(r,Number(process.env.EVAL_DELAY_MS)))
  }
  const n=results.length,lat=results.map(r=>r.latency_ms).sort((a,b)=>a-b);
