@@ -24,7 +24,7 @@ test('canonical constraints survive transcript truncation and retain personal di
  assert.equal(r.hard.max_price,500);assert.equal(r.hard.diet,'jain');assert.deepEqual(r.hard.exclude_allergens,['peanuts']);
 });
 test('recovery generalizes to another exact dish family and never mutates',async()=>{
- const calls:string[]=[];const r=await runCatalogRequest('Order paneer biryani for two',async(name,args)=>{calls.push(name);if(name==='view_cart')return {items:[],budget:500};if(args.query==='paneer biryani')return {results:[]};if(args.query==='paneer')return {results:[{name:'Kitchen',dish:{dish_id:'D1',name:'Kadai Paneer',diet:'veg',price:100,total_price:120,eta_minutes:20,allergens:[],allergen_data_complete:true,jain_friendly:false,spice_level:'mild'}}]};throw Error('unexpected tool')});
+ const calls:string[]=[];const r=await runCatalogRequest('Order paneer biryani for two',async(name,args)=>{calls.push(name);if(name==='view_cart')return {items:[],budget:500};if(args.query==='paneer biryani')return {results:[]};if(args.query==='paneer'){assert.equal(args.quantity,2);return {results:[{name:'Kitchen',dish:{dish_id:'D1',name:'Kadai Paneer',diet:'veg',price:100,total_price:220,eta_minutes:20,allergens:[],allergen_data_complete:true,jain_friendly:false,spice_level:'mild'}}]};}throw Error('unexpected tool')});
  assert.deepEqual(calls,['view_cart','search_restaurants','search_restaurants']);assert.equal(r?.suggestions?.[0].total_price,220);assert.match(r!.text,/Nothing has been added/);
 });
 const base=process.env.TEST_BASE_URL;

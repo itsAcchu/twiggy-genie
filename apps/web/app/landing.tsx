@@ -17,11 +17,23 @@ const stack=[
  {name:'TypeScript',tag:'End-to-end',body:'Typed contracts and domain rules'},
  {name:'Next.js + React',tag:'Frontend',body:'Responsive interface and streaming UX'},
  {name:'NestJS',tag:'Backend',body:'REST APIs, middleware and commerce'},
- {name:'PostgreSQL + Prisma',tag:'Data',body:'Transactions, search and migrations'},
+ {name:'PostgreSQL 17 + Prisma',tag:'Data',body:'Relational schema, indexed search and serializable transactions'},
  {name:'Official MCP SDK',tag:'Protocol',body:'Authenticated Streamable HTTP tools'},
- {name:'Vercel AI SDK + Groq',tag:'Agentic AI',body:'Tool orchestration and model streaming'},
+ {name:'Vercel AI SDK + Groq',tag:'Hybrid agent',body:'Verified fast path in code; LLM planning and narration for complex requests'},
  {name:'Docker + Compose',tag:'Infrastructure',body:'Reproducible containerized services'},
  {name:'Node.js Test Runner',tag:'Quality',body:'Unit, integration and regression testing'}
+];
+const dataDomains=[
+ {title:'Identity & preferences',models:['User','ApiToken','AuthChallenge','AuthRateBucket','GoogleLoginAttempt'],body:'User-owned profiles, hashed bearer tokens, account security, diet, allergens, budget and delivery location.'},
+ {title:'Restaurant catalogue',models:['Restaurant','Dish'],body:'120 restaurants and 3,000 seeded dishes across 6 cities. Cuisine, diet, spice, allergen and location metadata.'},
+ {title:'Commerce & delivery',models:['Cart','CartItem','Confirmation','Order','OrderItem','OrderEvent','Payment','GroupCart','GroupCartItem'],body:'Versioned carts, one-time confirmations, order snapshots, status events, test payments and shared carts.'},
+ {title:'Genie memory & telemetry',models:['Conversation','GeniePreference','GenieTurn','ToolLog'],body:'Conversation history, preference memory, execution metrics and tool timing kept separate from commerce records.'},
+];
+const checkoutRecords=[
+ {name:'Cart',label:'Versioned cart',detail:'One active cart per user'},
+ {name:'Confirmation',label:'Preview & consent',detail:'User, cart version, total and expiry'},
+ {name:'Order',label:'Atomic placement',detail:'Unique confirmation ID'},
+ {name:'OrderEvent',label:'Status timeline',detail:'Persisted lifecycle events'},
 ];
 function Icon({name}:{name:string}){
  // Native CSS glyphs remain legible without third-party icon/font requests.
@@ -65,7 +77,7 @@ export default function Landing({children,mode,onMode,busy,onboarding,attention}
   <a className="lp-skip" href="#account">Skip to account</a>
   <header className="lp-header"><div className="lp-container lp-nav">
    <a className="lp-brand-link" href="#top" aria-label="Twiggy Genie home"><Brand/></a>
-   <nav aria-label="Landing page navigation"><a href="#product">Product</a><a href="#architecture">Architecture</a><a href="#stack">Tech stack</a></nav>
+   <nav aria-label="Landing page navigation"><a href="#product">Product</a><a href="#architecture">Architecture</a><a href="#database">Database</a><a href="#stack">Tech stack</a></nav>
    <div className="lp-header-actions"><button className="lp-nav-signin" disabled={busy} onClick={()=>start('login')}>Sign in</button><button className="lp-button lp-button-orange lp-nav-cta" disabled={busy} onClick={()=>start('register')}>Get started <span aria-hidden="true">↗</span></button></div>
   </div></header>
   <main id="top">
@@ -79,33 +91,51 @@ export default function Landing({children,mode,onMode,busy,onboarding,attention}
     <ExampleBanner/>
    </section>
    <section className="lp-proof" aria-label="Project scope"><div className="lp-container lp-proof-grid">
-    <div><strong>3,000</strong><span>Synthetic menu items</span></div><div><strong>120</strong><span>Seeded restaurants</span></div><div><strong>6</strong><span>Indian cities</span></div><div><strong>8</strong><span>Core MCP tools</span></div>
+    <div><strong>3,000</strong><span>Seeded menu items</span></div><div><strong>120</strong><span>Seeded restaurants</span></div><div><strong>6</strong><span>Indian cities</span></div><div><strong>8</strong><span>Core MCP tools</span></div>
    </div></section>
    <section className="lp-container lp-section" id="product">
     <div className="lp-section-head"><div><div className="lp-kicker">THE EXPERIENCE</div><h2>More than a chatbot.<br/>A real commerce workflow.</h2></div><p>One backend for discovery, ordering and tracking. An assistant that takes action through typed tools, not invented results.</p></div>
     <div className="lp-features">{features.map((f,i)=><article key={f.title} className={'lp-feature-card '+(i===0?'lp-feature-highlight':'')}><Icon name={f.icon}/><h3>{f.title}</h3><p>{f.body}</p><div className="lp-feature-detail">{f.detail}</div></article>)}</div>
    </section>
    <section className="lp-architecture" id="architecture"><div className="lp-container lp-section">
-    <div className="lp-section-head"><div><div className="lp-kicker">SYSTEM ARCHITECTURE</div><h2>One commerce engine.<br/><span>Multiple assistants.</span></h2></div><p>We chose a modular monolith: fewer moving parts, one authoritative database, real MCP interoperability and strict transaction boundaries.</p></div>
+    <div className="lp-section-head"><div><div className="lp-kicker">SYSTEM ARCHITECTURE</div><h2>One commerce engine.<br/><span>Hybrid intelligence.</span></h2></div><p>A modular NestJS backend keeps inference separate from commerce. Genie handles clear requests in code and uses the LLM for novel or conversational requests. Every client shares the same safety rules.</p></div>
     <div className="lp-arch-panel">
-     <div className="lp-arch-caption"><span><i/> REQUEST FLOW</span><span>Authenticated · Streamable HTTP</span></div>
-     <div className="lp-arch-flow">
-      <div className="lp-arch-lane">
-       <div className="lp-node"><small>WEB EXPERIENCE</small><strong>Next.js + React</strong><span>Food discovery · Genie chat</span></div>
+     <div className="lp-arch-caption"><span><i/> REQUEST FLOW</span><span>Authenticated · REST &amp; Streamable HTTP</span></div>
+     <div className="lp-arch-flow" aria-label="Request flow from direct web and assistant clients to shared commerce and PostgreSQL">
+      <div className="lp-arch-path lp-direct-path">
+       <div className="lp-node lp-entry-node"><small>DIRECT WEB</small><strong>Browse &amp; cart</strong><span>Next.js + React · Manual ordering</span></div>
        <span className="lp-arrow" aria-hidden="true">↓</span>
-       <div className="lp-node"><small>API + AGENT</small><strong>NestJS / Genie</strong><span>REST / SSE · AI SDK + Groq</span></div>
-       <span className="lp-arrow" aria-hidden="true">↓</span>
+       <div className="lp-node lp-rest-node"><small>DIRECT API</small><strong>NestJS REST <code>/api</code></strong><span>Authenticated catalogue, cart and order routes</span></div>
+       <div className="lp-path-end" aria-hidden="true"><span>Shared commerce</span><b>↓</b></div>
       </div>
-      <div className="lp-arch-lane lp-external-lane"><div className="lp-node"><small>EXTERNAL CLIENT</small><strong>MCP assistant</strong><span>Bearer-authenticated client</span></div><span className="lp-arrow" aria-hidden="true">↓</span></div>
-      <div className="lp-node lp-mcp-node"><small>SHARED TOOL CONTRACT</small><strong>Official MCP SDK <code>/mcp</code></strong><span>8 core tools · Typed inputs and outputs · Per-user authentication</span></div>
+      <div className="lp-arch-path lp-assistant-path">
+       <div className="lp-assisted-entry">
+        <div className="lp-node lp-genie-node"><small>GENIE CHAT · SSE</small><strong>Hybrid agent</strong><div className="lp-agent-routes"><div><b>Verified fast path</b><span>Complete requests + exact consent</span></div><div><b>AI SDK + Groq</b><span>Complex intent + contextual dialogue</span></div></div></div>
+        <div className="lp-node lp-entry-node"><small>EXTERNAL CLIENT</small><strong>MCP assistant</strong><span>Claude, Cursor or another compatible client</span><span>Per-user bearer token</span></div>
+       </div>
+       <span className="lp-arrow" aria-hidden="true">↓</span>
+       <div className="lp-node lp-mcp-node"><small>SHARED TOOL CONTRACT</small><strong>Official MCP SDK <code>/mcp</code></strong><span>8 core tools · Typed inputs and outputs · Per-user authentication</span></div>
+       <div className="lp-path-end" aria-hidden="true"><span>Shared commerce</span><b>↓</b></div>
+      </div>
+      <div className="lp-node lp-engine-node lp-full"><small>AUTHORITATIVE BUSINESS LOGIC</small><strong>Commerce + policy engine</strong><span>Diet and allergen guards · Delivered total and ETA · Restaurant availability · Versioned cart and confirmation · Order-status simulator</span></div>
       <span className="lp-arrow lp-full" aria-hidden="true">↓</span>
-      <div className="lp-node lp-engine-node lp-full"><small>AUTHORITATIVE BUSINESS LOGIC</small><strong>Commerce + policy engine</strong><span>Allergen and diet guards · Cart revision · Explicit confirmation · Order lifecycle</span></div>
-      <span className="lp-arrow lp-full" aria-hidden="true">↓</span>
-      <div className="lp-node lp-db-node lp-full"><small>TRANSACTIONAL SOURCE OF TRUTH</small><strong>PostgreSQL + Prisma</strong><span>Indexed catalogue · User-owned records · Serializable order transactions</span></div>
+      <div className="lp-node lp-db-node lp-full"><small>TRANSACTIONAL SOURCE OF TRUTH</small><strong>PostgreSQL 17 + Prisma</strong><span>Relational data · Indexed catalogue · Serializable commerce writes · Persistent conversation and order state</span><a className="lp-db-link" href="#database">Explore the database design <span aria-hidden="true">↓</span></a></div>
      </div>
-     <p className="lp-arch-foot">Manual catalogue and cart requests call the same commerce service through REST. Genie and external assistants use the MCP tools.</p>
+     <p className="lp-arch-foot">Only the shared backend can execute commerce operations. The model never receives authority to place an order or relax safety rules.</p>
     </div>
-    <div className="lp-arch-notes"><div><strong>Shared guardrails</strong><span>Policy is enforced regardless of which client calls the tools.</span></div><div><strong>Human in the loop</strong><span>Genie withholds order placement from the model until approval.</span></div><div><strong>Persistent state</strong><span>Confirmation consumption and order state survive process restarts.</span></div></div>
+    <div className="lp-arch-notes"><div><strong>Shared guardrails</strong><span>Typed tool receipts and backend policy checks verify eligible dishes and totals.</span></div><div><strong>Human in the loop</strong><span>A fresh, explicit confirmation is required; totals above ₹2,000 need a second approval.</span></div><div><strong>Provider resilience</strong><span>Bounded inference, rate-limit cooldown and optional independent provider fallback; clear requests do not need inference.</span></div></div>
+   </div></section>
+   <section className="lp-database" id="database"><div className="lp-container lp-section">
+    <div className="lp-section-head"><div><div className="lp-kicker">DATABASE DESIGN</div><h2>PostgreSQL + Prisma.<br/>Relational by design.</h2></div><p>20 Prisma models separate identity, catalogue, commerce and agent state. Foreign keys, unique constraints and transactions protect data integrity.</p></div>
+    <div className="lp-db-overview">
+     <div className="lp-db-heading"><h3>How an order is persisted</h3><span>Cart version → single-use confirmation → order → events</span></div>
+     <div className="lp-checkout-flow" aria-label="Checkout data record sequence">{checkoutRecords.map((record,index)=><div className="lp-record-step" key={record.name}>
+      <div className="lp-record"><span>{record.label}</span><strong>{record.name}</strong><small>{record.detail}</small></div>{index<checkoutRecords.length-1&&<span className="lp-record-arrow" aria-hidden="true"/>}
+     </div>)}</div>
+     <div className="lp-db-invariant"><b>Database invariant:</b> <span>An order references a unique confirmation ID. Confirmation consumption and order creation are committed together, preventing replay.</span></div>
+    </div>
+    <div className="lp-data-domains">{dataDomains.map(domain=><article className="lp-data-card" key={domain.title}><h3>{domain.title}</h3><p>{domain.body}</p><div className="lp-model-tags" aria-label={domain.title+' models'}>{domain.models.map(model=><code key={model}>{model}</code>)}</div></article>)}</div>
+    <div className="lp-db-facts"><div><strong>Indexed discovery</strong><span>Full-text and <code>pg_trgm</code> search, with city, diet and price indexes.</span></div><div><strong>Precise pricing</strong><span>Money stored as integer paise; order items retain price and safety snapshots.</span></div><div><strong>Safe concurrency</strong><span>Serializable commerce writes, bounded transaction retries and unique order confirmations.</span></div></div>
    </div></section>
    <section className="lp-container lp-section" id="stack">
     <div className="lp-section-head"><div><div className="lp-kicker">ENGINEERING STACK</div><h2>Built with modern<br/>production-oriented tools.</h2></div><p>Agentic AI, protocol integration, typed APIs, transaction safety and containerized delivery — skills demonstrated in working code.</p></div>

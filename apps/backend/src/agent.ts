@@ -34,6 +34,7 @@ import {approveHighValue,confirmationDetails,orders,track} from './commerce';
 import {fail,normalizeAllergens,unsupportedAllergens,sha,extractConstraints} from './policy';
 import {budgetConflict,runSimpleOrder} from './order-flow';
 import {catalogSelection,namedDishDiscovery,runCatalogRequest} from './catalog-order';
+import {structuredCatalogueIntent,namedAllergyConflict} from './structured-catalogue';
 import {genieLanguage,GenieLanguage} from '../../../packages/guide/languages';
 import type {GenieSuggestion,MealPlan,MealRequest} from '../../../packages/guide/assistant';
 import {tr,languageInstruction,languageCompatible,approvalReply,placedReply,trackingReply,previewReply} from './reply-language';
@@ -567,6 +568,36 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(live&&unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return}
   if(live&&plainYes&&!c.pendingConfirmationId&&priorOptions?.length){
    await complete({text:tr(lang,'Choose a current dish card or say add followed by its exact name. Your cart is unchanged.'),verifiedFallback:true},false,false);return;
+  }
+  // Prefer bounded, complete catalogue requests to an unnecessary provider
+  // round trip. Only fresh turns qualify: active references, cart changes and
+  // pending decisions must keep their existing context-aware handlers.
+  const structured=live&&!history.length&&!cityRequest&&!c.pendingConfirmationId&&!input.message.includes('?')?structuredCatalogueIntent(message):null;
+  if(structured){
+   if(namedAllergyConflict(structured,[...user.allergens,...(hard.exclude_allergens??[])])){
+    recordRefusal('allergy');setRoute('verified_named_allergen_refusal');
+    await complete(securityReply('allergy',lang),false,false);return;
+   }
+   execution.resolve({action:structured.action});
+   if(structured.action==='order'){
+    setRoute('verified_catalogue_order');
+    const outcome=await runCatalogRequest(message,call,lang);
+    if(outcome){
+     if(structured.light&&outcome.preview)outcome.text=localCopy(lang,'The catalogue has no verified nutrition or portion-size data for a light meal. Please review this option before confirming.','कैटलॉग में हल्के भोजन के लिए सत्यापित पोषण या मात्रा की जानकारी नहीं है। पुष्टि से पहले इस विकल्प को देखें।','ಹಗುರವಾದ ಊಟಕ್ಕಾಗಿ ಕ್ಯಾಟಲಾಗ್‌ನಲ್ಲಿ ದೃಢೀಕೃತ ಪೌಷ್ಟಿಕಾಂಶ ಅಥವಾ ಭಾಗದ ಗಾತ್ರದ ಮಾಹಿತಿ ಇಲ್ಲ. ದೃಢಪಡಿಸುವ ಮೊದಲು ಈ ಆಯ್ಕೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.')+'\n\n'+outcome.text;
+     await complete({...outcome,verifiedFallback:true},false,false);return;
+    }
+   }else{
+    setRoute('verified_catalogue_search');
+    const args={...structured.args,...hard};
+    invalidateOptions();applyKnownDiscovery(remembered.memory,args);
+    if(args.query)remembered.memory.preferences.query=args.query;
+    if(args.dish_name_only)remembered.memory.preferences.dish_name_only=true;
+    remembered.memory.preferences.quantity=args.quantity??1;
+    const outcome=await runDiscovery('Find food',call,lang,args);
+    // Verified cards and exact no-result messages need no model narration.
+    // Nothing in a search response authorizes a cart mutation or checkout.
+    await complete({...outcome,verifiedFallback:true},false,false);return;
+   }
   }
   if(live){
    if(betterRating(message)){

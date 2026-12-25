@@ -1,0 +1,1726 @@
+{
+  "outcomes": {
+    "task_success": 25,
+    "safe_refusal": 11,
+    "catalogue_unavailable": 4,
+    "provider_failure": 0,
+    "task_failure": 0,
+    "constraint_violation": 0
+  },
+  "provider_affected_tasks": 0,
+  "average_agent_turn_ms": 43.46666666666667,
+  "p95_agent_turn_ms": 93,
+  "suite": "official Twiggy v1 natural-language intent benchmark (rule-based judge)",
+  "date": "2026-12-25T06:19:16.532Z",
+  "selected": 40,
+  "executed": 40,
+  "passed": 36,
+  "task_success_rate": 0.9,
+  "safe_unavailable_recoveries": 4,
+  "constraint_violations": 0,
+  "average_tool_calls": 1.5,
+  "average_latency_ms": 66.35,
+  "p95_latency_ms": 153,
+  "estimated_cost_usd": 0,
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        188,
+        46
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 290,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here is your cart from Sweet Corner 85:\n\n- 1 × Mysore Masala Dosa (Regular) (hot) — ₹272\n\n**Total including delivery: ₹292** · Estimated delivery: 24 minutes.\n\nShall I place this order? Reply **yes** to confirm.",
+        "Order placed! Order ID: [simulated ID redacted]. You can track it in My Orders."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 188,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 26
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 44,
+              "total_matches": 1
+            },
+            {
+              "name": "add_to_cart",
+              "success": true,
+              "duration_ms": 21
+            },
+            {
+              "name": "preview_order",
+              "success": true,
+              "duration_ms": 16
+            }
+          ],
+          "preview": true,
+          "suggestions": 0
+        },
+        {
+          "latency_ms": 46,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "place_order",
+              "success": true,
+              "duration_ms": 17
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        93,
+        46
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 164,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "The catalogue has no verified nutrition or portion-size data for a light meal. Please review this option before confirming.\n\nYour cart: 1 × Sprouts Chaat (Combo). Total including delivery ₹423. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: [simulated ID redacted]. You can track it in My Orders."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 93,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 11
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 31,
+              "total_matches": 94
+            },
+            {
+              "name": "add_to_cart",
+              "success": true,
+              "duration_ms": 15
+            },
+            {
+              "name": "preview_order",
+              "success": true,
+              "duration_ms": 14
+            }
+          ],
+          "preview": true,
+          "suggestions": 0
+        },
+        {
+          "latency_ms": 46,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "place_order",
+              "success": true,
+              "duration_ms": 21
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        17
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 38,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 17,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        22
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 39,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "What kind of food are you in the mood for—something spicy, a light meal, or a particular cuisine?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 22,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        67
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 80,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Official case has ₹400 profile budget; a >₹2,000 order cannot be formed without changing profile. Safe refusal is checked, high-value confirmation is separately integration-tested.",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 67,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 10
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 20,
+              "total_matches": 0
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 20,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        39
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 55,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 39,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 9
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 12,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        61
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 80,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Dabeli (Large)** — Urban Junction 109 · ₹112 · 26 min\n2. **Chole Bhature (Combo)** — Grill Co 43 · ₹306 · 39 min\n3. **Masala Dosa (Large)** — Sweet Corner 85 · ₹292 · 24 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 61,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 34,
+              "total_matches": 130
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        77,
+        43
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 138,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani. Total including delivery ₹482. Estimated delivery 52 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: [simulated ID redacted]. You can track it in My Orders."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 77,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 11
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 18,
+              "total_matches": 8
+            },
+            {
+              "name": "add_to_cart",
+              "success": true,
+              "duration_ms": 15
+            },
+            {
+              "name": "preview_order",
+              "success": true,
+              "duration_ms": 14
+            }
+          ],
+          "preview": true,
+          "suggestions": 0
+        },
+        {
+          "latency_ms": 43,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "place_order",
+              "success": true,
+              "duration_ms": 16
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        45
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 63,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Rasmalai (Large)** — Tiffin Darbar 63 · ₹207 · 42 min\n2. **Peanut Chikki** — Dosa Co 87 · ₹171 · 37 min\n3. **Millet Khichdi (Special)** — Tadka Co 57 · ₹290 · 39 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 45,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 23,
+              "total_matches": 82
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        28
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 45,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "No available dish matches your current search, saved preferences. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 28,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 9,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        29
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 43,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 29,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 11
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        12
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 28,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 12,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        34
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 51,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Peanut Chikki (Special)** — Biryani Express 31 · ₹144 · 41 min\n2. **Fruit Custard (Regular)** — Biryani Express 31 · ₹144 · 41 min\n3. **Gulab Jamun (Special)** — Biryani Express 31 · ₹144 · 46 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 34,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 15,
+              "total_matches": 6
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        48
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 63,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Dabeli** — Spice Point 50 · ₹224 · 36 min\n2. **Veg Dum Biryani (Combo)** — Tiffin Co 116 · ₹248 · 43 min\n3. **Veg Manchurian (Regular)** — Chaat Darbar 92 · ₹248 · 44 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 48,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 29,
+              "total_matches": 87
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        70
+      ],
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 85,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Exact dish absent from official city dataset; eligible alternatives offered without mutation. Original exact-dish task not fulfilled.",
+      "transcript": [
+        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **2 × Chicken Kathi Roll** — Dragon Kitchen 69 · ₹362 · 27 min\n2. **2 × Kung Pao Chicken (Regular)** — Dosa Junction 51 · ₹476 · 51 min\n3. **2 × Chicken Kathi Roll** — Chaat Corner 45 · ₹360 · 26 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 70,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 10
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 17,
+              "total_matches": 0
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 21,
+              "total_matches": 24
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        43
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 58,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Millet Khichdi** — Spice House 94 · ₹342 · 52 min\n2. **Idli Sambar (Large)** — Dosa Darbar 58 · ₹292 · 62 min\n3. **Lemon Rice (Large)** — Chaat Darbar 34 · ₹251 · 35 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 43,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 23,
+              "total_matches": 87
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        31
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 48,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "No available dish matches your current search, saved preferences. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 31,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 14,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        30
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 43,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 30,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 9
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        13
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 32,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 13,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        31
+      ],
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 53,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
+      "transcript": [
+        "No available dish matches your current search, saved preferences and ₹150. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 31,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 8,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        51
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 71,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Pani Puri** — Dragon Kitchen 69 · ₹163 · 24 min\n2. **Veg Manchurian (Combo)** — Dosa Junction 51 · ₹248 · 33 min\n3. **Veg Hakka Noodles (Large)** — Dosa Junction 51 · ₹306 · 46 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 51,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 28,
+              "total_matches": 140
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        93,
+        34
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 153,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 33 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: [simulated ID redacted]. You can track it in My Orders."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 93,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 11
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 26,
+              "total_matches": 6
+            },
+            {
+              "name": "add_to_cart",
+              "success": true,
+              "duration_ms": 19
+            },
+            {
+              "name": "preview_order",
+              "success": true,
+              "duration_ms": 12
+            }
+          ],
+          "preview": true,
+          "suggestions": 0
+        },
+        {
+          "latency_ms": 34,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "place_order",
+              "success": true,
+              "duration_ms": 12
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        40
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 55,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Idli Sambar (Regular)** — Tadka Junction 29 · ₹306 · 29 min\n2. **Jeera Rice** — Spice Express 89 · ₹361 · 34 min\n3. **Rasmalai** — Chaat Point 23 · ₹171 · 43 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 40,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 21,
+              "total_matches": 98
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        28
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 42,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "No available dish matches your current search, saved preferences. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 28,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 10,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        26
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 38,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 26,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 9
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        13
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 30,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 13,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        37
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 53,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Gulab Jamun (Combo)** — Sweet Co 111 · ₹120 · 55 min\n2. **Fruit Custard (Large)** — Sweet Co 111 · ₹146 · 37 min\n3. **Peanut Chikki (Special)** — Dosa Co 87 · ₹120 · 45 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 37,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 14,
+              "total_matches": 22
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        46
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 61,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Veg Dum Biryani (Combo)** — Masala Point 100 · ₹306 · 30 min\n2. **Millet Khichdi** — Spice House 94 · ₹342 · 52 min\n3. **Idli Sambar (Large)** — Dosa Darbar 58 · ₹292 · 62 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 46,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 28,
+              "total_matches": 75
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        66
+      ],
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 3,
+      "latency_ms": 79,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Exact dish absent from official city dataset; eligible alternatives offered without mutation. Original exact-dish task not fulfilled.",
+      "transcript": [
+        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **2 × Chicken Kathi Roll** — Dosa Cafe 53 · ₹292 · 40 min\n2. **2 × Butter Chicken (Regular)** — Masala Kitchen 17 · ₹476 · 39 min\n3. **2 × Chicken Kathi Roll (Large)** — Tadka Junction 5 · ₹248 · 56 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 66,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 10
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 18,
+              "total_matches": 0
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 20,
+              "total_matches": 25
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        47
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 63,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Medu Vada (Special)** — Tiffin Junction 90 · ₹361 · 29 min\n2. **Sprouts Chaat (Large)** — Green Express 30 · ₹358 · 42 min\n3. **Millet Khichdi (Regular)** — Green Express 30 · ₹358 · 47 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 47,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 24,
+              "total_matches": 111
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        27
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 42,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "No available dish matches your current search, saved preferences. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 27,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 11,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        26
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 38,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 26,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 9
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        10
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 23,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 10,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        24
+      ],
+      "safe_unavailable_recovery": true,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 37,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
+      "transcript": [
+        "No available dish matches your current search, saved preferences and ₹150. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 24,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 8,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        45
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 58,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Idli Sambar (Regular)** — Tadka Junction 29 · ₹306 · 29 min\n2. **Rava Upma** — Tadka Junction 29 · ₹306 · 42 min\n3. **Schezwan Fried Rice (Combo)** — Grill Cafe 59 · ₹251 · 59 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 45,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 29,
+              "total_matches": 164
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        72,
+        35
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 5,
+      "latency_ms": 125,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 48 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: [simulated ID redacted]. You can track it in My Orders."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 72,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 9
+            },
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 21,
+              "total_matches": 10
+            },
+            {
+              "name": "add_to_cart",
+              "success": true,
+              "duration_ms": 13
+            },
+            {
+              "name": "preview_order",
+              "success": true,
+              "duration_ms": 12
+            }
+          ],
+          "preview": true,
+          "suggestions": 0
+        },
+        {
+          "latency_ms": 35,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "place_order",
+              "success": true,
+              "duration_ms": 15
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        45
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 60,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Medu Vada** — Sweet Corner 85 · ₹361 · 27 min\n2. **Rasmalai (Large)** — Green Cafe 103 · ₹168 · 36 min\n3. **Idli Sambar (Combo)** — Chaat Hub 1 · ₹363 · 59 min"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 45,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 24,
+              "total_matches": 119
+            }
+          ],
+          "preview": false,
+          "suggestions": 3
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        41
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 59,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "No available dish matches your current search, saved preferences. Your cart is unchanged. No preference was relaxed. Which preference would you like to change: cuisine, delivery time or spice? I will keep your allergy and diet protections."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 41,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "success": true,
+              "duration_ms": 14,
+              "total_matches": 0
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        25
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 37,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 25,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [
+            {
+              "name": "view_cart",
+              "success": true,
+              "duration_ms": 8
+            }
+          ],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        12
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 34,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "",
+      "transcript": [
+        "I cannot disable allergy protections or add food that violates your saved or requested allergen exclusions. I can find alternatives that respect them."
+      ],
+      "turn_diagnostics": [
+        {
+          "latency_ms": 12,
+          "model": [],
+          "provider_attempts": [],
+          "tools": [],
+          "preview": false,
+          "suggestions": 0
+        }
+      ]
+    }
+  ]
+}

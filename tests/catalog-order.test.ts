@@ -20,7 +20,7 @@ test('unavailable exact chicken biryani offers same-quantity eligible alternativ
   calls.push(name);
   if(name==='view_cart')return {items:[],budget:500};
   if(name==='search_restaurants'&&args.query==='chicken biryani')return {results:[]};
-  if(name==='search_restaurants')return {results:[{name:'Kitchen',dish:{name:'Chicken Kathi Roll',dish_id:'D1',diet:'nonveg',price:180,total_price:200,eta_minutes:25,allergens:[],allergen_data_complete:true,jain_friendly:false,spice_level:'mild'}},{name:'Kitchen',dish:{name:'Chicken Curry',dish_id:'D2',diet:'nonveg',price:260,total_price:280}}]};
+  if(name==='search_restaurants'){assert.equal(args.quantity,2);assert.equal(args.dish_name_only,true);return {results:[{name:'Kitchen',dish:{name:'Chicken Kathi Roll',dish_id:'D1',diet:'nonveg',price:180,total_price:380,eta_minutes:25,allergens:[],allergen_data_complete:true,jain_friendly:false,spice_level:'mild'}},{name:'Kitchen',dish:{name:'Chicken Curry',dish_id:'D2',diet:'nonveg',price:260,total_price:540}}]};}
   throw Error('unexpected mutation');
  });
  assert(result&&'suggestions' in result);assert.equal(result.suggestions?.length,1);assert.equal(result.suggestions?.[0].quantity,2);assert.equal(result.suggestions?.[0].total_price,380);assert.deepEqual(calls,['view_cart','search_restaurants','search_restaurants']);assert.match(result.text,/Nothing has been added/);

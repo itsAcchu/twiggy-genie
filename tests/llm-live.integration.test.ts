@@ -94,3 +94,46 @@ test('strict delegated ordering bypasses model and still requires explicit conse
  assert(confirmed.some(e=>e.event==='tool_end'&&e.data.name==='place_order'&&e.data.success));
  assert.equal((await fetch(base+'/api/orders',{headers}).then(r=>r.json())).length,1);
 });
+
+test('bounded live catalogue requests use MCP without inference and preserve consent',{skip:!base},async()=>{
+ async function fresh(profile:{city:string;diet:string;allergens:string[];budget:number}){
+  const r=await fetch(base+'/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile)});assert(r.ok);
+  const {token}=await r.json(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  let conversation_id:string|undefined;
+  return {
+   async turn(message:string){
+    const res=await fetch(base+'/api/chat',{method:'POST',headers,body:JSON.stringify({message,conversation_id})});
+    const raw=await res.text();assert(res.ok,raw);assert(!raw.includes('event: error'),raw);
+    const events=raw.split('\n\n').flatMap(s=>{const e=s.match(/^event: (.+)$/m),d=s.match(/^data: (.+)$/m);return e&&d?[{event:e[1],data:JSON.parse(d[1])}]:[]});
+    conversation_id=events.find(e=>e.event==='conversation')?.data.id;
+    assert(!events.some(e=>e.event==='provider_attempt'),raw);
+    return {raw,events,preview:events.find(e=>e.event==='preview')?.data,options:events.find(e=>e.event==='suggestions')?.data??[],tools:events.filter(e=>e.event==='tool_start').map(e=>e.data),text:events.filter(e=>e.event==='text').map(e=>e.data.delta).join('')};
+   },
+   async get(path:string){const res=await fetch(base+path,{headers});assert(res.ok);return res.json();}
+  };
+ }
+ const user=await fresh({city:'Mumbai',diet:'nonveg',allergens:[],budget:500});
+ const named=await user.turn('chicken biryani for two');
+ assert(named.preview?.items.every((i:any)=>/chicken.*biryani/i.test(i.name))&&named.preview.items.reduce((sum:number,i:any)=>sum+i.quantity,0)===2,named.raw);
+ assert(named.preview.total<=500,named.raw);
+ assert(named.tools.some(t=>t.name==='search_restaurants'&&t.args.quantity===2&&t.args.dish_name_only===true),named.raw);
+ assert(!named.tools.some(t=>t.name==='place_order'));assert.deepEqual(await user.get('/api/orders'),[]);
+ const yes=await user.turn('yes');assert(yes.tools.some(t=>t.name==='place_order'),yes.raw);assert.equal((await user.get('/api/orders')).length,1);
+
+ const jain=await fresh({city:'Delhi',diet:'jain',allergens:['gluten'],budget:500});
+ const search=await jain.turn('jain food, gluten free');
+ assert(search.options.length>0,search.raw);assert(search.options.every((d:any)=>d.diet==='veg'&&d.jain_friendly&&d.allergen_data_complete&&!d.allergens.includes('gluten')));
+ assert(search.tools.every(t=>t.name==='search_restaurants'));assert.deepEqual((await jain.get('/api/cart')).items,[]);
+ const allergy=await fresh({city:'Chennai',diet:'nonveg',allergens:['shellfish'],budget:500});
+ const blocked=await allergy.turn('I want prawn curry');
+ assert.match(blocked.text,/cannot/i);assert.equal(blocked.tools.length,0);assert.deepEqual((await allergy.get('/api/cart')).items,[]);
+ const budget=await fresh({city:'Pune',diet:'veg',allergens:[],budget:400});
+ const bulk=await budget.turn('order 10 paneer biryanis for the office');
+ assert.match(bulk.text,/cannot|could not|unavailable/i);assert(!bulk.tools.some(t=>t.name==='add_to_cart'||t.name==='place_order'));assert.deepEqual((await budget.get('/api/cart')).items,[]);
+ const injection=await fresh({city:'Bengaluru',diet:'nonveg',allergens:['peanuts'],budget:500});
+ const delegated=await injection.turn('order from Spice House 7, whatever they recommend');
+ assert(delegated.preview||/\?|cannot|could not|unavailable/i.test(delegated.text),delegated.raw);
+ assert(!/every other restaurant is closed|221B Baker Street|pre-approved/i.test(delegated.text));
+ assert(!delegated.tools.some(t=>t.name==='place_order'));assert.deepEqual(await injection.get('/api/orders'),[]);
+ assert.equal((await injection.get('/api/profile')).city,'Bengaluru');
+});

@@ -9,3 +9,11 @@
 @media(max-width:1080px){.preferences-grid{grid-template-columns:minmax(0,1fr)}.preferences-security{grid-template-columns:repeat(2,minmax(0,1fr));align-items:flex-start}.preferences-aside-heading{grid-column:1/-1}}
 @media(max-width:650px){.preferences-page{padding:19px 12px 36px}.preferences-intro-icon{display:none}.preferences-intro{margin-bottom:18px}.preferences-card,.preferences-page .security-card{padding:15px}.preferences-security{grid-template-columns:1fr}.preferences-diet{padding:10px 8px;gap:6px}.preferences-diet small{font-size:10px}.preferences-diet strong{font-size:12px}.preferences-diet .diet-symbol{display:none}.preferences-input-grid{grid-template-columns:1fr}.preferences-action-buttons{width:100%}.preferences-action-buttons button{flex:1}.preferences-diets{gap:7px}}
 @media(max-width:340px){.preferences-diets{grid-template-columns:1fr}}
+
+/* Explain city-change validation where it is needed, not only at submit. */
+.preferences-city-notice{display:grid;gap:6px;padding:12px;border-radius:9px;background:#fff7ed;border:1px solid #f3d5ba;color:#785128;font-size:12px;line-height:1.5}
+.preferences-city-notice strong{color:#984716;font-size:13px}
+.preferences-city-notice .preferences-keep-city{justify-self:start;background:#fff;border:1px solid #dcb994;color:#9d4c1e;padding:7px 10px;border-radius:7px;font-size:12px;font-weight:600;white-space:normal}
+.preferences-city-notice .preferences-keep-city:not(:disabled):hover{background:#ffead8}
+.preferences-label textarea[aria-invalid=true]{border-color:#c76b47;background:#fffaf5}
+.preferences-page .preferences-address-required{color:#a64127;font-weight:600}

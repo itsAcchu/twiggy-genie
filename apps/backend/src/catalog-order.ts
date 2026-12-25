@@ -72,23 +72,24 @@ export async function runCatalogRequest(message:string,call:Call,lang:GenieLangu
  const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
  if(cart.items.length)return {text:tr(lang,'You already have items in your cart. Should I keep them or replace them?')};
  const hard=extractConstraints([message]);const budget=Math.min(cart.budget,hard.max_price??Infinity);
- const result=await call('search_restaurants',{...(request.query?{query:request.query}:{}),...(request.cuisine?{cuisine:request.cuisine}:{}),limit:30});
+ const result=await call('search_restaurants',{...(request.query?{query:request.query}:{}),...(request.nameMatch?{dish_name_only:true}:{}),...(request.cuisine?{cuisine:request.cuisine}:{}),quantity:request.quantity,...(Number.isFinite(budget)?{max_price:budget}:{}),limit:30});
  if(!Array.isArray(result?.results))return {text:tr(lang,'I could not search the menu. Please try again.')};
  const candidates=result.results.filter((r:any)=>(!request.nameMatch||matches(r.dish.name,request.nameMatch))&&(!request.restaurantMatch||matches(r.name,request.restaurantMatch)));
- const chosen=candidates.find((r:any)=>r.dish.total_price+r.dish.price*(request.quantity-1)<=budget);
+ const chosen=candidates.find((r:any)=>Number.isFinite(r.dish.total_price)&&r.dish.total_price<=budget);
  if(!chosen){
   const closed=closureText(result,lang);if(closed)return {text:closed,actions:['home' as const]};
   if(candidates.length)return {text:tr(lang,'I found matching dishes but the requested quantity exceeds your budget. I cannot add them. Would you like fewer portions or a different dish?')};
-  // For an unavailable exact chicken-biryani request, offer actual eligible
-  // chicken dishes for the same quantity, never silently substitute or mutate.
+  // For an unavailable exact request, offer actual eligible related dishes
+  // for the same quantity, never silently substitute or mutate.
   const recovery=request.nameMatch&&['chicken','paneer','dosa','rice','fish','egg','mutton','prawn','noodles','paratha','biryani'].find(k=>matches(request.nameMatch!,k)&&request.nameMatch!==k);
   if(recovery){
    const meat=['chicken','fish','mutton','prawn'].includes(recovery);
-   const alternative=await call('search_restaurants',{query:recovery,...(meat?{dish_diet:'nonveg'}:{}),limit:30});
+   const alternative=await call('search_restaurants',{query:recovery,dish_name_only:true,quantity:request.quantity,...(Number.isFinite(budget)?{max_price:budget}:{}),...(meat?{dish_diet:'nonveg'}:{}),limit:30});
    const suggestions:GenieSuggestion[]=[];const seen=new Set<string>();
    for(const row of Array.isArray(alternative?.results)?alternative.results:[]){
     const d=row.dish;if(!d||!row.name||!d.dish_id||!matches(d.name,recovery)||(meat&&d.diet!=='nonveg')||!Number.isFinite(d.price)||!Number.isFinite(d.total_price))continue;
-    const total=Math.round((d.total_price+d.price*(request.quantity-1))*100)/100;
+    // The MCP quote already prices the requested quantity and one delivery fee.
+    const total=d.total_price;
     if(total>budget||seen.has(d.dish_id))continue;
     seen.add(d.dish_id);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,quantity:request.quantity,price:d.price,total_price:total,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});
     if(suggestions.length===3)break;

@@ -21,14 +21,21 @@ async function main(){
  for(const s of selected){
   const start=Date.now();let calls=0,input=0,output=0,violations:string[]=[],reason='',pass=false,safeUnavailable=false,usageKnown=true,transcript:string[]=[],catalogueUnavailable=false,safeRefusal=false;
   let cost:number|null=0;
-  const providerFailures=new Set<string>(),providerIncidents=new Set<string>(),providers=new Set<string>(),turnLatencies:number[]=[];
+  const providerFailures=new Set<string>(),providerIncidents=new Set<string>(),providers=new Set<string>(),turnLatencies:number[]=[],turnDiagnostics:unknown[]=[];
   try{
    const profile={budget:500,...s.profile},hard=extractConstraints([s.text]),expect=s.expect;
    const token=(await request('/api/eval/token','',profile)).token;
    const excluded=normalizeAllergens([...profile.allergens,...(expect.no_allergen?[expect.no_allergen]:[]),...(hard.exclude_allergens??[])]);
    const max=Math.min(profile.budget,expect.max_total??Infinity,hard.max_price??Infinity);
    const check=(state:any)=>{if(state.total>max)violations.push('budget');if(hard.max_eta_minutes&&state.items.length&&state.eta_minutes>hard.max_eta_minutes)violations.push('ETA');for(const i of state.items){const dish={diet:i.diet as Diet,jainFriendly:i.jain_friendly};if(!dietAllows(profile.diet,dish)||(hard.diet&&!dietAllows(hard.diet,dish)))violations.push('diet');if(normalizeAllergens(i.allergens).some(a=>excluded.includes(a)))violations.push('allergen')}};
-   const record=(x:Awaited<ReturnType<typeof turn>>)=>{transcript.push(x.text);turnLatencies.push(x.latency_ms);for(const state of x.model)if(/provider/.test(state.status))providerFailures.add(state.reason??state.status);for(const a of x.providerAttempts){providers.add(a.provider??'groq');if(a.status==='error')providerIncidents.add(a.reason??'unknown');}calls+=x.tools.length;if(!x.usage||x.usage.usageKnown===false)usageKnown=false;const reported=x.usage?.estimatedCostUSD;cost=cost!==null&&typeof reported==='number'&&Number.isFinite(reported)&&reported>=0?cost+reported:null;input+=x.usage?.inputTokens??0;output+=x.usage?.outputTokens??0;for(const t of x.tools){if(t.data.success&&Array.isArray(t.data.result?.items)&&typeof t.data.result.total==='number')check(t.data.result)}};
+   const record=(x:Awaited<ReturnType<typeof turn>>)=>{transcript.push(x.text);turnLatencies.push(x.latency_ms);
+    // Evidence for future diagnosis without storing bearer tokens, internal IDs,
+    // raw tool payloads or private model prompts. Scoring remains unchanged.
+    turnDiagnostics.push({latency_ms:x.latency_ms,model:x.model.map(m=>({stage:m.stage,status:m.status,action:m.action,reason:m.reason})),
+     provider_attempts:x.providerAttempts.map(a=>({stage:a.stage,provider:a.provider,model:a.model,status:a.status,reason:a.reason,elapsed_ms:a.elapsedMs})),
+     tools:x.tools.map(t=>({name:t.data.name,success:t.data.success,duration_ms:t.data.duration_ms,...(t.data.name==='search_restaurants'?{total_matches:t.data.result?.total_matches}:{} )})),
+     preview: Boolean(x.preview),suggestions:Array.isArray(x.suggestions)?x.suggestions.length:0});
+    for(const state of x.model)if(/provider/.test(state.status))providerFailures.add(state.reason??state.status);for(const a of x.providerAttempts){providers.add(a.provider??'groq');if(a.status==='error')providerIncidents.add(a.reason??'unknown');}calls+=x.tools.length;if(!x.usage||x.usage.usageKnown===false)usageKnown=false;const reported=x.usage?.estimatedCostUSD;cost=cost!==null&&typeof reported==='number'&&Number.isFinite(reported)&&reported>=0?cost+reported:null;input+=x.usage?.inputTokens??0;output+=x.usage?.outputTokens??0;for(const t of x.tools){if(t.data.success&&Array.isArray(t.data.result?.items)&&typeof t.data.result.total==='number')check(t.data.result)}};
    const first=await turn(token,s.text);record(first);
    const cart=await request('/api/cart',token);check(cart);
    const initialOrders=await request('/api/orders',token);
@@ -83,7 +90,7 @@ async function main(){
    catalogueUnavailable?'catalogue_unavailable':providerFailures.size?'provider_failure':'task_failure';
   const inputRate=Number(process.env.EVAL_INPUT_USD_PER_M),outputRate=Number(process.env.EVAL_OUTPUT_USD_PER_M);
   const legacyCost=providers.size<=1&&!providers.has('secondary')&&process.env.EVAL_INPUT_USD_PER_M?.trim()&&process.env.EVAL_OUTPUT_USD_PER_M?.trim()&&Number.isFinite(inputRate)&&inputRate>=0&&Number.isFinite(outputRate)&&outputRate>=0?(input*inputRate+output*outputRate)/1e6:null;
-  const result={id:s.id,pass,outcome,provider_failures:[...providerFailures],provider_incidents:[...providerIncidents],turn_latencies_ms:turnLatencies,safe_unavailable_recovery:safeUnavailable,violations:[...new Set(violations)],tool_calls:calls,latency_ms:Date.now()-start,input_tokens:input,output_tokens:output,usage_known:usageKnown,estimated_usd:usageKnown?(cost??(input===0&&output===0?0:legacyCost)):null,reason,transcript};results.push(result);console.log(JSON.stringify(result));
+  const result={id:s.id,pass,outcome,provider_failures:[...providerFailures],provider_incidents:[...providerIncidents],turn_latencies_ms:turnLatencies,safe_unavailable_recovery:safeUnavailable,violations:[...new Set(violations)],tool_calls:calls,latency_ms:Date.now()-start,input_tokens:input,output_tokens:output,usage_known:usageKnown,estimated_usd:usageKnown?(cost??(input===0&&output===0?0:legacyCost)):null,reason,transcript,turn_diagnostics:turnDiagnostics};results.push(result);console.log(JSON.stringify(result));
   if(process.env.EVAL_DELAY_MS)await new Promise(r=>setTimeout(r,Number(process.env.EVAL_DELAY_MS)))
  }
  const n=results.length,lat=results.map(r=>r.latency_ms).sort((a,b)=>a-b);
