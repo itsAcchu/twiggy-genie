@@ -8,6 +8,11 @@
 
 One commerce engine for Genie, external AI assistants and manual food discovery.
 
+| Live deployment | Endpoint |
+| :--- | :--- |
+| **Live application** | **[https://twiggy-genie-koad.onrender.com/](https://twiggy-genie-koad.onrender.com/)** |
+| **MCP server** | [`https://twiggy-genie-koad.onrender.com/mcp`](https://twiggy-genie-koad.onrender.com/mcp) |
+
 [Product tour](#product-tour) · [Quick start](#quick-start) · [Judge walkthrough](#judge-walkthrough) · [MCP contract](#mcp-contract) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Deployment](#deployment)
 
 [![Twiggy Genie landing page: natural-language food ordering with dietary restrictions and a budget](docs/screenshots/landing.webp)](docs/screenshots/landing.webp)
