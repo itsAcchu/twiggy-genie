@@ -40,3 +40,59 @@ test('invalid model entries cannot poison an otherwise valid configured model li
   assert.deepEqual(configuredModels(),[]);
  }finally{keys.forEach((k,i)=>{if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]})}
 });
+
+// Exercise the production entrypoint without a database or provider calls.
+// Fake binaries record their arguments and can inject a failed migration/seed.
+import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, delimiter} from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+function runProductionStartup({seed='0',migrationExit='0',seedExit='0'}={}){
+ const root=mkdtempSync(join(tmpdir(),'twiggy-startup-'));
+ try{
+  mkdirSync(join(root,'scripts'));
+  mkdirSync(join(root,'node_modules','.bin'),{recursive:true});
+  mkdirSync(join(root,'bin'));
+  copyFileSync(new URL('../scripts/start-production.sh',import.meta.url),join(root,'scripts','start-production.sh'));
+  writeFileSync(join(root,'node_modules','.bin','prisma'),[
+   '#!/bin/sh',
+   'printf "prisma %s\\n" "$*" >> "$TRACE_FILE"',
+   'exit "$MIGRATION_EXIT"'
+  ].join('\n')+'\n',{mode:0o755});
+  writeFileSync(join(root,'bin','node'),[
+   '#!/bin/sh',
+   'printf "node %s\\n" "$*" >> "$TRACE_FILE"',
+   'if [ "$1" = --import ]; then exit "$SEED_EXIT"; fi',
+   'exit 0'
+  ].join('\n')+'\n',{mode:0o755});
+  writeFileSync(join(root,'bin','pnpm'),'#!/bin/sh\nprintf "pnpm invoked\\n" >> "$TRACE_FILE"\nexit 99\n',{mode:0o755});
+  const trace=join(root,'trace.txt');
+  const run=spawnSync('sh',[join(root,'scripts','start-production.sh')],{
+   cwd:tmpdir(),encoding:'utf8',
+   env:{...process.env,PATH:join(root,'bin')+delimiter+process.env.PATH,TRACE_FILE:trace,
+    NODE_ENV:'production',SEED_ON_START:seed,MIGRATION_EXIT:migrationExit,SEED_EXIT:seedExit}
+  });
+  assert.ifError(run.error);
+  return {status:run.status,commands:readFileSync(trace,'utf8').trim().split('\n')};
+ }finally{rmSync(root,{recursive:true,force:true})}
+}
+
+const migrateCommand='prisma migrate deploy --schema packages/database/prisma/schema.prisma';
+const seedCommand='node --import tsx packages/database/seed.ts';
+const apiCommand='node dist/apps/backend/src/main.js';
+
+test('production startup migrates and optionally seeds without runtime pnpm installs',()=>{
+ assert.deepEqual(runProductionStartup({seed:'1'}),{status:0,commands:[migrateCommand,seedCommand,apiCommand]});
+ assert.deepEqual(runProductionStartup(),{status:0,commands:[migrateCommand,apiCommand]});
+});
+
+test('production startup stops immediately on migration or seed failure',()=>{
+ assert.deepEqual(runProductionStartup({seed:'1',migrationExit:'23'}),{status:23,commands:[migrateCommand]});
+ assert.deepEqual(runProductionStartup({seed:'1',seedExit:'42'}),{status:42,commands:[migrateCommand,seedCommand]});
+});
+
+test('Docker runtime uses the explicit production entrypoint',()=>{
+ const dockerfile=readFileSync(new URL('../Dockerfile',import.meta.url),'utf8');
+ assert.match(dockerfile,/^CMD \["sh", "\/app\/scripts\/start-production\.sh"\]$/m);
+});

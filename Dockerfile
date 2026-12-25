@@ -17,7 +17,7 @@ COPY --from=build --chown=node:node /app /app
 ENV NODE_ENV=production PORT=3001
 USER node
 EXPOSE 3001
-CMD ["sh","-c","pnpm db:migrate && if [ \"${SEED_ON_START:-0}\" = 1 ]; then pnpm db:seed; fi && node dist/apps/backend/src/main.js"]
+CMD ["sh", "/app/scripts/start-production.sh"]
 
 # Git is needed for publication-guard tests only, not production.
 FROM runtime AS evaluation
