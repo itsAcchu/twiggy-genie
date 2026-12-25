@@ -8,7 +8,7 @@
 
 One commerce engine for Genie, external AI assistants and manual food discovery.
 
-[Quick start](#quick-start) · [Judge walkthrough](#judge-walkthrough) · [MCP contract](#mcp-contract) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Deployment](#deployment)
+[Product tour](#product-tour) · [Quick start](#quick-start) · [Judge walkthrough](#judge-walkthrough) · [MCP contract](#mcp-contract) · [Architecture](#architecture) · [Evaluation](#evaluation) · [Deployment](#deployment)
 
 [![Twiggy Genie landing page: natural-language food ordering with dietary restrictions and a budget](docs/screenshots/landing.webp)](docs/screenshots/landing.webp)
 
@@ -41,6 +41,22 @@ Twiggy Genie is an original solution to the Twiggy Genie challenge. It brings na
 | **Genie web application** | Streaming chat, visible tool traces, live cart, discovery, preference memory and order tracking. |
 
 **The key design decision:** AI interprets the request; code authorizes the transaction. Neither a persuasive model response nor a restaurant description can override the backend's policy.
+
+## Product tour
+
+From discovering a meal to following the delivery, all four screens share the same authenticated commerce engine. Select any screenshot to see the full interface.
+
+| **01 · Discover & ask Genie** | **02 · Genie chat & live cart** |
+| :---: | :---: |
+| [![Food discovery dashboard with dietary filters, food cards and the floating Genie assistant](docs/screenshots/discovery.webp)](docs/screenshots/discovery.webp) | [![Dedicated Genie chat with meal suggestions, language selection and a live cart showing its delivered total and budget](docs/screenshots/genie-cart.webp)](docs/screenshots/genie-cart.webp) |
+| Browse the seeded catalogue, filter by diet and ask Genie without leaving discovery. | Choose a conversation, review quantities, check delivery cost and compare the total with your budget. |
+
+| **03 · Test-mode checkout** | **04 · Live order tracking** |
+| :---: | :---: |
+| [![Razorpay test-mode checkout showing payment options and order amount; contact details and QR redacted](docs/screenshots/test-checkout.webp)](docs/screenshots/test-checkout.webp) | [![Simulated delivery tracking showing an accepted order, status timeline, ETA and illustrative delivery route](docs/screenshots/order-tracking.webp)](docs/screenshots/order-tracking.webp) |
+| Optional Razorpay test checkout, with an itemized order and delivered total. | Persisted order events, live status updates and an accelerated simulated delivery timeline. |
+
+<sub>Actual application screenshots from the local demo. Personal contact details, delivery addresses, the payment QR and order references have been masked for public documentation. Payments are test-mode only; the tracking map is illustrative, not live GPS.</sub>
 
 ## Quick start
 
