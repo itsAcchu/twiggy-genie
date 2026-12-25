@@ -817,6 +817,29 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    remembered.memory.preferences.quantity=quantity;
    await complete({text:quantity+' × '+quote.name+' is ₹'+quote.total_price+' including delivery. You can add the quoted portions from the card.',suggestions:[quote],verifiedFallback:true});return;
   }
+  // The existing strict order grammar consumes the entire request. A clear,
+  // explicitly delegated order should not fail merely because a remote model
+  // is overloaded. This path can prepare a preview, never place an order.
+  // Leave ambiguous/novel requests and cross-city browsing to the planner.
+  const delegated=simpleOrderIntent(message);
+  if(process.env.GENIE_AGENT_MODE!=='offline'&&delegated?.kind==='select'&&!input.message.includes('?')
+   &&!remembered.memory.preferences.browse_city&&!unsupportedExclusion(message)
+   &&!unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length
+   &&(delegated.spice||hard.max_price!==undefined||hard.max_eta_minutes!==undefined||hard.diet||hard.exclude_allergens?.length)){
+   execution.resolve({action:'order'});setRoute('verified_delegated_order');
+   const outcome=await runSimpleOrder(message,undefined,call,lang,hard);
+   if(outcome){
+    invalidateOptions();remembered.memory.searching=false;
+    const spice=outcome.preview?.items.length===1?outcome.preview.items[0].spice_level:undefined;
+    if(spice==='mild'||spice==='medium'||spice==='hot'||spice==='extra_hot')remembered.memory.preferences.spice_level=spice;
+    await complete({...outcome,verifiedFallback:true},false,false);return;
+   }
+  }
+  if(process.env.GENIE_AGENT_MODE!=='offline'&&/^(?:something (?:nice|good|tasty)|anything (?:nice|good|tasty))[.!?\s]*$/i.test(message)){
+   setRoute('verified_order_clarification');
+   const outcome=await runCatalogRequest(message,call,lang);
+   if(outcome){await complete({...outcome,verifiedFallback:true},false,false);return}
+  }
   if(live){
    // The model interprets language; it never receives a payment, checkout or
    // direct write tool. All writes use existing, explicit-intent executors.

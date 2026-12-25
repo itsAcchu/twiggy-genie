@@ -24,7 +24,10 @@ test('remote MCP contracts and end-to-end guardrails',{skip:!base},async()=>{
   error(await tool(b,'place_order',{confirmation_id:prev.confirmation_id}),'INVALID_CONFIRMATION');
   success(await tool(a,'update_cart',{cart_item_id:cart.items[0].cart_item_id,quantity:2}));
   error(await tool(a,'place_order',{confirmation_id:prev.confirmation_id}),'INVALID_CONFIRMATION');
+  const superseded=success(await tool(a,'preview_order'));
   const p=success(await tool(a,'preview_order'));
+  assert.notEqual(superseded.confirmation_id,p.confirmation_id);
+  error(await tool(a,'place_order',{confirmation_id:superseded.confirmation_id}),'INVALID_CONFIRMATION');
   const concurrent=await Promise.all([tool(a,'place_order',{confirmation_id:p.confirmation_id}),tool(a,'place_order',{confirmation_id:p.confirmation_id})]);assert.equal(concurrent.filter(x=>!x.isError).length,1);const order=success(concurrent.find(x=>!x.isError));assert.equal(order.status,'PLACED');
   error(await tool(b,'track_order',{order_id:order.order_id}),'NOT_FOUND');
   error(await tool(a,'place_order',{confirmation_id:p.confirmation_id}),'INVALID_CONFIRMATION');
@@ -212,4 +215,18 @@ test('grouped discovery collapses repeated cards without losing official dish ID
   for(const card of data.results){const key=card.restaurant_id+'|'+card.name.toLowerCase();assert(!seen.has(key));seen.add(key);for(const item of card.variants){assert(!ids.has(item.dish_id));ids.add(item.dish_id);assert.equal(item.name,card.name);assert.equal(item.restaurant_id,card.restaurant_id)}}
  }
  assert.equal(ids.size,500);
+});
+
+
+test('REST extended filter types match the MCP search schema',{skip:!base},async()=>{
+ const token=await fresh(),a=await client(token);
+ try{
+  const args={min_price:100,max_price:500,quantity:2,menu_only:false,distinct_restaurants:true,exclude_allergens:['peanut','dairy'],limit:5};
+  const response=await fetch(base+'/api/restaurants?min_price=100&max_price=500&quantity=2&menu_only=false&distinct_restaurants=true&exclude_allergens=peanut,dairy&limit=5',{headers:{Authorization:'Bearer '+token}});
+  assert(response.ok,await response.clone().text());
+  const expected=success(await tool(a,'search_restaurants',args));
+  assert.deepEqual(await response.json(),expected);
+  const malformed=await fetch(base+'/api/restaurants?menu_only=maybe',{headers:{Authorization:'Bearer '+token}});
+  assert.equal(malformed.status,400);
+ }finally{await a.close()}
 });

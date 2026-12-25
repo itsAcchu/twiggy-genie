@@ -119,7 +119,12 @@ export async function preview(userId:string,extra:Constraints={}){return atomic(
  const u=await tx.user.findUniqueOrThrow({where:{id:userId}});let c=await activeCart(tx,userId);
  if(!c.items.length)fail('EMPTY_CART','Cart is empty');
  if(Object.keys(extra).length)c=await tx.cart.update({where:{id:c.id},data:{...merge(c,extra),version:{increment:1}},include});
- const s=summary(u,c,true);const conf=await tx.confirmation.create({data:{userId,cartId:c.id,cartVersion:c.version,fingerprint:fingerprint(u,c),totalPaise:s.total_paise,expiresAt:new Date(Date.now()+5*60000)}});
+ const s=summary(u,c,true);
+ // A fresh ordinary preview supersedes older unconsumed previews, even
+ // when the cart version is unchanged. Preserve payment-linked records so
+ // the separately verified test-payment workflow can reconcile its receipt.
+ await tx.confirmation.updateMany({where:{userId,cartId:c.id,usedAt:null,expiresAt:{gt:new Date()},payment:null},data:{expiresAt:new Date()}});
+ const conf=await tx.confirmation.create({data:{userId,cartId:c.id,cartVersion:c.version,fingerprint:fingerprint(u,c),totalPaise:s.total_paise,expiresAt:new Date(Date.now()+5*60000)}});
  return {...s,confirmation_id:conf.id,expires_at:conf.expiresAt.toISOString(),approval_url:s.requires_high_value_approval?(process.env.PUBLIC_ORIGIN??'')+'/?approval='+conf.id:null}
 })}
 export async function confirmationDetails(userId:string,id:string){return readSnapshot(async tx=>{

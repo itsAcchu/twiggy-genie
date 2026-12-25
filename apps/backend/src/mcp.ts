@@ -2,7 +2,7 @@ import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {Request,Response} from 'express';
 import {z} from 'zod';
-import {auth,publicProfile} from './auth';
+import {authenticateRequest,publicProfile} from './auth';
 import * as commerce from './commerce';
 import {constraintsSchema,DomainError,DietSchema} from './policy';
 import {db,databaseErrorCode} from './db';
@@ -47,7 +47,7 @@ function serverFor(u:User){
 }
 export async function handleMcp(req:Request,res:Response){
  try{
-  const user=await auth(req.headers.authorization);
+  const user=await authenticateRequest(req);
   const origin=req.headers.origin;
   if(origin&&origin!==process.env.PUBLIC_ORIGIN&&origin!==process.env.WEB_ORIGIN&&!/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(origin)){res.status(403).json({error:'Origin not allowed'});return}
   if(req.method!=='POST'){res.status(405).set('Allow','POST').end();return}

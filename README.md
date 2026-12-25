@@ -355,3 +355,12 @@ Candidate validation: 108 passed, 78 skipped, zero failures (186 tests discovere
 ### v0.9.0 release candidate
 
 See [release checklist and deployment gates](docs/RELEASE-CANDIDATE.md) for the official rubric, no-provider verification, low-token configuration and public MCP/LLM smoke test. The main app remains on port 3001. The isolated one-off verification does not require port 3002. Use explicit "Review my order" for checkout; "Review my cart" is read-only. Unavailable catalogue requests remain unsuccessful in the strict benchmark, even when safely handled.
+
+
+## Release-hardening patch
+
+The targeted release patch preserves the official catalogue and prior evaluation reports. Clear, completely parsed requests such as the brief's spicy vegetarian order can reach a verified cart preview without relying on an inference provider; an ambiguous craving gets one clarification. Novel language still uses the configured LLM. Checkout always requires a fresh explicit confirmation. An ordinary new preview invalidates previous unused ordinary previews even when the cart is unchanged; payment-linked confirmations retain the existing reconciliation workflow.
+
+REST search uses the same schema as MCP, including numeric quantity/price limits, boolean flags and allergen arrays. Chat and MCP are rate-limited by verified account identity, with additional shared-IP limits to protect against abuse. The unauthenticated evaluation-token endpoint is IP-limited (default 60/minute); invalid bearer tokens cannot create new rate buckets.
+
+Run the dependency-free Node 24 regression tests with `pnpm test:release-hardening`. The existing integration suites and public release smoke must still be run with the full application and a disposable database. See [patch verification checklist](docs/RELEASE-HARDENING.md). Recorded benchmark numbers above describe the earlier release; do not present them as fresh patched-revision measurements.

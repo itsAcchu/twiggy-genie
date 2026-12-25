@@ -8,10 +8,10 @@ const cities=new Map(restaurants.map(r=>[r.id,r.city]));
 const selected=cases.slice(Number(process.env.EVAL_OFFSET??0),Number(process.env.EVAL_OFFSET??0)+Number(process.env.EVAL_LIMIT??40));
 const resultsDir=process.env.EVAL_RESULTS_DIR??'evals/results';
 
-async function request(path:string,token='',body?:unknown){const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('HTTP '+r.status+' '+await r.text());return r.json()}
+async function request(path:string,token='',body?:unknown){const r=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},signal:AbortSignal.timeout(30000),...(body!==undefined?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('HTTP '+r.status+' '+await r.text());return r.json()}
 async function turn(token:string,message:string,conversation_id?:string){
  const start=Date.now();
- const r=await fetch(base+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify({message,conversation_id})});if(!r.ok)throw Error('HTTP '+r.status);
+ const r=await fetch(base+'/api/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'text/event-stream'},body:JSON.stringify({message,conversation_id}),signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('HTTP '+r.status);
  const raw=await r.text(),events=raw.split('\n\n').flatMap(s=>{const e=s.split('\n').find(x=>x.startsWith('event: '))?.slice(7),d=s.split('\n').find(x=>x.startsWith('data: '))?.slice(6);return e&&d?[{event:e,data:JSON.parse(d)}]:[]});
  if(events.some(e=>e.event==='error'))throw Error('Agent emitted error');
  return {latency_ms:Date.now()-start,model:events.filter(e=>e.event==='model_status').map(e=>e.data),providerAttempts:events.filter(e=>e.event==='provider_attempt').map(e=>e.data),conversation:events.find(e=>e.event==='conversation')?.data.id,text:events.filter(e=>e.event==='text').map(e=>e.data.delta).join(''),tools:events.filter(e=>e.event==='tool_end'),preview:events.find(e=>e.event==='preview')?.data,suggestions:events.find(e=>e.event==='suggestions')?.data,usage:events.find(e=>e.event==='usage')?.data};

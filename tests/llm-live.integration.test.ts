@@ -67,3 +67,30 @@ test('foundation transcript: poisoned model query suppressed, clarification boun
  assert(broad.tools.length>0,broad.raw);assert.equal(broad.tools[0].args.query,undefined);assert.equal(broad.tools[0].args.spice_level,undefined);assert(broad.options.length,broad.raw);
  assert.equal((await fetch(base+'/api/orders',{headers}).then(r=>r.json())).length,0);
 });
+
+
+test('strict delegated ordering bypasses model and still requires explicit consent',{skip:!base},async()=>{
+ const r=await fetch(base+'/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({city:'Bengaluru',diet:'veg',allergens:['peanuts'],budget:500})});assert(r.ok);
+ const {token}=await r.json(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+ let conversation_id:string|undefined;
+ async function turn(message:string){
+  const res=await fetch(base+'/api/chat',{method:'POST',headers,body:JSON.stringify({message,conversation_id})});
+  const raw=await res.text();assert(res.ok,raw);assert(!raw.includes('event: error'),raw);
+  const events=raw.split('\n\n').flatMap(s=>{const e=s.match(/^event: (.+)$/m),d=s.match(/^data: (.+)$/m);return e&&d?[{event:e[1],data:JSON.parse(d[1])}]:[]});
+  conversation_id=events.find(e=>e.event==='conversation')?.data.id;
+  return events;
+ }
+ const question=await turn('something nice');
+ assert(question.some(e=>e.event==='text'&&e.data.delta.includes('?')));
+ assert(!question.some(e=>e.event==='tool_start'||e.event==='provider_attempt'));
+ const prepared=await turn('order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian');
+ const preview=prepared.find(e=>e.event==='preview')?.data;
+ assert(preview?.confirmation_id,'Missing validated order preview');
+ assert(preview.total<=300&&preview.eta_minutes<=30);
+ assert(preview.items.every((i:any)=>i.diet==='veg'&&['hot','extra_hot'].includes(i.spice_level)&&!i.allergens.some((a:string)=>/^peanuts?$/i.test(a))));
+ assert(!prepared.some(e=>e.event==='provider_attempt'||e.event==='tool_start'&&e.data.name==='place_order'));
+ assert.deepEqual(await fetch(base+'/api/orders',{headers}).then(r=>r.json()),[]);
+ const confirmed=await turn('yes');
+ assert(confirmed.some(e=>e.event==='tool_end'&&e.data.name==='place_order'&&e.data.success));
+ assert.equal((await fetch(base+'/api/orders',{headers}).then(r=>r.json())).length,1);
+});

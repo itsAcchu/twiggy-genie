@@ -7,6 +7,12 @@ const base=(process.env.RELEASE_BASE_URL??'http://localhost:3001').replace(/\/$/
 async function main(){
  const url=new URL(base);
  if(url.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Use HTTPS for a remote release.');
+ const ready=await fetch(base+'/health/ready',{redirect:'error',signal:AbortSignal.timeout(15000)});
+ assert(ready.ok,'Readiness check failed: '+ready.status);
+ assert.equal((await ready.json()).status,'ready');
+ const anonymous=await fetch(base+'/mcp',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ assert.equal(anonymous.status,401,'Unauthenticated MCP must reject requests');
+ console.log('PASS: readiness and unauthenticated MCP rejection.');
  const newAuth=async()=>{const response=await fetch(base+'/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diet:'veg',allergens:['peanuts'],city:'Bengaluru',budget:500}),redirect:'error',signal:AbortSignal.timeout(15000)});
  assert(response.ok,'Evaluation token request failed: '+response.status);
  const {token}=await response.json();assert(typeof token==='string'&&token.length>0);

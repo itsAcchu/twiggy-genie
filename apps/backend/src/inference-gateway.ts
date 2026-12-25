@@ -24,13 +24,24 @@ function chain(error:unknown):Record<string,unknown>[]{
  };
  visit(error,0);return result;
 }
+function explicitModelError(errors:Record<string,unknown>[]){
+ const codes=new Set(['model_not_found','model_decommissioned','model_unavailable','model_not_supported']);
+ return errors.some(e=>{
+  if(codes.has(String(e.code)))return true;
+  let body=e.responseBody;
+  if(typeof body==='string'&&body.length<=16000){try{body=JSON.parse(body)}catch{return false}}
+  if(!body||typeof body!=='object')return false;
+  const code=(body as {error?:{code?:unknown};code?:unknown}).error?.code??(body as {code?:unknown}).code;
+  return typeof code==='string'&&codes.has(code);
+ });
+}
 export function providerFailure(error:unknown):Failure{
  if(error instanceof InferenceError)return error.reason;
  const errors=chain(error);
  const codes=errors.map(e=>e.statusCode??e.status).filter((x):x is number=>typeof x==='number');
  if(codes.includes(401)||codes.includes(403))return 'authentication';
  if(codes.includes(429))return 'rate_limited';
- if(codes.includes(404))return 'model_unavailable';
+ if(codes.includes(404)||(codes.includes(400)||codes.includes(422))&&explicitModelError(errors))return 'model_unavailable';
  if(codes.includes(400)||codes.includes(422))return 'provider_request_invalid';
  if(codes.some(c=>c>=500&&c<=599))return 'provider_unavailable';
  if(codes.includes(408))return 'timeout';
@@ -66,7 +77,7 @@ export function secondaryConfig(){
 export function configuredModels(){
  const primary=process.env.GROQ_MODEL??'openai/gpt-oss-120b';
  const fallback=process.env.GROQ_FALLBACK_MODELS??'openai/gpt-oss-20b,qwen/qwen3.8-27b';
- const groq=process.env.GROQ_API_KEY?[...new Set([primary,...fallback.split(',')].map(s=>s.trim()).filter(Boolean))].slice(0,4):[];
+ const groq=process.env.GROQ_API_KEY?.trim()?[...new Set([primary,...fallback.split(',')].map(s=>s.trim()).filter(model=>!model.startsWith('secondary:')&&validModel(model)))].slice(0,4):[];
  const secondary=secondaryConfig()?['secondary:'+process.env.GENIE_SECONDARY_MODEL!.trim()]:[];
  return [...groq,...secondary];
 }

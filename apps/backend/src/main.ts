@@ -9,8 +9,9 @@ import {z} from 'zod';
 import {existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {db,databaseErrorCode} from './db';
-import {auth,createEval,register,login,publicProfile,updateProfile} from './auth';
+import {authenticateRequest,createEval,register,login,publicProfile,updateProfile} from './auth';
 import {handleMcp,searchSchema} from './mcp';
+import {decodeSearchQuery} from './rest-search-query';
 import * as c from './commerce';
 import {constraintsSchema,DomainError,fail,sha} from './policy';
 import {chat} from './agent';
@@ -26,7 +27,17 @@ import {googleEnabled,beginGoogle,googleCallback,completeGoogle} from './google-
 import {durableAuthLimit,emailKey} from './auth-rate';
 import * as security from './security';
 import {guestGuide,guideInput} from './guest-guide';
-const user=(r:Request)=>auth(r.headers.authorization);
+const user=authenticateRequest;
+// Invalid bearer strings cannot create independent limiter buckets. Keep a
+// coarse IP limit before authentication and charge valid requests per account.
+const accountRateKey=async(req:Request)=>{
+ try{return 'account:'+(await user(req)).id}
+ catch{return 'unauthenticated:'+ipKeyGenerator(req.ip??'unknown')}
+};
+const rate=(name:string,defaultValue:number)=>{
+ const value=Number(process.env[name]??defaultValue);
+ return Number.isSafeInteger(value)&&value>0&&value<=100000?value:defaultValue;
+};
 const id=z.string().min(1).max(120);
 const qty=z.coerce.number().int().min(1).max(100);
 const sse=(res:Response)=>{res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();return (event:string,data:unknown)=>{if(!res.writableEnded&&!res.destroyed)res.write('event: '+event+'\ndata: '+JSON.stringify(data)+'\n\n')}};
@@ -66,7 +77,7 @@ class Api{
  @Get('api/payments/config') async paymentConfig(@Req() r:Request){await user(r);return {razorpay_test_enabled:paymentsEnabled()}}
  @Post('api/payments/checkout') async paymentCheckout(@Req() r:Request,@Body() b:unknown){const u=await user(r);const x=z.object({confirmation_id:id}).parse(b);return startPayment(u.id,x.confirmation_id)}
  @Post('api/payments/verify') async paymentVerify(@Req() r:Request,@Body() b:unknown){const u=await user(r);const x=z.object({confirmation_id:id,razorpay_order_id:z.string().regex(/^order_[A-Za-z0-9]+$/).max(100),razorpay_payment_id:z.string().regex(/^pay_[A-Za-z0-9]+$/).max(100),razorpay_signature:z.string().regex(/^[a-f0-9]{64}$/i)}).parse(b);return finishPayment(u.id,x)}
- @Get('api/restaurants') async search(@Req() r:Request,@Query() q:Record<string,string>){return c.search(await user(r),searchSchema.parse({...q,max_price:q.max_price?Number(q.max_price):undefined,max_eta_minutes:q.max_eta_minutes?Number(q.max_eta_minutes):undefined,min_rating:q.min_rating?Number(q.min_rating):undefined,limit:q.limit?Number(q.limit):undefined,exclude_allergens:q.exclude_allergens?.split(',')}))}
+ @Get('api/restaurants') async search(@Req() r:Request,@Query() q:Record<string,string>){return c.search(await user(r),searchSchema.parse(decodeSearchQuery(q)))}
  @Get('api/restaurants/:id/menu') async menu(@Req() r:Request,@Param('id') key:string){return c.menu(await user(r),id.parse(key))}
  @Get('api/cart') async cart(@Req() r:Request){return c.viewCart((await user(r)).id)}
  @Post('api/cart/items') async add(@Req() r:Request,@Body() b:unknown){const x=constraintsSchema.extend({dish_id:id,quantity:qty.default(1),expected_version:z.number().int().nonnegative().optional()}).parse(b);return c.mutateCart((await user(r)).id,{kind:'add',dish_id:x.dish_id,quantity:x.quantity,expected_version:x.expected_version},constraintsSchema.parse(x))}
@@ -101,7 +112,7 @@ async function main(){
  if(process.env.TRUST_PROXY==='1')raw.set('trust proxy',1);
  raw.disable('x-powered-by');raw.use(helmet({contentSecurityPolicy:false}));
  raw.use(express.json({limit:'128kb'}));
- raw.use('/api/eval/token',rateLimit({windowMs:60000,limit:Number(process.env.EVAL_TOKEN_RATE_LIMIT??20),standardHeaders:'draft-8',legacyHeaders:false}));
+ raw.use('/api/eval/token',rateLimit({windowMs:60000,limit:rate('EVAL_TOKEN_RATE_LIMIT',60),standardHeaders:'draft-8',legacyHeaders:false}));
  raw.use('/api/auth',(_req,res,next)=>{res.set('Cache-Control','no-store');next()});
  const authMessage={code:'RATE_LIMITED',message:'Too many attempts. Please wait before trying again.'};
  const standard={standardHeaders:'draft-8' as const,legacyHeaders:false,message:authMessage};
@@ -116,9 +127,12 @@ async function main(){
  raw.use('/api/payments',rateLimit({windowMs:60000,limit:30}));
  raw.post('/api/guide',durableAuthLimit('guest-guide-ip',30,600000));
  raw.post('/api/speech',rateLimit({windowMs:60000,limit:30}));
- raw.use('/api/chat',rateLimit({windowMs:60000,limit:Number(process.env.CHAT_RATE_LIMIT??12)}));
+ const chatLimit=rate('CHAT_RATE_LIMIT',12),mcpLimit=rate('MCP_RATE_LIMIT',180);
+ raw.use('/api/chat',rateLimit({windowMs:60000,limit:rate('CHAT_IP_RATE_LIMIT',Math.max(120,chatLimit))}),
+  rateLimit({windowMs:60000,limit:chatLimit,keyGenerator:accountRateKey}));
  if(process.env.WEB_ORIGIN)app.enableCors({origin:process.env.WEB_ORIGIN,methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Authorization','Content-Type','Accept','MCP-Protocol-Version'],exposedHeaders:['X-TTS-Provider']});
- raw.use('/mcp',rateLimit({windowMs:60000,limit:Number(process.env.MCP_RATE_LIMIT??180)}),handleMcp);
+ raw.use('/mcp',rateLimit({windowMs:60000,limit:rate('MCP_IP_RATE_LIMIT',Math.max(1800,mcpLimit))}),
+  rateLimit({windowMs:60000,limit:mcpLimit,keyGenerator:accountRateKey}),handleMcp);
 
  app.useGlobalFilters(new Errors());
  const staticDir=resolve(process.env.WEB_STATIC_DIR??'apps/web/out');
