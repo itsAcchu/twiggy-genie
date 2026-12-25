@@ -10,9 +10,9 @@ An original submission for the Twiggy Genie challenge: a simulated food-delivery
 
 | Official catalogue | Regression suite | Official intent success | Observed constraint violations |
 | :---: | :---: | :---: | :---: |
-| **3,000 dishes · 120 restaurants · 6 cities** | **159/159** (0 skipped) | **38/40 · 95%** | **0** |
+| **3,000 dishes · 120 restaurants · 6 cities** | **269 passed** (11 skipped on offline run) | **36/40 · 90%** | **0** |
 
-*Latest local verification, 22 December 2026 IST. The intent benchmark uses a deterministic judge and structured agent paths; these numbers are not the organizer's hidden-test results or general LLM accuracy. Real food delivery and real-money settlement are out of scope.*
+*Latest local verification, 25 December 2026 IST (v0.9.0 release candidate). The intent benchmark uses a deterministic judge and structured agent paths; these numbers are not the organizer's hidden-test results or general LLM accuracy. Real food delivery and real-money settlement are out of scope.*
 
 ## The user experience
 
@@ -190,17 +190,17 @@ The reported regression was a failed price refinement followed by “yes”, “
 
 ## Evaluation evidence
 
-Latest v0.5.0 run: 22 December 2026 IST, disposable PostgreSQL 19 beta (embedded test binary; production target remains PostgreSQL 17), official catalogue, fixed open-hours clock for comparable availability, no live provider keys.
+Latest v0.9.0 local run: 25 December 2026 IST, disposable PostgreSQL 17, official catalogue, fixed open-hours clock, no live provider keys.
 
 | Metric | Direct MCP commerce suite | Original natural-language intent suite |
 | --- | ---: | ---: |
 | Cases executed | 40 | 40 |
-| Passed | **40/40** | **38/40** |
-| Success rate | 100% | 95% |
+| Passed | **40/40** | **36/40** |
+| Success rate | 100% | 90% |
 | Constraint violations observed | 0 | 0 |
 | Mean tool calls | 3.9 | 3.025 |
-| Mean latency | 94.05 ms | 93.075 ms |
-| p95 latency | 151 ms | 163 ms |
+| Mean latency | 219.575 ms | 216.125 ms |
+| p95 latency | 343 ms | 422 ms |
 | LLM inference cost | $0 | $0 |
 
 **v0.5.0 regression:** 159/159 automated tests (zero skipped), including 30 independent multi-turn recovery/consent journeys across all six cities and two reproductions of the reported failed conversation. TypeScript and backend production build pass; frontend is unchanged from v0.4.0. **Earlier validation evidence (previous revisions):** official dataset hash validation, migration/seed-upgrade checks, TypeScript and both production builds, real authenticated MCP SDK smoke, Chromium desktop/mobile order history, search, tracking, cancellation confirmation, safe reorder, two-account shared-cart invitation, contribution and host-only checkout transfer, and prior separate midnight-IST chat/MCP smoke. The 14 tested adversarial request forms were rejected without invoking tools or model inference, preserving the cart and clearing pending consent. A fresh valid confirmation still places exactly one order.
@@ -228,7 +228,7 @@ EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval
 EVAL_BASE_URL=http://127.0.0.1:3001 pnpm eval:intelligence
 ```
 
-Full intent evaluations atomically refresh `evals/results/official-agent.json`; partial runs only write timestamped reports. Strict intent evaluation intentionally exits nonzero for the two unavailable exact dishes. CI uses `EVAL_ALLOW_KNOWN_UNAVAILABLE=1` only to tolerate independently verified safe-unavailability cases with zero constraint violations; the reported score stays 38/40. Do not run destructive seed fixture tests against user data.
+Full intent evaluations atomically refresh `evals/results/official-agent.json`; partial runs only write timestamped reports. Strict intent evaluation intentionally exits nonzero for four unavailable requests: two exact dishes and two absent dessert-cuisine requests (Mumbai and Hyderabad). The latter were erroneously counted as successful in older reports. CI uses `EVAL_ALLOW_KNOWN_UNAVAILABLE=1` only to tolerate independently verified safe-unavailability cases with zero constraint violations; the strict score remains 36/40. Do not run destructive seed fixture tests against user data.
 
 ## Challenge requirements at a glance
 
@@ -281,7 +281,7 @@ The **Intelligence → Catalogue quality & safety** panel verifies the six offic
 
 The organizer supplies seven allergen categories, not full ingredients: crustaceans (shellfish), eggs, gluten, milk/dairy, peanuts, soy and tree nuts. The source contains 875 empty allergen lists and 93 fish-named dishes without a fish tag. Empty arrays mean **no declared tags**, not verified ingredient safety. Unsupported saved or requested exclusions (including fish, sesame, mustard and coconut) fail closed across MCP, cart, preview, checkout and shared-cart contributions. Genie explains the limitation without suggesting unsafe substitutes or relaxing constraints. Native-script and romanized input is normalized independently of reply language; unknown restrictions are not passed to a mutating model.
 
-**Latest expanded local benchmark (v0.5.0): 198/200 (99%), all 160 supplemental cases passed, zero observed constraint violations, mean 1.56 tool calls, 91.755 ms mean latency, $0 recorded inference cost.** The [expanded regression report](evals/results/expanded.json) includes the original 40 official intents plus 160 independently checked supplemental scenarios across multilingual discovery, security, diet/allergens, multi-turn constraints, budgets/confirmation, group orders and catalogue edges. Results are displayed separately from live account activity and the other benchmarks (which overlap with the expanded suite). The original exact-dish failures remain failures; safe recovery is reported separately. Run the complete suite against a **disposable test database** using `pnpm eval:expanded` and the test-only environment shown in CI. It regenerates the official and expanded reports; no external inference is required for the recorded deterministic cases.
+**Latest expanded local benchmark (v0.9.0): 196/200 (98%), all 160 supplemental cases passed, zero observed constraint violations, mean 1.635 tool calls, 217.86 ms mean latency, $0 recorded inference cost.** The [expanded regression report](evals/results/expanded.json) includes the original 40 official intents plus 160 independently checked supplemental scenarios across multilingual discovery, security, diet/allergens, multi-turn constraints, budgets/confirmation, group orders and catalogue edges. Results are displayed separately from live account activity and the other benchmarks (which overlap with the expanded suite). The original exact-dish failures remain failures; safe recovery is reported separately. Run the complete suite against a **disposable test database** using `pnpm eval:expanded` and the test-only environment shown in CI. It regenerates the official and expanded reports; no external inference is required for the recorded deterministic cases.
 
 
 ### v0.6.0 — LLM-first conversational agent
@@ -351,3 +351,7 @@ A subsequent parallel run exhausted P2034 retries even though multilingual check
 Confirmation details and read-only order status use repeatable-read snapshots; due order transitions still run in SERIALIZABLE transactions and recheck state. The simulator queries only due orders and considers oldest first. Migration `202612220009_order_contention_indexes` adds order-item and status/createdAt indexes without changing order or catalogue records. The existing Docker startup automatically deploys it.
 
 Candidate validation: 108 passed, 78 skipped, zero failures (186 tests discovered); the new gate and timing cases pass locally. Database-backed migration, concurrency and live Groq verification still require the disposable evaluation stack. Full regression target after resetting evaluation-only rate counters: 183 passed, zero failed, three LLM-specific tests skipped. Do not interpret retry or overload responses as permission to resubmit a transaction without checking current order state.
+
+### v0.9.0 release candidate
+
+See [release checklist and deployment gates](docs/RELEASE-CANDIDATE.md) for the official rubric, no-provider verification, low-token configuration and public MCP/LLM smoke test. The main app remains on port 3001. The isolated one-off verification does not require port 3002. Use explicit "Review my order" for checkout; "Review my cart" is read-only. Unavailable catalogue requests remain unsuccessful in the strict benchmark, even when safely handled.

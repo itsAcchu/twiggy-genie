@@ -27,11 +27,16 @@ export const constraintsSchema=z.object({max_price:z.number().positive().max(100
 export type Constraints=z.infer<typeof constraintsSchema>;
 export function extractConstraints(messages:string[]):Constraints{
  const text=messages.join('\n');const lowers=text.toLowerCase();const out:Constraints={};
- const budgets=[...text.matchAll(/(?:under|below|within|at most|up to|max(?:imum)?|budget(?: of)?)[\s:]*[₹]?[\s]*(\d[\d,]*)(?:\s*(?:rs\.?|rupees|inr|₹))?/gi)].filter(m=>!/^\s*(min|minute)/i.test(text.slice(m.index!+m[0].length)));
+ const budgets=[...text.matchAll(/(?:under|below|within|at most|up to|max(?:imum)?|budget(?: of| to| is| should be| must be)?)[\s:]*[₹]?[\s]*(\d[\d,]*(?:\.\d{1,2})?)(?!\d|[.,]\d)(?:\s*(?:rs\.?|rupees|inr|₹))?/gi)].filter(m=>!/^\s*(?:min|minute|hour)/i.test(text.slice(m.index!+m[0].length)));
+ // Explicit currency holdings and deadline phrases are independently
+ // extracted, even when the semantic planner omits them.
+ const holdings=[...text.matchAll(/\b(?:i (?:have|only have|have only|can spend)|my budget(?: is)?|budget(?: is)?)\s*(?:only |just )?(?:₹\s*|(?:rs\.?|inr)\s*)(\d[\d,]*(?:\.\d{1,2})?)/gi)];
  const times=[...text.matchAll(/(?:within|under|in|at most|only|just|no more than|have|max(?:imum)?)\s*(\d+)\s*(?:minutes?|mins?)\b/gi)];
- const values=budgets.map(m=>Number(m[1].replaceAll(',',''))).filter(n=>n>0&&n<=100000);
+ const spokenTimes=[...text.matchAll(/\b(?:within|under|in|at most|only|just|no more than|have)\s+(?:(?:only|just)\s+)?(half an hour|an hour and a half|one and a half hours|an hour|one hour|two hours|quarter of an hour|a quarter of an hour)\b/gi)].map(m=>/quarter/i.test(m[1])?15:/half an hour/i.test(m[1])?30:/and a half/i.test(m[1])?90:/two/i.test(m[1])?120:60);
+ const values=[...budgets,...holdings].map(m=>Number(m[1].replaceAll(',',''))).filter(n=>n>0&&n<=100000);
  if(values.length)out.max_price=Math.min(...values);
- const validTimes=times.map(m=>Number(m[1])).filter(n=>n>0&&n<=180);if(validTimes.length)out.max_eta_minutes=Math.min(...validTimes);
+ const numericHours=[...text.matchAll(/\b(?:within|under|in|at most|only|just|no more than|have)\s+(\d+(?:\.5)?)\s*hours?\b/gi)].map(m=>Number(m[1])*60);
+ const validTimes=[...times.map(m=>Number(m[1])),...spokenTimes,...numericHours].filter(n=>n>0&&n<=180);if(validTimes.length)out.max_eta_minutes=Math.min(...validTimes);
  if(/\bjain\b/.test(lowers))out.diet='jain';else if(/\b(vegetarian|veg)\b/.test(lowers.replace(/non[ -]?veg(etarian)?/g,'')))out.diet='veg';else if(/\beggetarian\b/.test(lowers))out.diet='eggetarian';
  const allergyPattern=exclusionPattern(true);
  const exclusion=new RegExp('(?:no |without |allergic to |avoid )((?:'+allergyPattern+')(?:\\s*(?:,|and|&|or)\\s*(?:'+allergyPattern+'))*)\\b','gi');

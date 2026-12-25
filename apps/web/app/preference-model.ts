@@ -1,7 +1,7 @@
 export type Diet='veg'|'nonveg'|'jain'|'eggetarian';
 export type FoodProfile={id:string;diet:Diet;allergens:string[];city:string;address:string;budget:number;is_eval:boolean;google_linked:boolean;mfa_enabled:boolean;has_password:boolean};
 export type PreferenceDraft={diet:Diet;allergens:string;city:string;address:string;budget:string};
-export type PreferenceUpdate={diet:Diet;allergens:string[];city:string;address:string;budget:number};
+export type PreferenceUpdate={diet:Diet;allergens:string[];city:string;address:string;budget:number;confirm_address_for_city?:boolean};
 
 export function draftFromProfile(profile:FoodProfile):PreferenceDraft{
  return {diet:profile.diet,allergens:profile.allergens.join(', '),city:profile.city,address:profile.address,budget:String(profile.budget)};

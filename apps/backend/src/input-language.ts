@@ -106,6 +106,12 @@ export function normalizeInput(raw:string):NormalizedInput{
   text='find '+text.replace(/\b(?:bhai|yaar|mujhe|kuch|koi|dikhao|dikha do|batao|suggest karo|chahiye)\b/gi,' ');
  }
  text=text.replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
+ // Correct only common, bounded discovery spellings. Never rewrite an ID,
+ // address, or an order/confirmation instruction.
+ if(/^(?:please\s+)?(?:shw|show|find|suggest|recommend)\b/i.test(text)
+    && !/\b(?:add|order|place|confirm|address|password|token|id)\b/i.test(text)){
+  text=text.replace(/\bshw\b/gi,'show').replace(/\bchiken\b/gi,'chicken').replace(/\bundr\b/gi,'under');
+ }
  const unresolved=native.test(text);
  // Unknown exclusion phrases must not be handed to a mutating model.
  const unclearExclusion=romanExclusion.test(text)||(hadRomanExclusion&&/\b(?:aur|and|or)\s+no\b/i.test(text))||(unresolved&&(hadNativeExclusion||nativeExclusion.test(text)||/\b(?:no|without|avoid|allergic to)\b/i.test(text)));

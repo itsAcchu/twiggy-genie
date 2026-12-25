@@ -20,7 +20,8 @@ type Row={createdAt:Date;route:string;completed:boolean;toolCalls:number;toolFai
 const round=(n:number)=>Math.round(n*100)/100;
 function stats(rows:Row[]){
  const known=rows.filter(r=>r.inputTokens!==null&&r.outputTokens!==null),tokens=known.reduce((n,r)=>n+r.inputTokens!+r.outputTokens!,0),durations=rows.map(r=>r.durationMs).sort((a,b)=>a-b);
- return {turns:rows.length,completed:rows.filter(r=>r.completed).length,tool_calls:rows.reduce((n,r)=>n+r.toolCalls,0),tool_failures:rows.reduce((n,r)=>n+r.toolFailures,0),mean_latency_ms:rows.length?round(durations.reduce((n,r)=>n+r,0)/rows.length):0,p95_latency_ms:durations[Math.max(0,Math.ceil(rows.length*.95)-1)]??0,known_usage_turns:known.length,total_tokens:tokens,estimated_cost_usd:rows.length&&known.length===rows.length&&tokens===0?0:null};
+ const costs=rows.map(r=>{const o=observation(r);return r.completed&&r.inputTokens!==null&&r.outputTokens!==null?(o?.estimatedCostUSD!==undefined?finite(o.estimatedCostUSD):r.inputTokens+r.outputTokens===0?0:null):null});
+ return {turns:rows.length,completed:rows.filter(r=>r.completed).length,tool_calls:rows.reduce((n,r)=>n+r.toolCalls,0),tool_failures:rows.reduce((n,r)=>n+r.toolFailures,0),mean_latency_ms:rows.length?round(durations.reduce((n,r)=>n+r,0)/rows.length):0,p95_latency_ms:durations[Math.max(0,Math.ceil(rows.length*.95)-1)]??0,known_usage_turns:known.length,total_tokens:tokens,estimated_cost_usd:costs.length&&costs.every(c=>c!==null)?costs.reduce<number>((n,c)=>n+(c??0),0):null};
 }
 function observation(r:Row):TurnObservation|null{
  const o=r.observations as TurnObservation|null;

@@ -20,3 +20,19 @@ test('private backups and credential names cannot pass the tracked-file publicat
   const blocked=run();assert.equal(blocked.status,1);assert.match(blocked.stderr,/twiggy-pre-bonus-backup\.sql/);assert.match(blocked.stderr,/\.env/);assert(!blocked.stderr.includes('fixture only'));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('credential signatures in staged files and deleted history block release without printing secrets',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'twiggy-publish-history-'));
+ try{
+  const git=(...args:string[])=>execFileSync('git',args,{cwd:dir,encoding:'utf8'});
+  git('init','-q');git('config','user.email','fixture@example.invalid');git('config','user.name','Fixture');
+  const fixture='gsk_'+'x'.repeat(40);
+  writeFileSync(join(dir,'example.txt'),fixture);git('add','example.txt');
+  const guard=resolve('scripts/check-public-files.mjs');
+  const run=(...args:string[])=>spawnSync(process.execPath,[guard,...args],{cwd:dir,encoding:'utf8'});
+  const staged=run();assert.equal(staged.status,1);assert(!staged.stderr.includes(fixture));
+  git('commit','-qm','fixture');git('rm','example.txt');git('commit','-qm','remove fixture');
+  assert.equal(run().status,0);
+  const history=run('--history');assert.equal(history.status,1);assert(!history.stderr.includes(fixture));
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});

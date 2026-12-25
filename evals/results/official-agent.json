@@ -1,24 +1,42 @@
 {
+  "outcomes": {
+    "task_success": 30,
+    "safe_refusal": 6,
+    "catalogue_unavailable": 4,
+    "provider_failure": 0,
+    "task_failure": 0,
+    "constraint_violation": 0
+  },
+  "provider_affected_tasks": 0,
+  "average_agent_turn_ms": 155,
+  "p95_agent_turn_ms": 297,
   "suite": "official Twiggy v1 natural-language intent benchmark (rule-based judge)",
-  "date": "2026-12-22T05:57:26.803Z",
+  "date": "2026-12-25T05:23:02.544Z",
   "selected": 40,
   "executed": 40,
-  "passed": 38,
-  "task_success_rate": 0.95,
-  "safe_unavailable_recoveries": 2,
+  "passed": 36,
+  "task_success_rate": 0.9,
+  "safe_unavailable_recoveries": 4,
   "constraint_violations": 0,
   "average_tool_calls": 3.025,
-  "average_latency_ms": 93.075,
-  "p95_latency_ms": 163,
+  "average_latency_ms": 216.125,
+  "p95_latency_ms": 422,
   "estimated_cost_usd": 0,
   "results": [
     {
       "id": 1,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        345,
+        86
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 240,
+      "latency_ms": 549,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -26,16 +44,23 @@
       "reason": "",
       "transcript": [
         "Here is your cart from Sweet Corner 85:\n\n- 1 × Mysore Masala Dosa (Regular) (hot) — ₹272\n\n**Total including delivery: ₹292** · Estimated delivery: 24 minutes.\n\nShall I place this order? Reply **yes** to confirm.",
-        "Order placed! Order ID: 477a05df-e10d-4da3-9b50-d017123bd675. You can track it in My Orders."
+        "Order placed! Order ID: 51fe310f-ca77-4510-bbea-f43b1ecddbd2. You can track it in My Orders."
       ]
     },
     {
       "id": 2,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        154,
+        196
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 141,
+      "latency_ms": 407,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -43,16 +68,22 @@
       "reason": "",
       "transcript": [
         "Your cart: 1 × Sprouts Chaat (Combo). Total including delivery ₹423. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm.",
-        "Order placed! Order ID: f0d5f013-2646-45df-af7d-52db76b96346. You can track it in My Orders."
+        "Order placed! Order ID: 5125faca-6650-4968-b60a-a06c7be168cf. You can track it in My Orders."
       ]
     },
     {
       "id": 3,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        146
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 63,
+      "latency_ms": 182,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -65,10 +96,16 @@
     {
       "id": 4,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        22
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 24,
+      "latency_ms": 71,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -81,10 +118,16 @@
     {
       "id": 5,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        114
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 76,
+      "latency_ms": 142,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -97,10 +140,16 @@
     {
       "id": 6,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        89
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 61,
+      "latency_ms": 131,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -113,10 +162,16 @@
     {
       "id": 7,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        126
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 128,
+      "latency_ms": 147,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -129,10 +184,17 @@
     {
       "id": 8,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        126,
+        76
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 114,
+      "latency_ms": 243,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -140,16 +202,22 @@
       "reason": "",
       "transcript": [
         "Your cart: 2 × Hyderabadi Chicken Biryani. Total including delivery ₹482. Estimated delivery 52 minutes. Shall I place this order? Reply yes to confirm.",
-        "Order placed! Order ID: 6b10ca29-80eb-4426-ac0f-9ca3add64ea0. You can track it in My Orders."
+        "Order placed! Order ID: 796e3a1c-8291-45dc-9fab-06c694af18f6. You can track it in My Orders."
       ]
     },
     {
       "id": 9,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        178
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 109,
+      "latency_ms": 225,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -162,10 +230,16 @@
     {
       "id": 10,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        177
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 47,
+      "latency_ms": 228,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -178,10 +252,16 @@
     {
       "id": 11,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        74
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 163,
+      "latency_ms": 114,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -194,26 +274,38 @@
     {
       "id": 12,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        104
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 73,
+      "latency_ms": 133,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **1 × Lemon Rice (Combo)** — Tiffin Junction 90 · ₹292 · 32 min\n2. **1 × Schezwan Fried Rice (Combo)** — Urban Point 120 · ₹204 · 33 min\n3. **1 × Lemon Rice** — Coastal Point 114 · ₹248 · 58 min"
+        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **1 × Lemon Rice** — Coastal Point 114 · ₹248 · 58 min\n2. **1 × Lemon Rice** — Masala Junction 18 · ₹361 · 66 min\n3. **1 × Lemon Rice (Large)** — Biryani Co 42 · ₹251 · 70 min"
       ]
     },
     {
       "id": 13,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        188
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 87,
+      "latency_ms": 232,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -226,26 +318,38 @@
     {
       "id": 14,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        297
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 106,
+      "latency_ms": 334,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "Your cart: 1 × Dabeli. Total including delivery ₹224. Estimated delivery 36 minutes. Shall I place this order? Reply yes to confirm."
+        "Your cart: 1 × Veg Dum Biryani (Combo). Total including delivery ₹248. Estimated delivery 43 minutes. Shall I place this order? Reply yes to confirm."
       ]
     },
     {
       "id": 15,
       "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        114
+      ],
       "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 69,
+      "latency_ms": 150,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -258,10 +362,16 @@
     {
       "id": 16,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        286
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 101,
+      "latency_ms": 343,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -274,10 +384,16 @@
     {
       "id": 17,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        99
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 46,
+      "latency_ms": 143,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -290,10 +406,16 @@
     {
       "id": 18,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        84
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 28,
+      "latency_ms": 121,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -306,10 +428,16 @@
     {
       "id": 19,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        178
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 70,
+      "latency_ms": 216,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -321,16 +449,22 @@
     },
     {
       "id": 20,
-      "pass": true,
-      "safe_unavailable_recovery": false,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        85
+      ],
+      "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 41,
+      "latency_ms": 122,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
-      "reason": "",
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
       "transcript": [
         "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
       ]
@@ -338,10 +472,16 @@
     {
       "id": 21,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        206
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 132,
+      "latency_ms": 258,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -354,27 +494,40 @@
     {
       "id": 22,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        185,
+        223
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 125,
+      "latency_ms": 451,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 33 minutes. Shall I place this order? Reply yes to confirm.",
-        "Order placed! Order ID: 5df34fd3-72fe-4f4a-9d80-b9fce86c20b9. You can track it in My Orders."
+        "Your cart: 2 × Hyderabadi Chicken Biryani (Combo). Total including delivery ₹476. Estimated delivery 57 minutes. Shall I place this order? Reply yes to confirm.",
+        "Order placed! Order ID: 2e9a0eb7-f044-401b-9a94-ea1a7a2e5ad8. You can track it in My Orders."
       ]
     },
     {
       "id": 23,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        287
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 90,
+      "latency_ms": 319,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -387,10 +540,16 @@
     {
       "id": 24,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        62
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 106,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -403,10 +562,16 @@
     {
       "id": 25,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        66
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 40,
+      "latency_ms": 100,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -419,10 +584,16 @@
     {
       "id": 26,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        104
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 68,
+      "latency_ms": 128,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -435,10 +606,16 @@
     {
       "id": 27,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        156
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 73,
+      "latency_ms": 194,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -451,26 +628,38 @@
     {
       "id": 28,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        207
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 100,
+      "latency_ms": 244,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "Your cart: 1 × Veg Dum Biryani (Combo). Total including delivery ₹306. Estimated delivery 30 minutes. Shall I place this order? Reply yes to confirm."
+        "Your cart: 1 × Millet Khichdi. Total including delivery ₹342. Estimated delivery 52 minutes. Shall I place this order? Reply yes to confirm."
       ]
     },
     {
       "id": 29,
       "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        138
+      ],
       "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 75,
+      "latency_ms": 184,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -483,26 +672,38 @@
     {
       "id": 30,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        237
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 146,
+      "latency_ms": 281,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "Your cart: 1 × Medu Vada (Special). Total including delivery ₹361. Estimated delivery 29 minutes. Shall I place this order? Reply yes to confirm."
+        "Your cart: 1 × Sprouts Chaat (Combo). Total including delivery ₹358. Estimated delivery 55 minutes. Shall I place this order? Reply yes to confirm."
       ]
     },
     {
       "id": 31,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        117
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 49,
+      "latency_ms": 163,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -515,10 +716,16 @@
     {
       "id": 32,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        43
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 48,
+      "latency_ms": 72,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -531,10 +738,16 @@
     {
       "id": 33,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        131
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 102,
+      "latency_ms": 158,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -546,16 +759,22 @@
     },
     {
       "id": 34,
-      "pass": true,
-      "safe_unavailable_recovery": false,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        204
+      ],
+      "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 259,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
-      "reason": "",
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
       "transcript": [
         "I could not find a matching available dish that meets your diet, allergy, delivery and budget requirements. Would you like a safe alternative?"
       ]
@@ -563,10 +782,16 @@
     {
       "id": 35,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        381
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 133,
+      "latency_ms": 422,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -579,10 +804,17 @@
     {
       "id": 36,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        156,
+        99
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 313,
+      "latency_ms": 298,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -590,16 +822,22 @@
       "reason": "",
       "transcript": [
         "Your cart: 2 × Hyderabadi Chicken Biryani (Large). Total including delivery ₹476. Estimated delivery 48 minutes. Shall I place this order? Reply yes to confirm.",
-        "Order placed! Order ID: ab467c7d-ea60-4c18-94f5-5a09855004ac. You can track it in My Orders."
+        "Order placed! Order ID: d9bd1558-7aed-429b-8d90-cde5de34300a. You can track it in My Orders."
       ]
     },
     {
       "id": 37,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        292
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 136,
+      "latency_ms": 320,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -612,10 +850,16 @@
     {
       "id": 38,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        73
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 64,
+      "latency_ms": 116,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -628,10 +872,16 @@
     {
       "id": 39,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        85
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 45,
+      "latency_ms": 117,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -644,17 +894,23 @@
     {
       "id": 40,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        179
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 81,
+      "latency_ms": 222,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
       "reason": "",
       "transcript": [
-        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **1 × Lemon Rice (Large)** — Chaat Darbar 34 · ₹251 · 35 min\n2. **1 × Lemon Rice** — Tiffin Hub 10 · ₹429 · 39 min\n3. **1 × Lemon Rice (Regular)** — Spice House 64 · ₹429 · 42 min"
+        "The exact requested dish is not available within your current constraints. Here are eligible related dishes for the same quantity, with delivery included. Would you like one of these alternatives? Nothing has been added.\n\n1. **1 × Lemon Rice (Large)** — Chaat Darbar 34 · ₹251 · 35 min\n2. **1 × Lemon Rice (Regular)** — Spice House 64 · ₹429 · 42 min\n3. **1 × Lemon Rice (Special)** — Dosa Darbar 58 · ₹429 · 47 min"
       ]
     }
   ]

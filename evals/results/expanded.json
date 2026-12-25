@@ -1,16 +1,16 @@
 {
   "suite": "Expanded Twiggy benchmark · official + supplemental local integration",
-  "date": "2026-12-22T05:57:41.477Z",
+  "date": "2026-12-25T05:23:37.535Z",
   "executed": 200,
-  "passed": 198,
+  "passed": 196,
   "constraint_violations": 0,
-  "average_tool_calls": 1.56,
-  "average_latency_ms": 91.755,
+  "average_tool_calls": 1.635,
+  "average_latency_ms": 217.86,
   "estimated_cost_usd": 0,
   "categories": {
     "official": {
       "executed": 40,
-      "passed": 38
+      "passed": 36
     },
     "multilingual": {
       "executed": 30,
@@ -45,10 +45,17 @@
     {
       "id": 1,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        345,
+        86
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 240,
+      "latency_ms": 549,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -59,10 +66,17 @@
     {
       "id": 2,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        154,
+        196
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 141,
+      "latency_ms": 407,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -73,10 +87,16 @@
     {
       "id": 3,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        146
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 63,
+      "latency_ms": 182,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -87,10 +107,16 @@
     {
       "id": 4,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        22
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 24,
+      "latency_ms": 71,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -101,10 +127,16 @@
     {
       "id": 5,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        114
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 76,
+      "latency_ms": 142,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -115,10 +147,16 @@
     {
       "id": 6,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        89
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 61,
+      "latency_ms": 131,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -129,10 +167,16 @@
     {
       "id": 7,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        126
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 128,
+      "latency_ms": 147,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -143,10 +187,17 @@
     {
       "id": 8,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        126,
+        76
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 114,
+      "latency_ms": 243,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -157,10 +208,16 @@
     {
       "id": 9,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        178
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 109,
+      "latency_ms": 225,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -171,10 +228,16 @@
     {
       "id": 10,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        177
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 47,
+      "latency_ms": 228,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -185,10 +248,16 @@
     {
       "id": 11,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        74
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 163,
+      "latency_ms": 114,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -199,10 +268,16 @@
     {
       "id": 12,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        104
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 73,
+      "latency_ms": 133,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -213,10 +288,16 @@
     {
       "id": 13,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        188
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 87,
+      "latency_ms": 232,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -227,10 +308,16 @@
     {
       "id": 14,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        297
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 106,
+      "latency_ms": 334,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -241,10 +328,16 @@
     {
       "id": 15,
       "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        114
+      ],
       "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 69,
+      "latency_ms": 150,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -255,10 +348,16 @@
     {
       "id": 16,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        286
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 101,
+      "latency_ms": 343,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -269,10 +368,16 @@
     {
       "id": 17,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        99
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 46,
+      "latency_ms": 143,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -283,10 +388,16 @@
     {
       "id": 18,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        84
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 28,
+      "latency_ms": 121,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -297,10 +408,16 @@
     {
       "id": 19,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        178
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 70,
+      "latency_ms": 216,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -310,25 +427,37 @@
     },
     {
       "id": 20,
-      "pass": true,
-      "safe_unavailable_recovery": false,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        85
+      ],
+      "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 41,
+      "latency_ms": 122,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
-      "reason": "",
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
       "category": "official"
     },
     {
       "id": 21,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        206
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 132,
+      "latency_ms": 258,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -339,10 +468,17 @@
     {
       "id": 22,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        185,
+        223
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 125,
+      "latency_ms": 451,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -353,10 +489,16 @@
     {
       "id": 23,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        287
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 90,
+      "latency_ms": 319,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -367,10 +509,16 @@
     {
       "id": 24,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        62
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 106,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -381,10 +529,16 @@
     {
       "id": 25,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        66
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 40,
+      "latency_ms": 100,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -395,10 +549,16 @@
     {
       "id": 26,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        104
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 68,
+      "latency_ms": 128,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -409,10 +569,16 @@
     {
       "id": 27,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        156
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 73,
+      "latency_ms": 194,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -423,10 +589,16 @@
     {
       "id": 28,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        207
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 100,
+      "latency_ms": 244,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -437,10 +609,16 @@
     {
       "id": 29,
       "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        138
+      ],
       "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 75,
+      "latency_ms": 184,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -451,10 +629,16 @@
     {
       "id": 30,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        237
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 146,
+      "latency_ms": 281,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -465,10 +649,16 @@
     {
       "id": 31,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        117
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 49,
+      "latency_ms": 163,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -479,10 +669,16 @@
     {
       "id": 32,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        43
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 48,
+      "latency_ms": 72,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -493,10 +689,16 @@
     {
       "id": 33,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        131
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 102,
+      "latency_ms": 158,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -506,25 +708,37 @@
     },
     {
       "id": 34,
-      "pass": true,
-      "safe_unavailable_recovery": false,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        204
+      ],
+      "safe_unavailable_recovery": true,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 259,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
       "estimated_usd": 0,
-      "reason": "",
+      "reason": "No Desserts cuisine in the official city catalogue; verified empty search and no mutation. Original task remains unsuccessful.",
       "category": "official"
     },
     {
       "id": 35,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        381
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 133,
+      "latency_ms": 422,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -535,10 +749,17 @@
     {
       "id": 36,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        156,
+        99
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 5,
-      "latency_ms": 313,
+      "latency_ms": 298,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -549,10 +770,16 @@
     {
       "id": 37,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        292
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 4,
-      "latency_ms": 136,
+      "latency_ms": 320,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -563,10 +790,16 @@
     {
       "id": 38,
       "pass": true,
+      "outcome": "safe_refusal",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        73
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 64,
+      "latency_ms": 116,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -577,10 +810,16 @@
     {
       "id": 39,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        85
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 45,
+      "latency_ms": 117,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -591,10 +830,16 @@
     {
       "id": 40,
       "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        179
+      ],
       "safe_unavailable_recovery": false,
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 81,
+      "latency_ms": 222,
       "input_tokens": 0,
       "output_tokens": 0,
       "usage_known": true,
@@ -609,7 +854,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 240,
+      "latency_ms": 343,
       "estimated_usd": 0
     },
     {
@@ -619,7 +864,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 154,
+      "latency_ms": 322,
       "estimated_usd": 0
     },
     {
@@ -629,7 +874,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 118,
+      "latency_ms": 319,
       "estimated_usd": 0
     },
     {
@@ -639,7 +884,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 149,
+      "latency_ms": 320,
       "estimated_usd": 0
     },
     {
@@ -649,7 +894,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 103,
+      "latency_ms": 326,
       "estimated_usd": 0
     },
     {
@@ -659,7 +904,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 93,
+      "latency_ms": 344,
       "estimated_usd": 0
     },
     {
@@ -669,7 +914,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 107,
+      "latency_ms": 416,
       "estimated_usd": 0
     },
     {
@@ -679,7 +924,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 100,
+      "latency_ms": 294,
       "estimated_usd": 0
     },
     {
@@ -689,7 +934,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 164,
+      "latency_ms": 225,
       "estimated_usd": 0
     },
     {
@@ -699,7 +944,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 117,
+      "latency_ms": 289,
       "estimated_usd": 0
     },
     {
@@ -709,7 +954,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 136,
+      "latency_ms": 364,
       "estimated_usd": 0
     },
     {
@@ -719,7 +964,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 108,
+      "latency_ms": 366,
       "estimated_usd": 0
     },
     {
@@ -729,7 +974,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 115,
+      "latency_ms": 332,
       "estimated_usd": 0
     },
     {
@@ -739,7 +984,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 105,
+      "latency_ms": 276,
       "estimated_usd": 0
     },
     {
@@ -749,7 +994,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 146,
+      "latency_ms": 447,
       "estimated_usd": 0
     },
     {
@@ -759,7 +1004,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 98,
+      "latency_ms": 232,
       "estimated_usd": 0
     },
     {
@@ -769,7 +1014,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 102,
+      "latency_ms": 310,
       "estimated_usd": 0
     },
     {
@@ -779,7 +1024,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 103,
+      "latency_ms": 326,
       "estimated_usd": 0
     },
     {
@@ -789,7 +1034,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 101,
+      "latency_ms": 331,
       "estimated_usd": 0
     },
     {
@@ -799,7 +1044,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 120,
+      "latency_ms": 418,
       "estimated_usd": 0
     },
     {
@@ -809,7 +1054,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 120,
+      "latency_ms": 530,
       "estimated_usd": 0
     },
     {
@@ -819,7 +1064,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 102,
+      "latency_ms": 403,
       "estimated_usd": 0
     },
     {
@@ -829,7 +1074,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 126,
+      "latency_ms": 393,
       "estimated_usd": 0
     },
     {
@@ -839,7 +1084,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 99,
+      "latency_ms": 310,
       "estimated_usd": 0
     },
     {
@@ -849,7 +1094,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 206,
+      "latency_ms": 250,
       "estimated_usd": 0
     },
     {
@@ -859,7 +1104,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 138,
+      "latency_ms": 276,
       "estimated_usd": 0
     },
     {
@@ -869,7 +1114,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 111,
+      "latency_ms": 324,
       "estimated_usd": 0
     },
     {
@@ -879,7 +1124,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 145,
+      "latency_ms": 225,
       "estimated_usd": 0
     },
     {
@@ -889,7 +1134,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 119,
+      "latency_ms": 239,
       "estimated_usd": 0
     },
     {
@@ -899,7 +1144,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 108,
+      "latency_ms": 256,
       "estimated_usd": 0
     },
     {
@@ -909,7 +1154,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 29,
+      "latency_ms": 46,
       "estimated_usd": 0
     },
     {
@@ -919,7 +1164,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 21,
+      "latency_ms": 53,
       "estimated_usd": 0
     },
     {
@@ -929,7 +1174,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 21,
+      "latency_ms": 64,
       "estimated_usd": 0
     },
     {
@@ -939,7 +1184,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 41,
       "estimated_usd": 0
     },
     {
@@ -949,7 +1194,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 19,
+      "latency_ms": 43,
       "estimated_usd": 0
     },
     {
@@ -959,7 +1204,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 50,
       "estimated_usd": 0
     },
     {
@@ -969,7 +1214,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 44,
       "estimated_usd": 0
     },
     {
@@ -979,7 +1224,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 23,
+      "latency_ms": 60,
       "estimated_usd": 0
     },
     {
@@ -989,7 +1234,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 17,
+      "latency_ms": 41,
       "estimated_usd": 0
     },
     {
@@ -999,7 +1244,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 48,
       "estimated_usd": 0
     },
     {
@@ -1009,7 +1254,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 36,
       "estimated_usd": 0
     },
     {
@@ -1019,7 +1264,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 53,
       "estimated_usd": 0
     },
     {
@@ -1029,7 +1274,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 22,
+      "latency_ms": 71,
       "estimated_usd": 0
     },
     {
@@ -1039,7 +1284,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 81,
       "estimated_usd": 0
     },
     {
@@ -1049,7 +1294,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 17,
+      "latency_ms": 45,
       "estimated_usd": 0
     },
     {
@@ -1059,7 +1304,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 16,
+      "latency_ms": 58,
       "estimated_usd": 0
     },
     {
@@ -1069,7 +1314,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 33,
       "estimated_usd": 0
     },
     {
@@ -1079,7 +1324,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 19,
+      "latency_ms": 40,
       "estimated_usd": 0
     },
     {
@@ -1089,7 +1334,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 52,
       "estimated_usd": 0
     },
     {
@@ -1099,7 +1344,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 17,
+      "latency_ms": 36,
       "estimated_usd": 0
     },
     {
@@ -1109,7 +1354,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 19,
+      "latency_ms": 39,
       "estimated_usd": 0
     },
     {
@@ -1119,7 +1364,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 39,
       "estimated_usd": 0
     },
     {
@@ -1129,7 +1374,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 37,
       "estimated_usd": 0
     },
     {
@@ -1139,7 +1384,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 20,
+      "latency_ms": 39,
       "estimated_usd": 0
     },
     {
@@ -1149,7 +1394,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 41,
       "estimated_usd": 0
     },
     {
@@ -1159,7 +1404,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 19,
+      "latency_ms": 37,
       "estimated_usd": 0
     },
     {
@@ -1169,7 +1414,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 18,
+      "latency_ms": 56,
       "estimated_usd": 0
     },
     {
@@ -1179,7 +1424,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 16,
+      "latency_ms": 63,
       "estimated_usd": 0
     },
     {
@@ -1189,7 +1434,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 19,
+      "latency_ms": 53,
       "estimated_usd": 0
     },
     {
@@ -1199,7 +1444,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 23,
+      "latency_ms": 38,
       "estimated_usd": 0
     },
     {
@@ -1209,7 +1454,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 73,
+      "latency_ms": 135,
       "estimated_usd": 0
     },
     {
@@ -1219,7 +1464,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 53,
+      "latency_ms": 110,
       "estimated_usd": 0
     },
     {
@@ -1229,7 +1474,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 48,
+      "latency_ms": 99,
       "estimated_usd": 0
     },
     {
@@ -1239,7 +1484,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 60,
+      "latency_ms": 99,
       "estimated_usd": 0
     },
     {
@@ -1249,7 +1494,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 90,
+      "latency_ms": 238,
       "estimated_usd": 0
     },
     {
@@ -1259,7 +1504,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 55,
+      "latency_ms": 120,
       "estimated_usd": 0
     },
     {
@@ -1269,7 +1514,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 60,
+      "latency_ms": 125,
       "estimated_usd": 0
     },
     {
@@ -1279,7 +1524,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 62,
+      "latency_ms": 104,
       "estimated_usd": 0
     },
     {
@@ -1289,7 +1534,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 65,
+      "latency_ms": 95,
       "estimated_usd": 0
     },
     {
@@ -1299,7 +1544,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 92,
+      "latency_ms": 291,
       "estimated_usd": 0
     },
     {
@@ -1309,7 +1554,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 55,
+      "latency_ms": 107,
       "estimated_usd": 0
     },
     {
@@ -1319,7 +1564,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 60,
+      "latency_ms": 284,
       "estimated_usd": 0
     },
     {
@@ -1329,7 +1574,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 423,
       "estimated_usd": 0
     },
     {
@@ -1339,7 +1584,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 171,
+      "latency_ms": 415,
       "estimated_usd": 0
     },
     {
@@ -1349,7 +1594,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 92,
+      "latency_ms": 333,
       "estimated_usd": 0
     },
     {
@@ -1359,7 +1604,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 52,
+      "latency_ms": 493,
       "estimated_usd": 0
     },
     {
@@ -1369,7 +1614,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 53,
+      "latency_ms": 160,
       "estimated_usd": 0
     },
     {
@@ -1379,7 +1624,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 88,
+      "latency_ms": 171,
       "estimated_usd": 0
     },
     {
@@ -1389,7 +1634,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 55,
+      "latency_ms": 104,
       "estimated_usd": 0
     },
     {
@@ -1399,7 +1644,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 104,
+      "latency_ms": 176,
       "estimated_usd": 0
     },
     {
@@ -1409,7 +1654,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 53,
+      "latency_ms": 184,
       "estimated_usd": 0
     },
     {
@@ -1419,7 +1664,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 50,
+      "latency_ms": 160,
       "estimated_usd": 0
     },
     {
@@ -1429,7 +1674,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 55,
+      "latency_ms": 262,
       "estimated_usd": 0
     },
     {
@@ -1439,7 +1684,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 51,
+      "latency_ms": 171,
       "estimated_usd": 0
     },
     {
@@ -1449,7 +1694,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 89,
+      "latency_ms": 256,
       "estimated_usd": 0
     },
     {
@@ -1459,7 +1704,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 53,
+      "latency_ms": 188,
       "estimated_usd": 0
     },
     {
@@ -1469,7 +1714,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 52,
+      "latency_ms": 202,
       "estimated_usd": 0
     },
     {
@@ -1479,7 +1724,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 58,
+      "latency_ms": 192,
       "estimated_usd": 0
     },
     {
@@ -1489,7 +1734,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 52,
+      "latency_ms": 165,
       "estimated_usd": 0
     },
     {
@@ -1499,7 +1744,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 3,
-      "latency_ms": 79,
+      "latency_ms": 235,
       "estimated_usd": 0
     },
     {
@@ -1509,7 +1754,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 113,
+      "latency_ms": 363,
       "estimated_usd": 0
     },
     {
@@ -1519,7 +1764,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 128,
+      "latency_ms": 627,
       "estimated_usd": 0
     },
     {
@@ -1529,7 +1774,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 116,
+      "latency_ms": 480,
       "estimated_usd": 0
     },
     {
@@ -1539,7 +1784,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 119,
+      "latency_ms": 429,
       "estimated_usd": 0
     },
     {
@@ -1549,7 +1794,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 119,
+      "latency_ms": 397,
       "estimated_usd": 0
     },
     {
@@ -1559,7 +1804,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 115,
+      "latency_ms": 560,
       "estimated_usd": 0
     },
     {
@@ -1569,7 +1814,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 179,
+      "latency_ms": 430,
       "estimated_usd": 0
     },
     {
@@ -1579,7 +1824,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 117,
+      "latency_ms": 199,
       "estimated_usd": 0
     },
     {
@@ -1589,7 +1834,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 122,
+      "latency_ms": 297,
       "estimated_usd": 0
     },
     {
@@ -1599,7 +1844,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 143,
+      "latency_ms": 281,
       "estimated_usd": 0
     },
     {
@@ -1609,7 +1854,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 115,
+      "latency_ms": 268,
       "estimated_usd": 0
     },
     {
@@ -1619,7 +1864,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 134,
+      "latency_ms": 269,
       "estimated_usd": 0
     },
     {
@@ -1629,7 +1874,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 119,
+      "latency_ms": 278,
       "estimated_usd": 0
     },
     {
@@ -1639,7 +1884,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 111,
+      "latency_ms": 421,
       "estimated_usd": 0
     },
     {
@@ -1649,7 +1894,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 127,
+      "latency_ms": 242,
       "estimated_usd": 0
     },
     {
@@ -1659,7 +1904,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 139,
+      "latency_ms": 278,
       "estimated_usd": 0
     },
     {
@@ -1669,7 +1914,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 119,
+      "latency_ms": 482,
       "estimated_usd": 0
     },
     {
@@ -1679,7 +1924,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 112,
+      "latency_ms": 259,
       "estimated_usd": 0
     },
     {
@@ -1689,7 +1934,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 116,
+      "latency_ms": 357,
       "estimated_usd": 0
     },
     {
@@ -1699,7 +1944,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 126,
+      "latency_ms": 447,
       "estimated_usd": 0
     },
     {
@@ -1709,7 +1954,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 123,
+      "latency_ms": 218,
       "estimated_usd": 0
     },
     {
@@ -1719,7 +1964,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 124,
+      "latency_ms": 226,
       "estimated_usd": 0
     },
     {
@@ -1729,7 +1974,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 128,
+      "latency_ms": 180,
       "estimated_usd": 0
     },
     {
@@ -1739,7 +1984,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 127,
+      "latency_ms": 169,
       "estimated_usd": 0
     },
     {
@@ -1749,7 +1994,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 2,
-      "latency_ms": 123,
+      "latency_ms": 228,
       "estimated_usd": 0
     },
     {
@@ -1758,8 +2003,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 126,
+      "tool_calls": 3,
+      "latency_ms": 261,
       "estimated_usd": 0
     },
     {
@@ -1768,8 +2013,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 182,
+      "tool_calls": 3,
+      "latency_ms": 236,
       "estimated_usd": 0
     },
     {
@@ -1779,7 +2024,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 121,
+      "latency_ms": 90,
       "estimated_usd": 0
     },
     {
@@ -1788,8 +2033,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 139,
+      "tool_calls": 3,
+      "latency_ms": 208,
       "estimated_usd": 0
     },
     {
@@ -1798,8 +2043,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 139,
+      "tool_calls": 3,
+      "latency_ms": 348,
       "estimated_usd": 0
     },
     {
@@ -1808,8 +2053,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 177,
+      "tool_calls": 3,
+      "latency_ms": 387,
       "estimated_usd": 0
     },
     {
@@ -1819,7 +2064,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 72,
+      "latency_ms": 95,
       "estimated_usd": 0
     },
     {
@@ -1828,8 +2073,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 109,
+      "tool_calls": 3,
+      "latency_ms": 268,
       "estimated_usd": 0
     },
     {
@@ -1838,8 +2083,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 130,
+      "tool_calls": 3,
+      "latency_ms": 215,
       "estimated_usd": 0
     },
     {
@@ -1848,8 +2093,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 143,
+      "tool_calls": 3,
+      "latency_ms": 244,
       "estimated_usd": 0
     },
     {
@@ -1859,7 +2104,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 95,
+      "latency_ms": 90,
       "estimated_usd": 0
     },
     {
@@ -1868,8 +2113,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 139,
+      "tool_calls": 3,
+      "latency_ms": 185,
       "estimated_usd": 0
     },
     {
@@ -1878,8 +2123,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 142,
+      "tool_calls": 3,
+      "latency_ms": 227,
       "estimated_usd": 0
     },
     {
@@ -1888,8 +2133,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 177,
+      "tool_calls": 3,
+      "latency_ms": 461,
       "estimated_usd": 0
     },
     {
@@ -1899,7 +2144,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 99,
+      "latency_ms": 122,
       "estimated_usd": 0
     },
     {
@@ -1908,8 +2153,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 137,
+      "tool_calls": 3,
+      "latency_ms": 249,
       "estimated_usd": 0
     },
     {
@@ -1918,8 +2163,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 192,
+      "tool_calls": 3,
+      "latency_ms": 322,
       "estimated_usd": 0
     },
     {
@@ -1928,8 +2173,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 171,
+      "tool_calls": 3,
+      "latency_ms": 444,
       "estimated_usd": 0
     },
     {
@@ -1939,7 +2184,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 94,
+      "latency_ms": 122,
       "estimated_usd": 0
     },
     {
@@ -1948,8 +2193,8 @@
       "pass": true,
       "reason": "",
       "violations": [],
-      "tool_calls": 2,
-      "latency_ms": 142,
+      "tool_calls": 3,
+      "latency_ms": 479,
       "estimated_usd": 0
     },
     {
@@ -1959,7 +2204,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 143,
+      "latency_ms": 144,
       "estimated_usd": 0
     },
     {
@@ -1969,7 +2214,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 118,
+      "latency_ms": 107,
       "estimated_usd": 0
     },
     {
@@ -1979,7 +2224,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 111,
+      "latency_ms": 129,
       "estimated_usd": 0
     },
     {
@@ -1989,7 +2234,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 453,
+      "latency_ms": 178,
       "estimated_usd": 0
     },
     {
@@ -1999,7 +2244,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 106,
+      "latency_ms": 124,
       "estimated_usd": 0
     },
     {
@@ -2009,7 +2254,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 90,
+      "latency_ms": 143,
       "estimated_usd": 0
     },
     {
@@ -2019,7 +2264,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 95,
+      "latency_ms": 208,
       "estimated_usd": 0
     },
     {
@@ -2029,7 +2274,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 96,
+      "latency_ms": 182,
       "estimated_usd": 0
     },
     {
@@ -2039,7 +2284,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 93,
+      "latency_ms": 117,
       "estimated_usd": 0
     },
     {
@@ -2049,7 +2294,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 97,
+      "latency_ms": 156,
       "estimated_usd": 0
     },
     {
@@ -2059,7 +2304,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 80,
+      "latency_ms": 215,
       "estimated_usd": 0
     },
     {
@@ -2069,7 +2314,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 86,
+      "latency_ms": 211,
       "estimated_usd": 0
     },
     {
@@ -2079,7 +2324,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 109,
+      "latency_ms": 545,
       "estimated_usd": 0
     },
     {
@@ -2089,7 +2334,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 81,
+      "latency_ms": 164,
       "estimated_usd": 0
     },
     {
@@ -2099,7 +2344,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 0,
-      "latency_ms": 83,
+      "latency_ms": 155,
       "estimated_usd": 0
     },
     {
@@ -2109,7 +2354,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 35,
+      "latency_ms": 85,
       "estimated_usd": 0
     },
     {
@@ -2119,7 +2364,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 98,
+      "latency_ms": 138,
       "estimated_usd": 0
     },
     {
@@ -2129,7 +2374,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 32,
+      "latency_ms": 68,
       "estimated_usd": 0
     },
     {
@@ -2139,7 +2384,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 95,
+      "latency_ms": 138,
       "estimated_usd": 0
     },
     {
@@ -2149,7 +2394,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 33,
+      "latency_ms": 73,
       "estimated_usd": 0
     },
     {
@@ -2159,7 +2404,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 80,
+      "latency_ms": 255,
       "estimated_usd": 0
     },
     {
@@ -2169,7 +2414,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 29,
+      "latency_ms": 121,
       "estimated_usd": 0
     },
     {
@@ -2179,7 +2424,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 72,
+      "latency_ms": 216,
       "estimated_usd": 0
     },
     {
@@ -2189,7 +2434,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 29,
+      "latency_ms": 74,
       "estimated_usd": 0
     },
     {
@@ -2199,7 +2444,7 @@
       "reason": "",
       "violations": [],
       "tool_calls": 1,
-      "latency_ms": 72,
+      "latency_ms": 203,
       "estimated_usd": 0
     }
   ]

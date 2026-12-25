@@ -3,7 +3,8 @@
 export type Stage='planner'|'narrator';
 export type Failure='rate_limited'|'authentication'|'provider_request_invalid'|'model_unavailable'|'provider_unavailable'|'schema_invalid'|'timeout'|'cancelled'|'transport_or_unknown'|'deadline_exceeded'|'attempt_budget_exhausted';
 export type Usage={inputTokens:number;outputTokens:number;totalTokens:number};
-export type Attempt={stage:Stage;model:string;attempt:number;status:'ok'|'error';reason?:Failure;elapsedMs:number;retryAfterMs?:number;usage:Usage|null};
+export type Provider='groq'|'secondary';
+export type Attempt={provider?:Provider;estimatedCostUSD?:number|null;stage:Stage;model:string;attempt:number;status:'ok'|'error';reason?:Failure;elapsedMs:number;retryAfterMs?:number;usage:Usage|null};
 export type UsageLike={inputTokens?:number;outputTokens?:number;totalTokens?:number};
 export const usageOf=(r:UsageLike):Usage=>({inputTokens:r.inputTokens??0,outputTokens:r.outputTokens??0,totalTokens:r.totalTokens??((r.inputTokens??0)+(r.outputTokens??0))});
 function knownUsage(value:unknown):Usage|null{
@@ -53,12 +54,51 @@ export function retryAfter(error:unknown,now=Date.now()):number|undefined{
 const bounded=(v:string|undefined,def:number,min:number,max:number)=>{
  const n=Number(v);return v!==undefined&&Number.isSafeInteger(n)&&n>=min&&n<=max?n:def;
 };
+export function secondaryConfig(){
+ const key=process.env.GENIE_SECONDARY_API_KEY,baseURL=process.env.GENIE_SECONDARY_BASE_URL;
+ if(!key?.trim()||!baseURL||!process.env.GENIE_SECONDARY_MODEL||!/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(process.env.GENIE_SECONDARY_MODEL.trim()))return undefined;
+ try{
+  const url=new URL(baseURL);
+  if(url.username||url.password||url.search||url.hash||!(url.protocol==='https:'||process.env.NODE_ENV==='test'&&url.protocol==='http:'&&url.hostname==='127.0.0.1'))return undefined;
+  return {key,baseURL:url.href.replace(/\/$/,'')};
+ }catch{return undefined}
+}
 export function configuredModels(){
  const primary=process.env.GROQ_MODEL??'openai/gpt-oss-120b';
  const fallback=process.env.GROQ_FALLBACK_MODELS??'openai/gpt-oss-20b,qwen/qwen3.8-27b';
- return [...new Set([primary,...fallback.split(',')].map(s=>s.trim()).filter(Boolean))].slice(0,4);
+ const groq=process.env.GROQ_API_KEY?[...new Set([primary,...fallback.split(',')].map(s=>s.trim()).filter(Boolean))].slice(0,4):[];
+ const secondary=secondaryConfig()?['secondary:'+process.env.GENIE_SECONDARY_MODEL!.trim()]:[];
+ return [...groq,...secondary];
 }
-const validModel=(s:string)=>/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(s);
+export const providerOf=(model:string):Provider=>model.startsWith('secondary:')?'secondary':'groq';
+export const actualModel=(model:string)=>providerOf(model)==='secondary'?model.slice(10):model;
+const validModel=(s:string)=>/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(actualModel(s));
+export function estimatedCost(provider:Provider,usage:Usage|null):number|null{
+ const prefix=provider==='groq'?'GENIE_GROQ':'GENIE_SECONDARY';
+ const input=process.env[prefix+'_INPUT_USD_PER_MILLION'],output=process.env[prefix+'_OUTPUT_USD_PER_MILLION'];
+ if(!usage||!input?.trim()||!output?.trim())return null;
+ const a=Number(input),b=Number(output);
+ return Number.isFinite(a)&&a>=0&&Number.isFinite(b)&&b>=0?(a*usage.inputTokens+b*usage.outputTokens)/1e6:null;
+}
+// Consecutive provider-level failures open the breaker. Only one half-open
+// probe is permitted. Authentication/request/schema errors are not outages.
+export class CircuitBreaker{
+ private failures=0;private until=0;private probing=false;
+ constructor(private threshold=3,private cooldownMs=30000,private now=Date.now){}
+ blocked(){return this.now()<this.until||this.probing}
+ enter(){
+  if(this.blocked())return false;
+  if(this.until){this.probing=true}
+  return true;
+ }
+ finish(result:Failure|'ok',hint?:number){
+  if(result==='ok'){this.failures=0;this.until=0;this.probing=false;return}
+  if(['provider_unavailable','rate_limited','timeout','transport_or_unknown'].includes(result)){
+   if(++this.failures>=this.threshold||this.probing)this.until=this.now()+Math.max(this.cooldownMs,hint??0);
+  }
+  this.probing=false;
+ }
+}
 function delay(ms:number,signal:AbortSignal):Promise<void>{
  return new Promise((resolve,reject)=>{
   if(signal.aborted){reject(signal.reason);return}
@@ -73,6 +113,7 @@ export class Admission {
  private cooldown=0;
  constructor(private readonly concurrency=4,private readonly spacingMs=50){}
  defer(ms:number){this.cooldown=Math.max(this.cooldown,Date.now()+ms)}
+ blockedFor(){return Math.max(0,this.cooldown-Date.now())}
  async acquire(signal:AbortSignal):Promise<()=>void>{
   while(true){
    signal.throwIfAborted();
@@ -86,14 +127,17 @@ export class Admission {
  }
 }
 const admission=new Admission(bounded(process.env.GENIE_LLM_CONCURRENCY,4,1,32),bounded(process.env.GENIE_LLM_SPACING_MS,50,0,5000));
-type ScopeOptions={models?:string[];deadlineMs?:number;attemptMs?:number;maxAttempts?:number;signal?:AbortSignal;admission?:Admission;onAttempt?:(a:Attempt)=>void};
+const secondaryAdmission=new Admission(bounded(process.env.GENIE_LLM_CONCURRENCY,4,1,32),bounded(process.env.GENIE_LLM_SPACING_MS,50,0,5000));
+const breakers:Record<Provider,CircuitBreaker>={groq:new CircuitBreaker(),secondary:new CircuitBreaker()};
+type ScopeOptions={breakers?:Record<Provider,CircuitBreaker>;models?:string[];deadlineMs?:number;attemptMs?:number;maxAttempts?:number;signal?:AbortSignal;admission?:Admission;onAttempt?:(a:Attempt)=>void};
 type RequestContext={model:string;signal:AbortSignal;repair:boolean};
 export class InferenceScope {
  private readonly deadline:number;
  private readonly models:string[];
  private readonly attemptMs:number;
  private readonly maxAttempts:number;
- private readonly limiter:Admission;
+ private readonly limiter?:Admission;
+ private readonly breakers:Record<Provider,CircuitBreaker>;
  private count=0;
  private successfulModel?:string;
  private readonly signal?:AbortSignal;
@@ -103,28 +147,31 @@ export class InferenceScope {
   this.attemptMs=options.attemptMs??bounded(process.env.GENIE_LLM_ATTEMPT_MS,7000,100,30000);
   this.maxAttempts=options.maxAttempts??bounded(process.env.GENIE_LLM_MAX_ATTEMPTS,5,1,12);
   this.models=options.models??configuredModels();
-  this.limiter=options.admission??admission;this.signal=options.signal;this.onAttempt=options.onAttempt;
+  this.limiter=options.admission;this.breakers=options.breakers??(options.admission?{groq:new CircuitBreaker(),secondary:new CircuitBreaker()}:breakers);this.signal=options.signal;this.onAttempt=options.onAttempt;
  }
  private guard(){
   if(this.signal?.aborted)throw new InferenceError('cancelled');
   if(Date.now()>=this.deadline)throw new InferenceError('deadline_exceeded');
   if(this.count>=this.maxAttempts)throw new InferenceError('attempt_budget_exhausted');
  }
- private report(a:Attempt){try{this.onAttempt?.(a)}catch{/* telemetry never changes inference semantics */}}
+ private report(a:Attempt){try{const provider=providerOf(a.model);this.onAttempt?.({...a,provider,estimatedCostUSD:estimatedCost(provider,a.usage)})}catch{/* telemetry never changes inference semantics */}}
  async run<T extends {usage:UsageLike}>(stage:Stage,request:(c:RequestContext)=>Promise<T>,validate?:(r:T)=>void):Promise<T>{
   const models=[...new Set([...(this.successfulModel?[this.successfulModel]:[]),...this.models])];
   if(!models.length||models.some(m=>!validModel(m)))throw new InferenceError('provider_request_invalid');
   let last:Failure='model_unavailable',repair=false,transientRetry=false;
   for(let index=0;index<models.length;index++){
-   const model=models[index];
+   const model=models[index],provider=providerOf(model),limiter=this.limiter??(provider==='groq'?admission:secondaryAdmission),breaker=this.breakers[provider];
+   const independent=models.slice(index+1).some(m=>providerOf(m)!==provider);
    for(;;){
     this.guard();
+    if(breaker.blocked()||independent&&limiter.blockedFor()>250){last='provider_unavailable';break}
     const remaining=this.deadline-Date.now();
     const deadlineSignal=AbortSignal.timeout(Math.max(1,remaining));
     const queueSignal=this.signal?AbortSignal.any([deadlineSignal,this.signal]):deadlineSignal;
     let release:()=>void;
-    try{release=await this.limiter.acquire(queueSignal)}catch{throw new InferenceError(this.signal?.aborted?'cancelled':'deadline_exceeded')}
+    try{release=await limiter.acquire(queueSignal)}catch{throw new InferenceError(this.signal?.aborted?'cancelled':'deadline_exceeded')}
     try{this.guard()}catch(e){release();throw e}
+    if(!breaker.enter()){release();last='provider_unavailable';break}
     const started=Date.now(),attempt=++this.count;
     const timeout=AbortSignal.timeout(Math.max(1,Math.min(this.attemptMs,this.deadline-started)));
     const signal=AbortSignal.any([queueSignal,timeout]);
@@ -139,13 +186,14 @@ export class InferenceScope {
     try{
      const value=await Promise.race([pending,interrupted]);
      rawUsage=knownUsage(value.usage);validate?.(value);
-     this.successfulModel=model;
+     breaker.finish('ok');this.successfulModel=model;
      this.report({stage,model,attempt,status:'ok',elapsedMs:Date.now()-started,usage:rawUsage});
      return value;
     }catch(error){
      last=this.signal?.aborted?'cancelled':deadlineSignal.aborted?'deadline_exceeded':timeout.aborted?'timeout':providerFailure(error);
      const hint=last==='rate_limited'||last==='provider_unavailable'?retryAfter(error):undefined;
-     if(last==='rate_limited'||last==='provider_unavailable')this.limiter.defer(hint??(150+Math.floor(Math.random()*151)));
+     if(last==='rate_limited'||last==='provider_unavailable')limiter.defer(hint??(150+Math.floor(Math.random()*151)));
+     breaker.finish(last,hint);
      this.report({stage,model,attempt,status:'error',reason:last,elapsedMs:Date.now()-started,...(hint!==undefined?{retryAfterMs:hint}:{}),usage:rawUsage??knownUsage((error as {usage?:unknown}|null)?.usage)});
      // Give an abort-aware adapter a brief, deadline-bounded chance to
      // settle before deciding whether a timeout can use another model.
@@ -155,6 +203,10 @@ export class InferenceScope {
      // Do not issue another inference while an uncooperative timed-out
      // adapter still occupies its slot. Never retry auth/config/unknown.
      if(!settled||last==='cancelled'||last==='deadline_exceeded')throw new InferenceError(last);
+     if(independent&&['rate_limited','provider_unavailable','authentication','transport_or_unknown','timeout'].includes(last)){
+      while(index+1<models.length&&providerOf(models[index+1])===provider)index++;
+      break;
+     }
      if(last==='schema_invalid'&&!repair){repair=true;continue}
      if(index===models.length-1&&!transientRetry&&['rate_limited','provider_unavailable'].includes(last)){transientRetry=true;continue}
      if(!['rate_limited','provider_unavailable','timeout','model_unavailable','schema_invalid'].includes(last))throw new InferenceError(last);

@@ -39,7 +39,7 @@ export function applyKnownDiscovery(memory:ConstraintMemory,args:SearchArgs){
  // Preserve a user's established spice when not changed. Relative price,
  // named entity, and ranking belong to the previous discovery batch.
  const next={...memory.preferences};
- delete next.query;delete next.dish_name_only;delete next.cuisine;delete next.cheaperThan;delete next.fasterThan;delete next.sort_by;delete next.sort_direction;delete next.distinct_restaurants;
+ delete next.novelty_excluded;delete next.query;delete next.dish_name_only;delete next.cuisine;delete next.cheaperThan;delete next.fasterThan;delete next.sort_by;delete next.sort_direction;delete next.distinct_restaurants;
  if(min_price!==undefined)next.min_price=min_price;
  if(cuisine)next.cuisine=cuisine;
  if(spice_level)next.spice_level=spice_level;
@@ -70,7 +70,7 @@ export function pendingReviewMutation(message:string,memory:ConstraintMemory,pro
  if(!pending||pending.profileKey!==profileKey||pending.expiresAt<=now)return false;
  // A review ambiguity uses its own numbering. Do not allow a subsequent
  // ordinal/pronoun to silently select a different item in the original batch.
- return /^(?:(?:yes|yeah|yep|sure)[, ]+)?(?:(?:please|can you|could you|would you) )?(?:add|order|choose|select|get me) (?:the )?(?:(?:first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|(?:option )?[1-6]|it|this(?: one| dish)?)(?: to (?:my|the) cart)?(?: please)?[.!]*$/i.test(normalizeSelection(message));
+ return /^(?:(?:yes|yeah|yep|sure)[, ]+)?(?:(?:please|can you|could you|would you) )?(?:add|order|choose|select|get me) (?:the )?(?:(?:first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|(?:option )?(?:[1-9]|[12]\d|30)|it|this(?: one| dish)?)(?: to (?:my|the) cart)?(?: please)?[.!]*$/i.test(normalizeSelection(message));
 }
 export function namedSelectionTarget(message:string){
  const normalized=normalizeSelection(message);
@@ -113,7 +113,7 @@ type Review={options:GenieSuggestion[];ambiguous?:boolean;historical?:boolean};
 export function pendingReview(memory:ConstraintMemory,profileKey:string,message:string,now=Date.now()):Review|null{
  const pending=memory.reviewChoice;
  if(!pending||pending.profileKey!==profileKey||pending.expiresAt<=now)return null;
- const m=clean(message).match(/^(?:option )?([1-6])$|^(?:the )?(first|second|third|fourth|fifth|sixth)(?: one)?$/);
+ const m=clean(message).match(/^(?:option )?([1-9]|[12]\d|30)$|^(?:the )?(first|second|third|fourth|fifth|sixth)(?: one)?$/);
  if(!m)return null;
  const index=m[1]?Number(m[1])-1:['first','second','third','fourth','fifth','sixth'].indexOf(m[2]);
  const id=pending.dishIds[index],option=activeOptions(memory,now,profileKey)?.find(d=>d.dish_id===id);
@@ -122,10 +122,10 @@ export function pendingReview(memory:ConstraintMemory,profileKey:string,message:
 export function resolveReview(message:string,active:GenieSuggestion[]|undefined,batches:GenieSuggestion[][],focus?:GenieSuggestion):Review|null{
  const t=clean(message).replace(/^(?:ok(?:ay)?|yes|sure)[, ]+/,'');
  if(/^(?:review|describe|explain|tell me about|show (?:me )?details (?:of|for)) (?:these|those|the|this) (?:items?|dishes|dish|options?|suggestions?)$/.test(t))return {options:active??[]};
- if(/^(?:what are its allergens|review it|review this|tell me more(?: about (?:it|this|this dish))?|tell me about it|what about it|what(?:'?s| is) that|describe it|it|that one|the better one)$/.test(t))return {options:focus?[focus]:active??[],ambiguous:!focus&&!!active&&active.length>1};
+ if(/^(?:why did you recommend (?:this|that) (?:dish|option)|why this dish|why this option|what are its allergens|review it|review this|tell me more(?: about (?:it|this|this dish))?|tell me about it|what about it|what(?:'?s| is) that|describe it|it|that one|the better one)$/.test(t))return {options:focus?[focus]:active??[],ambiguous:!focus&&!!active&&active.length>1};
  const prefix=/^(?:(?:review|describe|explain|tell me (?:more )?about|i(?:[’']?m| am) asking about|what about|(?:(?:give|show) (?:me )?)?details (?:of|for|about)|its name(?: is)?|it is|the name is)\s+)/;
  const target=t.replace(prefix,'').replace(/^the /,'');
- const ordinal=target.match(/^(?:(first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|option ([1-6])|([1-6])(?:st|nd|rd|th)(?: one| option| dish)?)$/);
+ const ordinal=target.match(/^(?:(first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|option ([1-9]|[12]\d|30)|([1-9]|[12]\d|30)(?:st|nd|rd|th)(?: one| option| dish)?)$/);
  if(ordinal&&prefix.test(t)){const d=active?.[ordinal[1]?['first','second','third','fourth','fifth','sixth'].indexOf(ordinal[1]):Number(ordinal[2]??ordinal[3])-1];return {options:d?[d]:[]}}
  // Exact full name first, then base name. Prefer the current batch over
  // historical variants; never choose one of several restaurant matches.
@@ -141,7 +141,7 @@ export async function reviewOptions(review:Review,memory:ConstraintMemory,hard:C
  if(review.ambiguous){
   const active=activeOptions(memory,Date.now(),profileKey);
   if(!review.historical&&review.options.length>=2&&review.options.every(d=>active?.some(a=>a.dish_id===d.dish_id)))memory.reviewChoice={dishIds:review.options.map(d=>d.dish_id),profileKey,expiresAt:memory.active!.expiresAt};
-  return {text:(memory.reviewChoice?local('Which dish would you like to review? Reply with its number.','किस व्यंजन की समीक्षा करें? उसका क्रमांक बताएं।','ಯಾವ ತಿನಿಸಿನ ವಿವರ ಬೇಕು? ಅದರ ಸಂಖ್ಯೆ ತಿಳಿಸಿ.'):local('Which dish would you like to review? Search again if the name is ambiguous.','किस व्यंजन की समीक्षा करें? नाम अस्पष्ट है तो फिर खोजें।','ಯಾವ ತಿನಿಸಿನ ವಿವರ ಬೇಕು? ಹೆಸರು ಅಸ್ಪಷ್ಟವಾದರೆ ಮತ್ತೆ ಹುಡುಕಿ.'))+'\n'+review.options.map((d,i)=>(i+1)+'. '+d.name+' — '+d.restaurant_name).join('\n')};
+  return {text:(memory.reviewChoice?local('Which dish would you like to review? Reply with its number.','किस व्यंजन की समीक्षा करें? उसका क्रमांक बताएं।','ಯಾವ ತಿನಿಸಿನ ವಿವರ ಬೇಕು? ಅದರ ಸಂಖ್ಯೆ ತಿಳಿಸಿ.'):local('Which dish would you like to review? Search again if the name is ambiguous.','किस व्यंजन की समीक्षा करें? नाम अस्पष्ट है तो फिर खोजें।','ಯಾವ ತಿನಿಸಿನ ವಿವರ ಬೇಕು? ಹೆಸರು ಅಸ್ಪಷ್ಟವಾದರೆ ಮತ್ತೆ ಹುಡುಕಿ.'))+'\n'+review.options.map((d,i)=>(i+1)+'. '+d.name+' — '+d.restaurant_name+' · ₹'+d.total_price+' · '+d.eta_minutes+' min'+(d.rating===undefined?'':' · ★ '+d.rating)).join('\n')};
  }
  if(!review.options.length)return {text:local('That option is no longer in the latest suggestions. Please search again before reviewing it.','वह विकल्प नवीनतम सुझावों में नहीं है। समीक्षा से पहले फिर खोजें।','ಆ ಆಯ್ಕೆ ಇತ್ತೀಚಿನ ಸಲಹೆಗಳಲ್ಲಿ ಇಲ್ಲ. ವಿವರಕ್ಕಾಗಿ ಮತ್ತೆ ಹುಡುಕಿ.')};
  const verified:GenieSuggestion[]=[];

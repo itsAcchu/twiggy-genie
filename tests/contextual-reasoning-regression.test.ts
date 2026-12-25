@@ -28,7 +28,7 @@ test('colloquial comparison resolves two choices, but asks when both is ambiguou
  const calls:string[]=[];
  const call=async(name:string,args:Record<string,unknown>)=>{calls.push(name);assert.equal(args.max_price,300);assert.equal(args.diet,'veg');assert.deepEqual(args.exclude_allergens,['peanuts']);return {results:[{name:'Kitchen',dish:[a,b,c].find(d=>d.dish_id===args.dish_id)}]}};
  const ambiguous=await compareDishes(text,'value',[a,b,c],memory,hard,call,'en');assert.match(ambiguous.text,/Which two/);assert.equal(calls.length,0);
- const comparison=await compareDishes(text,'value',[a,b],memory,hard,call,'en');assert.match(comparison.text,/17 minutes faster/);assert.equal(comparison.suggestions?.[0].recommended_reason,'Best price, then ETA, then rating');assert.deepEqual(calls,['search_restaurants','search_restaurants']);
+ const comparison=await compareDishes(text,'value',[a,b],memory,hard,call,'en');assert.match(comparison.text,/17 minutes faster/);assert.equal(comparison.suggestions?.[0].recommended_reason,'Balanced price, rating and delivery time');assert.deepEqual(calls,['search_restaurants','search_restaurants']);
 });
 test('budget conflict explains exact shortfall and affordable portions',()=>{
  const result=budgetConflict('en',{name:'Rice',price:228},2,47600,30000);

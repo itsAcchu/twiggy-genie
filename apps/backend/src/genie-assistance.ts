@@ -4,7 +4,7 @@ import {romanHindi} from '../../../packages/guide/hinglish';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 import type {GenieAction,GenieSuggestion} from '../../../packages/guide/assistant';
 import {extractConstraints,normalizeAllergens,type Constraints} from './policy';
-import {maxSearchPage,requestsEggCategory,requestsNonveg,searchControls,stripEggCategory} from './search-compiler';
+import {maxSearchPage,maxSeenDishes,requestsEggCategory,requestsNonveg,searchControls,stripEggCategory} from './search-compiler';
 import {catalogSelection} from './catalog-order';
 import {previewReply,tr} from './reply-language';
 type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
@@ -122,18 +122,24 @@ export function conversationConstraints(previous:string[],message:string):Constr
  if(personal&&(!hard.diet||strength[personal]>strength[hard.diet]))hard.diet=personal;
  return hard;
 }
+// Only use the receipt-based template when the outcome is already fully resolved.
+export function useVerifiedDiscoveryReply(mode:string|undefined,outcome:AssistantOutcome):boolean{
+ return mode==='compact'&&Boolean(outcome.discovery&&outcome.suggestions?.length)&&!outcome.reviewedDishes?.length&&!outcome.comparedDishes?.length;
+}
 export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,override?:Record<string,unknown>,presentation?:{count?:number;exclude?:Set<string>;more?:boolean}):Promise<AssistantOutcome>{
  const nearby=isNearbyRequest(message)||override?.sort_by==='distance';const args=override??discoveryArgs(message);
  if(!args)return {text:local(lang,['Which dish or food category should I search for? If you need to avoid an ingredient, please give its catalogue allergen category.','कौन-सा व्यंजन खोजूँ? यदि किसी सामग्री से बचना है तो उसकी कैटलॉग एलर्जी श्रेणी बताएं।','ಯಾವ ತಿನಿಸು ಹುಡುಕಬೇಕು? ಪದಾರ್ಥ ತಪ್ಪಿಸಬೇಕಾದರೆ ಅದರ ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ವರ್ಗ ತಿಳಿಸಿ.'])};
  const count=presentation?.count??searchControls(message).count;
  const pageSize=Math.min(count??(presentation?.more?6:3),maxSearchPage);
- const data=await call('search_restaurants',{...args,...(count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...presentation.exclude]}:{})});
+ const data=await call('search_restaurants',{...args,...(count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...new Set([...(Array.isArray(args.exclude_dish_ids)?args.exclude_dish_ids:[]),...presentation.exclude])].slice(0,maxSeenDishes)}:{})});
  const discovery={count:count||presentation?.more?pageSize:undefined,excluded:[...(presentation?.exclude??[])],menuOnly:args.menu_only===true};
  if(data?.coverage?.unsupported?.length)return coverageReply(lang,data.coverage.unsupported);
- if(!Array.isArray(data?.results))return {text:tr(lang,'I could not search the menu. Please try again.')};
+ if(!Array.isArray(data?.results))return {text:tr(lang,'I could not search the menu. Please try again.'),verifiedFallback:true};
  const seen=new Set<string>();const suggestions:GenieSuggestion[]=[];
  const rows=args.max_eta_minutes&&!args.sort_by?[...data.results].sort((a,b)=>a.dish?.eta_minutes-b.dish?.eta_minutes):data.results;
  for(const row of rows){const d=row.dish;if(!d?.dish_id||!row.name||args.dish_diet&&d.diet!==args.dish_diet||presentation?.exclude?.has(d.dish_id))continue;const key=nearby?String(row.restaurant_id??row.name):count||presentation?.more?d.dish_id:args.query?d.name.toLowerCase()+':'+row.name.toLowerCase():d.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();if(seen.has(key))continue;seen.add(key);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,...(typeof args.quantity==='number'&&args.quantity>1?{quantity:args.quantity}:{}),...(nearby&&Number.isFinite(row.distance_km)?{distance_km:row.distance_km}:{}),price:d.price,total_price:d.total_price,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});if(suggestions.length===(count||presentation?.more?pageSize:/\blist\b/.test(normal(message))?6:3))break}
+ if(!suggestions.length&&Number.isInteger(data.total_matches)&&data.total_matches>0)
+  return {text:local(lang,['I could not verify a displayable match. Your filters and cart are unchanged. Please narrow the search.','मैं कोई प्रदर्शित करने योग्य विकल्प सत्यापित नहीं कर सका। फ़िल्टर और कार्ट नहीं बदले। कृपया खोज सीमित करें।','ಪ್ರದರ್ಶಿಸಬಹುದಾದ ಆಯ್ಕೆಯನ್ನು ದೃಢೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಫಿಲ್ಟರ್ ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಹುಡುಕಾಟವನ್ನು ಕಡಿಮೆ ಮಾಡಿ.']),verifiedFallback:true,replyFacts:{inconclusiveSearch:true}};
  if(args.menu_only)return {
   discovery,suggestions,text:menuPreviewText(data,lang,suggestions.length>0),actions:['home'],verifiedFallback:true,
   replyFacts:{menuOnly:true,availability:data.availability},
@@ -144,8 +150,8 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
   const moreAvailable=Number.isInteger(data.total_matches)&&data.total_matches>suggestions.length;
   const text=suggestions.length
    ?local(lang,[`Showing ${suggestions.length}${moreAvailable?' of '+data.total_matches:''}${presentation?.more?' remaining':''} matching dishes. Prices include delivery.`,`${suggestions.length} व्यंजन मिले। कीमतों में डिलीवरी शामिल है।`,`${suggestions.length} ತಿನಿಸುಗಳು ಸಿಕ್ಕಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.`])
-   :tr(lang,'No dishes match your current filters.');
-  return {discovery,suggestions,text:moreAvailable?text+' '+tr(lang,'Say “show more” for the next set.'):text,verifiedFallback:true,
+   :local(lang,[`No dishes match your current filters${args.max_price?' (up to ₹'+args.max_price+' including delivery)':''}${args.max_eta_minutes?' within '+args.max_eta_minutes+' minutes':''}. Your cart is unchanged.`,'वर्तमान फ़िल्टर के अनुसार कोई व्यंजन नहीं मिला। कार्ट नहीं बदला।','ಪ್ರಸ್ತುತ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.']);
+  return {discovery,suggestions,...(!suggestions.length&&!presentation?.more?{noMatches:true}:{}),text:moreAvailable?text+' '+tr(lang,'Say “show more” for the next set.'):text,verifiedFallback:true,
    replyFacts:{listing:{shown:suggestions.length,requested:count,matching:data.total_matches,moreAvailable}}};
  }
  if(!suggestions.length&&nearby)return {text:local(lang,['I found no nearby open Twiggy restaurants with a dish matching your saved diet, allergies, budget and delivery radius. I use your saved delivery coordinates, not live GPS. You can check your location in Preferences.','आपकी आहार, एलर्जी और बजट सीमाओं के अनुसार पास में कोई खुला Twiggy रेस्तरां नहीं मिला। मैं सहेजे गए डिलीवरी स्थान का उपयोग करता हूँ, लाइव GPS का नहीं। Preferences में स्थान देखें।','ನಿಮ್ಮ ಆಹಾರ, ಅಲರ್ಜಿ ಮತ್ತು ಬಜೆಟ್‌ಗೆ ಹೊಂದುವ ಹತ್ತಿರದ ತೆರೆದ Twiggy ರೆಸ್ಟೋರೆಂಟ್ ಸಿಗಲಿಲ್ಲ. ಉಳಿಸಿದ ವಿತರಣಾ ಸ್ಥಳ ಬಳಸುತ್ತೇನೆ, ಲೈವ್ GPS ಅಲ್ಲ. Preferences ನೋಡಿ.']),actions:['profile']};
@@ -157,7 +163,7 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  return {discovery,suggestions,text:local(lang,['Here are the closest open Twiggy restaurants with eligible dishes, ranked by straight-line distance from your saved delivery coordinates (city centre by default, not live GPS). Prices include delivery; choose a dish to add it to your cart.','आपके सहेजे गए डिलीवरी स्थान (डिफ़ॉल्ट शहर का केंद्र, लाइव GPS नहीं) से सीधे फ़ासले के अनुसार पास के खुले Twiggy रेस्तरां और योग्य व्यंजन नीचे हैं। कीमत में डिलीवरी शामिल है।','ಉಳಿಸಿದ ವಿತರಣಾ ಸ್ಥಳದಿಂದ (ಪೂರ್ವನಿಯೋಜಿತ ನಗರ ಕೇಂದ್ರ, ಲೈವ್ GPS ಅಲ್ಲ) ನೇರ ದೂರದ ಆಧಾರದಲ್ಲಿ ಹತ್ತಿರದ ತೆರೆದ Twiggy ರೆಸ್ಟೋರೆಂಟ್‌ಗಳು ಮತ್ತು ಹೊಂದುವ ತಿನಿಸುಗಳು ಇಲ್ಲಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.'])+'\n\n'+lines};
  }
  const lines=suggestions.map((d,i)=>`${i+1}. **${d.name}** — ${d.restaurant_name} · ₹${d.total_price} · ${d.eta_minutes} min`).join('\n');
- return {discovery,suggestions,text:local(lang,[`${args.max_eta_minutes?'Here are available matches estimated within '+args.max_eta_minutes+' minutes.':'Here are available matches from your local menu.'} Prices include delivery for ${Number(args.quantity??1)} portion(s). Choose an option or say “add the first one”. Nothing has been added.`,'आपके स्थानीय मेनू में ये विकल्प मिले। कीमत एक हिस्से और डिलीवरी सहित है। कोई विकल्प चुनें। अभी कार्ट में कुछ नहीं जुड़ा है।','ನಿಮ್ಮ ಸ್ಥಳೀಯ ಮೆನುವಿನಲ್ಲಿ ಈ ಆಯ್ಕೆಗಳು ಲಭ್ಯ. ಬೆಲೆ ಒಂದು ಭಾಗ ಮತ್ತು ವಿತರಣೆ ಒಳಗೊಂಡಿದೆ. ಆಯ್ಕೆ ಮಾಡಿ. ಇನ್ನೂ ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.'])+'\n\n'+lines};
+ return {discovery,suggestions,text:local(lang,[`${args.max_eta_minutes?'Here are available matches estimated within '+args.max_eta_minutes+' minutes.':'Here are available matches from your local menu.'} Prices include delivery for ${Number(args.quantity??1)} ${Number(args.quantity??1)===1?'portion':'portions'}. Choose an option or say “add the first one”. Nothing has been added.`,`आपके स्थानीय मेनू में ये विकल्प मिले। कीमत ${Number(args.quantity??1)} हिस्सों और डिलीवरी सहित है। कोई विकल्प चुनें। अभी कार्ट में कुछ नहीं जुड़ा है।`,`ನಿಮ್ಮ ಸ್ಥಳೀಯ ಮೆನುವಿನಲ್ಲಿ ಈ ಆಯ್ಕೆಗಳು ಲಭ್ಯ. ಬೆಲೆ ${Number(args.quantity??1)} ಭಾಗಗಳು ಮತ್ತು ವಿತರಣೆ ಒಳಗೊಂಡಿದೆ. ಆಯ್ಕೆ ಮಾಡಿ. ಇನ್ನೂ ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.`])+'\n\n'+lines};
 }
 export function choiceId(message:string,options:GenieSuggestion[]|undefined):string|null{
  if(!options?.length)return null;const t=normal(message);

@@ -1,3 +1,4 @@
+import {deliveryEdit} from './constraint-refinement';
 import {namedDishDiscovery} from './catalog-order';
 import {mergeConstraints,offerDecision,spiceFollowup,cheaperFollowup,quantityFollowup,type ConstraintMemory,type PendingDecision} from './intelligence';
 import {explicitEntity,requestedBrowseCity,requestsNonveg,requestsEggCategory,searchControls,stripEggCategory,verifiedConstraints} from './search-compiler';
@@ -23,6 +24,7 @@ export function applySearchPlan(memory:ConstraintMemory,plan:LlmPlan,message:str
   delete prefs.cheaperThan;
   delete prefs.fasterThan;
   delete prefs.query;
+  delete prefs.novelty_excluded;
   delete prefs.dish_name_only;
   delete prefs.cuisine;
  }
@@ -65,8 +67,8 @@ export function applySearchPlan(memory:ConstraintMemory,plan:LlmPlan,message:str
  // A named target starts a new catalogue scope. Saved and declared diet
  // protections still apply independently of the old result category.
  if(!category&&!plan.other&&(q||c))delete prefs.dish_diet;
- if(q){prefs.query=q;delete prefs.cuisine;if(named)prefs.dish_name_only=true;else delete prefs.dish_name_only}
- if(c&&!named){prefs.cuisine=c;delete prefs.query;delete prefs.dish_name_only}
+ if(q){delete prefs.novelty_excluded;prefs.query=q;delete prefs.cuisine;if(named)prefs.dish_name_only=true;else delete prefs.dish_name_only}
+ if(c&&!named){delete prefs.novelty_excluded;prefs.cuisine=c;delete prefs.query;delete prefs.dish_name_only}
 
  if(anySpice(message))delete prefs.spice_level;
  else {
@@ -92,8 +94,7 @@ export function resolveClarification(memory:ConstraintMemory,decision:PendingDec
  if(chosen){offerDecision(memory,profileKey,chosen);return 'ask'}
  if(spice&&(decision.kind==='clarify_constraint'||decision.kind==='clarify_spice')){if(spice==='any')delete memory.preferences.spice_level;else memory.preferences.spice_level=spice;memory.decision=null;return 'search'}
  if(decision.kind==='clarify_eta'||decision.kind==='clarify_constraint'){
-  const m=t.match(/^(?:within |up to |allow )?(\d{1,3})(?: minutes?| mins?)$/);
-  const eta=m?Number(m[1]):NaN;if(eta>=1&&eta<=180){memory.task={...memory.task,max_eta_minutes:eta};memory.decision=null;return 'search'}
+  const eta=deliveryEdit(message,true)??NaN;if(eta>=1&&eta<=180){memory.task={...memory.task,max_eta_minutes:eta};delete memory.preferences.fasterThan;memory.decision=null;return 'search'}
  }
  if(decision.kind==='clarify_cuisine'&&/^(?:any|any cuisine|any dish|no preference|you choose|your choice|surprise me)$/.test(t)){delete memory.preferences.query;delete memory.preferences.cuisine;memory.decision=null;return 'search'}
  if(searchYes(message))return 'ask';

@@ -23,10 +23,10 @@ export default function PreferencesPage({profile,checkoutAddressDraft,cities,tok
   setDraft(checkoutAddressDraft?{...next,address:checkoutAddressDraft.address}:next);
  },[baseline,checkoutAddressDraft]);
  const dirty=JSON.stringify(draft)!==baseline,disabled=busy||blocked||saving||profile.is_eval;
- const incompleteAddress=Boolean(checkoutAddressDraft?.needsDetails&&draft.address.trim()===checkoutAddressDraft.address.trim());
+ const incompleteAddress=(draft.city!==profile.city&&!draft.address.trim())||Boolean(checkoutAddressDraft?.needsDetails&&draft.address.trim()===checkoutAddressDraft.address.trim());
  const allergens=parseAllergens(draft.allergens);
  function change<K extends keyof PreferenceDraft>(name:K,value:PreferenceDraft[K]){
-  setDraft(d=>({...d,[name]:value}));setStatus('idle');setError('');
+  setDraft(d=>({...d,[name]:value,...(name==='city'&&value!==d.city?{address:''}:{})}));setStatus('idle');setError('');
  }
  function addAllergen(value:string){
   if(!normalizeAllergens(allergens).includes(value))change('allergens',[...allergens,value].join(', '));
@@ -34,7 +34,7 @@ export default function PreferencesPage({profile,checkoutAddressDraft,cities,tok
  async function save(e:FormEvent){
   e.preventDefault();if(disabled||!dirty||incompleteAddress||saveLock.current)return;
   saveLock.current=true;setSaving(true);setStatus('idle');setError('');
-  try{const update=preferenceUpdate(draft);const saved=await onSave(update);setDraft(draftFromProfile(saved));setStatus('saved')}
+  try{const update=preferenceUpdate(draft);const saved=await onSave({...update,...(draft.city!==profile.city?{confirm_address_for_city:true}:{})});setDraft(draftFromProfile(saved));setStatus('saved')}
   catch(e){setError((e as Error).message);setStatus('error')}
   finally{saveLock.current=false;setSaving(false)}
  }
@@ -66,7 +66,7 @@ export default function PreferencesPage({profile,checkoutAddressDraft,cities,tok
        <label className="preferences-label">Default order budget (₹)<input type="number" min="0.01" max="100000" step="0.01" required value={draft.budget} onChange={e=>change('budget',e.target.value)}/></label>
       </div>
       <label className="preferences-label">Delivery address<textarea required maxLength={300} rows={3} value={draft.address} onChange={e=>change('address',e.target.value)} placeholder="House number, street, area"/></label>
-      <p className="preferences-hint">{incompleteAddress?"Add your house or flat number and street before saving.":"Delivery estimates use the saved city and location data."}</p>
+      <p className="preferences-hint">{draft.city!==profile.city?"Enter and verify your delivery address in "+draft.city+" before saving.":incompleteAddress?"Add your house or flat number and street before saving.":"Delivery estimates use the saved city and location data."}</p>
      </fieldset>
     </article>
     <div className="preferences-actions">

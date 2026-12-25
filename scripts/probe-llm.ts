@@ -1,6 +1,6 @@
 // Explicit operator command. Makes real provider requests with synthetic data
 // only; does not call commerce or modify a cart, user, order or catalogue.
-import {configuredModels,InferenceScope,providerFailure,type Attempt} from '../apps/backend/src/inference-gateway';
+import {actualModel,configuredModels,InferenceScope,providerOf,providerFailure,type Attempt} from '../apps/backend/src/inference-gateway';
 import {planWithLlm,renderWithLlm,llmEnabled} from '../apps/backend/src/llm-orchestrator';
 async function main(){
  if(!llmEnabled()){console.log(JSON.stringify({status:'not_configured'}));process.exitCode=1;return}
@@ -20,7 +20,7 @@ async function main(){
   }catch(e){narrator=providerFailure(e)}
   const ok=planner==='ok'&&narrator==='ok';if(!ok)failures++;
   // Model identifier is configuration, never print credentials or raw errors.
-  console.log(JSON.stringify({model:/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(model)?model:'invalid-model-id',planner,narrator,ok,attempts}));
+  console.log(JSON.stringify({provider:providerOf(model),model:/^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,119}$/.test(actualModel(model))?actualModel(model):'invalid-model-id',planner,narrator,ok,attempts}));
  }
  console.log(JSON.stringify({configured:models.length,passed:models.length-failures,failed:failures}));
  if(failures)process.exitCode=1;

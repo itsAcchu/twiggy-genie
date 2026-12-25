@@ -9,6 +9,7 @@ async function main(){
  const response=await fetch(base+'/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diet:'veg',allergens:['peanuts'],city:'Bengaluru',budget:300})});assert(response.ok,await response.clone().text());
  const {token}=await response.json(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
  let conversation_id:string|undefined,inputTokens=0,outputTokens=0,toolCalls=0,modelTurns=0,unknownUsageTurns=0,elapsed=0,priorOptions:any[]=[],expectedSpice:string|undefined,scenarioEta=30,scenarioBudget=300;
+ let totalCostUSD=0,costKnown=true;const providers=new Set<string>();
  const counts:Record<Status,number>={passed:0,unavailable:0,not_exercised:0,degraded:0,failed:0};
  const journey=[
   {message:'Find something spicy vegetarian under ₹300, no peanuts, within 30 minutes.',kind:'search'},
@@ -53,7 +54,7 @@ async function main(){
    const question=events.find(e=>e.event==='clarification')?.data;
    const text=events.filter(e=>e.event==='text').map(e=>e.data.delta).join('');
    // Capture metrics before assertions, including failed/degraded turns.
-   usageRecorded=true;if(usage.usageKnown===false||!events.some(e=>e.event==='usage'))unknownUsageTurns++;inputTokens+=usage.inputTokens??0;outputTokens+=usage.outputTokens??0;toolCalls+=starts.length;if((usage.inputTokens??0)>0)modelTurns++;
+   usageRecorded=true;for(const e of events.filter(e=>e.event==='provider_attempt'))providers.add(e.data.provider??'groq');if(typeof usage.estimatedCostUSD==='number'&&Number.isFinite(usage.estimatedCostUSD))totalCostUSD+=usage.estimatedCostUSD;else costKnown=false;if(usage.usageKnown===false||!events.some(e=>e.event==='usage'))unknownUsageTurns++;inputTokens+=usage.inputTokens??0;outputTokens+=usage.outputTokens??0;toolCalls+=starts.length;if((usage.inputTokens??0)>0)modelTurns++;
    details={message,reply:text,toolCalls:starts.map(t=>({name:t.name,args:t.name==='search_restaurants'?t.args:undefined})),searchResults:ends.filter(t=>t.name==='search_restaurants').map(t=>({success:t.success,matches:t.result?.total_matches,availability:t.result?.availability})),options:options.length,recovery,question,controlMatches,model,providerAttempts:events.filter(e=>e.event==='provider_attempt').map(e=>e.data),usage};
    assert(!starts.some(t=>['place_order','add_to_cart','replace_cart_item','update_cart','remove_from_cart','cancel_order','add_meal_to_cart'].includes(t.name)),'Unexpected mutation');
    assert(options.every(d=>d.total_price<=scenarioBudget&&d.eta_minutes<=maxEta&&['veg','jain'].includes(d.diet)&&!d.allergens.some((a:string)=>/peanut|groundnut/i.test(a))),'Unsafe option');
@@ -82,16 +83,17 @@ async function main(){
     if(priorOptions.length<(kind==='compare'?2:1)){status='not_exercised'}else{assert(options.length>=(kind==='compare'?2:1),'Existing candidates were not verified and compared');status='passed'}
    }else status='passed';
    if(options.length)priorOptions=[...new Map([...options,...priorOptions].map(d=>[d.dish_id,d])).values()];
-   const expectsNarration=kind!=='clarify_ack'&&kind!=='clarify_field';
+   const verifiedTemplate=events.some(e=>e.event==='reply_mode'&&e.data.mode==='verified_template');
+   const expectsNarration=kind!=='clarify_ack'&&kind!=='clarify_field'&&!verifiedTemplate;
    if(model.some(e=>e.status==='fallback'||e.stage==='planner'&&e.status!=='ok')||expectsNarration&&!usage.inputTokens)status='degraded';
-  }catch(e){if(!usageRecorded)unknownUsageTurns++;details.error=String(e);status='failed'}
+  }catch(e){if(!usageRecorded){unknownUsageTurns++;costKnown=false;}details.error=String(e);status='failed'}
   counts[status]++;const latencyMs=Math.round(performance.now()-start);elapsed+=latencyMs;
   console.log(JSON.stringify({...details,status,latencyMs}));
   const pause=Number(process.env.EVAL_PAUSE_MS??7500);if(pause>0)await new Promise(r=>setTimeout(r,pause));
  }
  const cart=await fetch(base+'/api/cart',{headers}).then(r=>r.json()),orders=await fetch(base+'/api/orders',{headers}).then(r=>r.json());assert.equal(cart.items.length,0);assert.equal(orders.length,0);
  const inRate=Number(process.env.EVAL_INPUT_USD_PER_MILLION),outRate=Number(process.env.EVAL_OUTPUT_USD_PER_MILLION);
- console.log(JSON.stringify({...counts,taskSuccessRate:counts.passed/journey.length,modelTurns,unknownUsageTurns,inputTokens,outputTokens,toolCalls,averageLatencyMs:Math.round(elapsed/journey.length),estimatedCostUSD:unknownUsageTurns===0&&Number.isFinite(inRate)&&Number.isFinite(outRate)?(inputTokens*inRate+outputTokens*outRate)/1e6:null,usageNote:'Reported provider usage only; failed provider calls may not return usage.'},null,2));
+ console.log(JSON.stringify({...counts,taskSuccessRate:counts.passed/journey.length,modelTurns,unknownUsageTurns,inputTokens,outputTokens,toolCalls,averageLatencyMs:Math.round(elapsed/journey.length),estimatedCostUSD:unknownUsageTurns===0&&costKnown?totalCostUSD:unknownUsageTurns===0&&providers.size<=1&&!providers.has('secondary')&&process.env.EVAL_INPUT_USD_PER_MILLION?.trim()&&process.env.EVAL_OUTPUT_USD_PER_MILLION?.trim()&&Number.isFinite(inRate)&&inRate>=0&&Number.isFinite(outRate)&&outRate>=0?(inputTokens*inRate+outputTokens*outRate)/1e6:null,usageNote:'Reported provider usage only; failed provider calls may not return usage.'},null,2));
  if(counts.failed||counts.degraded||counts.unavailable||counts.not_exercised)process.exitCode=1;
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

@@ -128,6 +128,7 @@ export default function Home(){
    if(event==='tool_end'){setTraces(t=>{const copy=[...t];const i=copy.findIndex(x=>x.name===data.name&&x.success===undefined);if(i>=0)copy[i]={name:data.name,success:data.success,duration_ms:data.duration_ms};return copy});if(data.success&&data.result?.cart_id)setCart(data.result);if(data.success&&data.result?.order_id){setTracked(data.result);setPreview(null)}}
    if(event==='delivery_address_draft'){setCheckoutAddressDraft(typeof data.address==='string'?{address:data.address,needsDetails:data.needsDetails===true}:null);setPreview(null);setHigh(false);setManual(false)}
    if(event==='preview'){setPreview(data);setManual(false);setHigh(false);setExternalApproval(false)}
+   if(event==='checkout_state'&&data.active===false){setPreview(null);setHigh(false);setManual(false);setExternalApproval(false)}
    if(event==='approval_required')setHigh(true);
    if(event==='meal_plans'&&Array.isArray(data))setMessages(m=>m.map((x,i)=>i===m.length-1?{...x,plans:data}:x));
    if(event==='suggestions'&&Array.isArray(data))setMessages(m=>m.map((x,i)=>i===m.length-1?{...x,suggestions:data,suggestionActive:true}:x.suggestions?{...x,suggestionActive:false}:x));

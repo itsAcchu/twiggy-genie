@@ -84,8 +84,7 @@ test('single-model transient error has one bounded retry',async()=>{
 test('real AI SDK adapter classifies HTTP 429 and observes fallback usage against local fixture',async()=>{
  const {createServer}=await import('node:http');
  const {createGroq}=await import('@ai-sdk/groq');
- const {generateObject}=await import('ai');
- const {z}=await import('zod');
+ const {generateObject,jsonSchema}=await import('ai');
  const seen:string[]=[];
  const server=createServer(async(req,res)=>{
   try{
@@ -104,7 +103,7 @@ test('real AI SDK adapter classifies HTTP 429 and observes fallback usage agains
   const address=server.address();assert(address&&typeof address!=='string');
   const model=createGroq({apiKey:'local-test-only',baseURL:'http://127.0.0.1:'+address.port});
   const attempts:Attempt[]=[],scope=getScope(attempts,{deadlineMs:3000,attemptMs:1500});
-  const r=await scope.run('planner',({model:id,signal})=>generateObject({model:model(id),schema:z.object({action:z.literal('answer')}),prompt:'Return the action answer.',abortSignal:signal,maxRetries:0}));
+  const r=await scope.run('planner',({model:id,signal})=>generateObject({model:model(id),schema:jsonSchema<{action:'answer'}>({type:'object',properties:{action:{type:'string',enum:['answer']}},required:['action'],additionalProperties:false}),prompt:'Return the action answer.',abortSignal:signal,maxRetries:0}));
   assert.equal(r.object.action,'answer');assert.deepEqual(seen,['primary','fallback']);
   assert.equal(attempts[0].reason,'rate_limited');assert.equal(attempts[1].usage?.totalTokens,16);
  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
@@ -121,4 +120,62 @@ test('abort-aware attempt timeout may fall back within the remaining deadline',a
   });
   assert.deepEqual(attempts.map(a=>a.reason??a.status),['timeout','ok']);
  }finally{clearTimeout(keepAlive)}
+});
+
+test('independent secondary skips an auth failure without retrying primary credentials',async()=>{
+ const attempts:Attempt[]=[],scope=getScope(attempts,{models:['primary','other-primary','secondary:backup']});
+ const r=await scope.run('planner',async({model})=>{if(model==='primary')throw {statusCode:401};assert.equal(model,'secondary:backup');return good});
+ assert.equal(r.value,'verified');assert.deepEqual(attempts.map(a=>[a.provider,a.status]),[['groq','error'],['secondary','ok']]);
+});
+test('provider circuit opens after repeated outages, allows one half-open probe and recovers',async()=>{
+ const {CircuitBreaker}=await import('../apps/backend/src/inference-gateway');let now=0;
+ const b=new CircuitBreaker(2,100,()=>now);
+ assert(b.enter());b.finish('provider_unavailable');assert(b.enter());b.finish('rate_limited',200);
+ assert(!b.enter());now=201;assert(b.enter());assert(!b.enter());b.finish('ok');assert(b.enter());
+});
+test('open primary circuit skips network calls on next turn',async()=>{
+ const {CircuitBreaker}=await import('../apps/backend/src/inference-gateway');
+ const primary=new CircuitBreaker(1,10000);assert(primary.enter());primary.finish('provider_unavailable');
+ const attempts:Attempt[]=[],scope=getScope(attempts,{models:['primary','secondary:backup'],breakers:{groq:primary,secondary:new CircuitBreaker()}});
+ await scope.run('planner',async({model})=>{assert.equal(model,'secondary:backup');return good});
+ assert.equal(attempts.length,1);
+});
+test('secondary provider honors cancellation and independent configured cost accounting',async()=>{
+ const {estimatedCost}=await import('../apps/backend/src/inference-gateway');
+ const old=[process.env.GENIE_SECONDARY_INPUT_USD_PER_MILLION,process.env.GENIE_SECONDARY_OUTPUT_USD_PER_MILLION];
+ try{
+  process.env.GENIE_SECONDARY_INPUT_USD_PER_MILLION='2';process.env.GENIE_SECONDARY_OUTPUT_USD_PER_MILLION='4';
+  assert.equal(estimatedCost('secondary',{inputTokens:1000000,outputTokens:500000,totalTokens:1500000}),4);
+  delete process.env.GENIE_SECONDARY_OUTPUT_USD_PER_MILLION;assert.equal(estimatedCost('secondary',{inputTokens:1,outputTokens:1,totalTokens:2}),null);
+ }finally{for(const [i,k] of ['GENIE_SECONDARY_INPUT_USD_PER_MILLION','GENIE_SECONDARY_OUTPUT_USD_PER_MILLION'].entries()){if(old[i]===undefined)delete process.env[k];else process.env[k]=old[i]}}
+});
+
+test('configured independent endpoint receives real SDK requests after primary 429; no credentials in telemetry',async()=>{
+ const {createServer}=await import('node:http');
+ const {planWithLlm,renderWithLlm}=await import('../apps/backend/src/llm-orchestrator');
+ const {configuredModels}=await import('../apps/backend/src/inference-gateway');
+ const names=['NODE_ENV','GROQ_API_KEY','GROQ_MODEL','GROQ_FALLBACK_MODELS','GENIE_TEST_MODEL_URL','GENIE_SECONDARY_API_KEY','GENIE_SECONDARY_BASE_URL','GENIE_SECONDARY_MODEL'] as const;
+ const saved=names.map(n=>process.env[n]);const hits:string[]=[];
+ const primary=createServer((req,res)=>{hits.push('primary');req.resume();res.writeHead(429,{'content-type':'application/json','retry-after':'60'});res.end(JSON.stringify({error:{message:'fixture throttle'}}))});
+ const secondary=createServer(async(req,res)=>{
+  let raw='';for await(const chunk of req)raw+=chunk;
+  const body=JSON.parse(raw);hits.push('secondary:'+body.model);
+  assert.equal(req.headers.authorization,'Bearer fixture-secondary-secret');
+  const content=body.messages.some((m:any)=>typeof m.content==='string'&&m.content.includes('Output a structured plan only'))?'{"action":"answer"}':'Hello! How can I help with food?';
+  res.writeHead(200,{'content-type':'application/json'});
+  res.end(JSON.stringify({id:'fixture',object:'chat.completion',created:1,model:body.model,choices:[{index:0,message:{role:'assistant',content},finish_reason:'stop'}],usage:{prompt_tokens:11,completion_tokens:5,total_tokens:16}}));
+ });
+ await Promise.all([primary,secondary].map(server=>new Promise<void>(r=>server.listen(0,'127.0.0.1',r))));
+ const url=(s:typeof primary)=>{const address=s.address();assert(address&&typeof address!=='string');return 'http://127.0.0.1:'+address.port};
+ try{
+  Object.assign(process.env,{NODE_ENV:'test',GROQ_API_KEY:'fixture-primary-secret',GROQ_MODEL:'primary',GROQ_FALLBACK_MODELS:'same-provider',GENIE_TEST_MODEL_URL:url(primary),GENIE_SECONDARY_API_KEY:'fixture-secondary-secret',GENIE_SECONDARY_BASE_URL:url(secondary),GENIE_SECONDARY_MODEL:'backup'});
+  const attempts:Attempt[]=[];const scope=new InferenceScope({models:configuredModels(),deadlineMs:5000,attemptMs:2000,onAttempt:a=>attempts.push(a)});
+  const p=await planWithLlm({message:'Hello'},scope);assert.equal(p.plan.action,'answer');
+  const n=await renderWithLlm('Hello',{transaction:'none'},'en',false,undefined,scope);assert(n.text);
+  assert.deepEqual(hits,['primary','secondary:backup','secondary:backup']);
+  assert(!JSON.stringify(attempts).includes('fixture-secondary-secret'));assert(!JSON.stringify(attempts).includes('fixture-primary-secret'));
+ }finally{
+  for(const [i,n] of names.entries()){if(saved[i]===undefined)delete process.env[n];else process.env[n]=saved[i]}
+  await Promise.all([primary,secondary].map(s=>{s.closeAllConnections();return new Promise<void>(r=>s.close(()=>r()))}));
+ }
 });

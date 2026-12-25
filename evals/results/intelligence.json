@@ -1,18 +1,18 @@
 {
   "suite": "Genie Intelligence feature benchmark (assertion-based, local)",
-  "date": "2026-12-22T05:57:11.536Z",
+  "date": "2026-12-25T05:21:32.884Z",
   "executed": 5,
   "passed": 5,
   "constraint_violations": null,
   "average_tool_calls": 2,
-  "average_latency_ms": 102.2,
+  "average_latency_ms": 547,
   "estimated_cost_usd": 0,
   "results": [
     {
       "name": "complete meal optimization and explicit consent",
       "pass": true,
       "reason": "",
-      "latency_ms": 231,
+      "latency_ms": 902,
       "tool_calls": 4,
       "estimated_usd": 0
     },
@@ -20,7 +20,7 @@
       "name": "evidence matches authoritative search",
       "pass": true,
       "reason": "",
-      "latency_ms": 67,
+      "latency_ms": 381,
       "tool_calls": 1,
       "estimated_usd": 0
     },
@@ -28,7 +28,7 @@
       "name": "adaptive recovery without silent substitution",
       "pass": true,
       "reason": "",
-      "latency_ms": 61,
+      "latency_ms": 448,
       "tool_calls": 3,
       "estimated_usd": 0
     },
@@ -36,7 +36,7 @@
       "name": "multi-turn constraint memory and plan edit",
       "pass": true,
       "reason": "",
-      "latency_ms": 127,
+      "latency_ms": 861,
       "tool_calls": 2,
       "estimated_usd": 0
     },
@@ -44,7 +44,7 @@
       "name": "account-scoped live telemetry",
       "pass": true,
       "reason": "",
-      "latency_ms": 25,
+      "latency_ms": 143,
       "tool_calls": 0,
       "estimated_usd": 0
     }

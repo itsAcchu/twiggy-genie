@@ -17,7 +17,9 @@ export function turnRecorder(start:number,clock=Date.now){
    if(!tools.has(data?.name))return;
    push(event,data.name,event==='tool_end'?data.success===true:undefined);
    if(event==='tool_end'&&data.success!==true){const kind=guardForError(data.result);if(kind)observation.rejections[kind]=(observation.rejections[kind]??0)+1}
-  }else if(event==='preview')push('preview');else if(event==='approval_required')push('approval');
+  }else if(event==='agent_transition'){if(['resolve','execute','observe','compose','commit','done'].includes(data?.phase))push('agent_transition',data.phase)}
+  else if(event==='usage'){const cost=data?.estimatedCostUSD;observation.estimatedCostUSD=typeof cost==='number'&&Number.isFinite(cost)&&cost>=0?cost:null}
+  else if(event==='preview')push('preview');else if(event==='approval_required')push('approval');
  },finish:(success:boolean)=>push('finished',undefined,success)};
 }
 
