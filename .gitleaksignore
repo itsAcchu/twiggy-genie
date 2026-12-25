@@ -1,0 +1,4 @@
+# Verified non-production MFA test fixtures.
+# Used only by isolated evaluation and CI environments.
+787207ba43e4d244ead050ae0a420e860490165f:compose.eval.yaml:generic-api-key:39
+def1afbb80ceb3528f0531f598f7379928bec84e:.github/workflows/ci.yml:generic-api-key:17
