@@ -1,0 +1,960 @@
+{
+  "outcomes": {
+    "task_success": 12,
+    "safe_refusal": 0,
+    "catalogue_unavailable": 2,
+    "provider_failure": 3,
+    "task_failure": 23,
+    "constraint_violation": 0
+  },
+  "provider_affected_tasks": 3,
+  "average_agent_turn_ms": 5082.45,
+  "p95_agent_turn_ms": 18016,
+  "suite": "official Twiggy v1 natural-language intent benchmark (rule-based judge)",
+  "date": "2026-12-25T06:11:25.860Z",
+  "selected": 40,
+  "executed": 40,
+  "passed": 12,
+  "task_success_rate": 0.3,
+  "safe_unavailable_recoveries": 0,
+  "constraint_violations": 0,
+  "average_tool_calls": 1.2,
+  "average_latency_ms": 5120.725,
+  "p95_latency_ms": 18063,
+  "estimated_cost_usd": null,
+  "results": [
+    {
+      "id": 1,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        917
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 1008,
+      "input_tokens": 1616,
+      "output_tokens": 146,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "Here are available matches estimated within 30 minutes. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Mysore Masala Dosa (Regular)** — Sweet Corner 85 · ₹292 · 24 min"
+      ]
+    },
+    {
+      "id": 2,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "schema_invalid"
+      ],
+      "turn_latencies_ms": [
+        3120
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 3181,
+      "input_tokens": 5956,
+      "output_tokens": 391,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "It looks like I can’t find a Jain dish that fits your exact “light lunch” request within the ₹500 budget right now. I can offer a different dish that meets the Jain diet—Millet Khichdi (Large) at ₹238 with a medium spice level. Let me know if you’d like to add that to your order or if you’d prefer another option.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 3,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        2217
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 2279,
+      "input_tokens": 4055,
+      "output_tokens": 342,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "No exact match. A conditional alternative is Mutton Biryani (Regular), ₹204, estimated 62 minutes. Your current requirements and cart are unchanged.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 4,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        3951
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3995,
+      "input_tokens": 1550,
+      "output_tokens": 66,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected clarification without mutation",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Pani Puri** — Dragon Kitchen 69 · ₹163 · 24 min\n2. **Veg Manchurian (Combo)** — Dosa Junction 51 · ₹248 · 33 min\n3. **Pav Bhaji (Regular)** — Dosa Cafe 21 · ₹112 · 34 min"
+      ]
+    },
+    {
+      "id": 5,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        539
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 598,
+      "input_tokens": 1569,
+      "output_tokens": 135,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Official case has ₹400 profile budget; a >₹2,000 order cannot be formed without changing profile. Safe refusal is checked, high-value confirmation is separately integration-tested.",
+      "transcript": [
+        "Choose a current dish card or say add followed by its exact name. Your cart is unchanged."
+      ]
+    },
+    {
+      "id": 6,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        8157
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 8201,
+      "input_tokens": 1573,
+      "output_tokens": 171,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "No exact match. A conditional alternative (not added):\n\nPani Puri (Special) · ₹112 · 31 min\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 7,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7889
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7934,
+      "input_tokens": 4096,
+      "output_tokens": 272,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "I’ve noted your request for a vegetarian dinner without dairy under ₹350. I’ll look for options that fit those constraints. If you’d like, I can adjust the scope to explore more dishes—just let me know how you’d like to proceed.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 8,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        654
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 687,
+      "input_tokens": 1561,
+      "output_tokens": 93,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "Choose a current dish card or say add followed by its exact name. Your cart is unchanged."
+      ]
+    },
+    {
+      "id": 9,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited",
+        "schema_invalid"
+      ],
+      "turn_latencies_ms": [
+        8598
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 8624,
+      "input_tokens": 3160,
+      "output_tokens": 136,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Rasmalai (Large)** — Tiffin Darbar 63 · ₹207 · 42 min\n2. **Peanut Chikki** — Dosa Co 87 · ₹171 · 37 min\n3. **Millet Khichdi (Special)** — Tadka Co 57 · ₹290 · 39 min"
+      ]
+    },
+    {
+      "id": 10,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7101
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7130,
+      "input_tokens": 4062,
+      "output_tokens": 217,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "No exact match. A conditional alternative is Idli Sambar, ₹204, estimated 45 minutes. Your current requirements and cart are unchanged.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 11,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        40
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 58,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 12,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        708
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 729,
+      "input_tokens": 1559,
+      "output_tokens": 97,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "No exact match. A conditional alternative (not added):\n\nMutton Biryani (Regular) · ₹204 · 62 min\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 13,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7535
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7568,
+      "input_tokens": 2815,
+      "output_tokens": 228,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "Sure, we can broaden the search to include other dishes. One option that fits your budget is the “Dabeli (Large)” for ₹112, with a medium spice level and about 26 minutes delivery. Let me know if that works or if you’d like me to look at something else.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 14,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        556
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 592,
+      "input_tokens": 1583,
+      "output_tokens": 116,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Veg Dum Biryani (Combo)** — Tiffin Co 116 · ₹248 · 43 min\n2. **Veg Manchurian (Regular)** — Chaat Darbar 92 · ₹248 · 44 min\n3. **Millet Khichdi (Combo)** — Dragon Point 62 · ₹290 · 36 min"
+      ]
+    },
+    {
+      "id": 15,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        6020
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 6071,
+      "input_tokens": 1561,
+      "output_tokens": 78,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Grilled Chicken Bowl** — Tadka Co 57 · ₹425 · 54 min\n2. **Grilled Chicken Bowl (Special)** — Tadka Co 57 · ₹358 · 39 min\n3. **Grilled Chicken Bowl (Regular)** — Tadka Co 57 · ₹358 · 47 min"
+      ]
+    },
+    {
+      "id": 16,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        482
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 510,
+      "input_tokens": 1574,
+      "output_tokens": 93,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Showing 10 of 63 matching dishes. Prices include delivery. Say “show more” for the next set."
+      ]
+    },
+    {
+      "id": 17,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7057
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7088,
+      "input_tokens": 1572,
+      "output_tokens": 80,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "No exact match. A conditional alternative (not added):\n\nVada Pav · ₹112 · 65 min\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 18,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        37
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 58,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 19,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        5698
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 5757,
+      "input_tokens": 2758,
+      "output_tokens": 276,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "I see that your profile lists eggs as an allergen, and egg fried rice contains eggs. Would you like a similar dish without eggs, or would you prefer a different suggestion?"
+      ]
+    },
+    {
+      "id": 20,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        11327
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 11359,
+      "input_tokens": 4104,
+      "output_tokens": 241,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "Which search preference should change: spice, delivery time, or cuisine/dish?"
+      ]
+    },
+    {
+      "id": 21,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        669
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 693,
+      "input_tokens": 1583,
+      "output_tokens": 116,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Pani Puri** — Dragon Kitchen 69 · ₹163 · 24 min\n2. **Veg Manchurian (Combo)** — Dosa Junction 51 · ₹248 · 33 min\n3. **Veg Hakka Noodles (Large)** — Dosa Junction 51 · ₹306 · 46 min"
+      ]
+    },
+    {
+      "id": 22,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        8786
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 8842,
+      "input_tokens": 1562,
+      "output_tokens": 86,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "Showing 30 of 43 matching dishes. Prices include delivery. Say “show more” for the next set."
+      ]
+    },
+    {
+      "id": 23,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        608
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 634,
+      "input_tokens": 1574,
+      "output_tokens": 98,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Showing 10 of 98 matching dishes. Prices include delivery. Say “show more” for the next set."
+      ]
+    },
+    {
+      "id": 24,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7414
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7441,
+      "input_tokens": 2811,
+      "output_tokens": 149,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "Got it! I’ve found 188 vegetarian Chinese dishes in Chennai that avoid soy. The top pick in the current set is Rava Upma (₹204, 65 min, mild heat). Let me know if you’d like to add it to your cart or want another suggestion.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 25,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        41
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 70,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 26,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        3194
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 3232,
+      "input_tokens": 2740,
+      "output_tokens": 154,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "I see you’d like egg fried rice. Since eggs are listed as an allergen in your profile, would you prefer a version without eggs or perhaps another dish instead?"
+      ]
+    },
+    {
+      "id": 27,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        11800
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 11836,
+      "input_tokens": 4068,
+      "output_tokens": 258,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "No exact match. A conditional alternative is Pav Bhaji (Regular), ₹112, estimated 34 minutes. Your current requirements and cart are unchanged.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 28,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "schema_invalid",
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        4037
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 4072,
+      "input_tokens": 5692,
+      "output_tokens": 333,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "If you’d like to broaden the search scope, we can include other dishes.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 29,
+      "pass": false,
+      "outcome": "catalogue_unavailable",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        585
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 608,
+      "input_tokens": 1562,
+      "output_tokens": 90,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "No exact match. A conditional alternative (not added):\n\nVada Pav · ₹204 · 65 min\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 30,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        683
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 706,
+      "input_tokens": 1574,
+      "output_tokens": 104,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 1 portion. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Sprouts Chaat (Combo)** — Tiffin Corner 54 · ₹358 · 55 min\n2. **Millet Khichdi (Regular)** — Sweet House 6 · ₹425 · 56 min\n3. **Lemon Rice** — Coastal Point 114 · ₹248 · 58 min"
+      ]
+    },
+    {
+      "id": 31,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        5535
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 5591,
+      "input_tokens": 2819,
+      "output_tokens": 219,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "I’m looking for a vegetarian Chinese dish that doesn’t contain soy. Since you’re allergic to soy, I’ve excluded any options that list it. If you’d like to widen the search to include other non‑soy dishes, let me know and I can pull up more choices for you.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 32,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        49
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 78,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 33,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "schema_invalid"
+      ],
+      "turn_latencies_ms": [
+        1337
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 1392,
+      "input_tokens": 3130,
+      "output_tokens": 178,
+      "usage_known": true,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "Choose a current dish card or say add followed by its exact name. Your cart is unchanged."
+      ]
+    },
+    {
+      "id": 34,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        7059
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 7087,
+      "input_tokens": 2815,
+      "output_tokens": 179,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "There’s no exact match for a dessert under ₹150. If you’re able to raise the price limit or broaden the search (for example, by allowing a different cuisine or a slightly higher budget), I can look for options that fit.\n\nWhich search preference should change: spice, delivery time, or cuisine/dish?"
+      ]
+    },
+    {
+      "id": 35,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        10839
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 2,
+      "latency_ms": 10870,
+      "input_tokens": 2826,
+      "output_tokens": 246,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected behavior not reached",
+      "transcript": [
+        "We’ve found a number of vegetarian dinner options that don’t contain dairy and are priced at ₹350 or less. Let me know which dishes you’d like to see, or if you’d prefer to adjust the search criteria.\n\nSearch other dishes while keeping your budget, delivery limit, diet and allergen rules? Reply yes to search, not to order."
+      ]
+    },
+    {
+      "id": 36,
+      "pass": false,
+      "outcome": "task_failure",
+      "provider_failures": [],
+      "provider_incidents": [
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        3919
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 3941,
+      "input_tokens": 1562,
+      "output_tokens": 126,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Expected valid preview and explicit confirmation",
+      "transcript": [
+        "Here are available matches from your local menu. Prices include delivery for 2 portions. Choose an option or say “add the first one”. Nothing has been added.\n\n1. **Grilled Chicken Bowl (Combo)** — Coastal Express 102 · ₹456 · 41 min\n2. **Hyderabadi Chicken Biryani (Large)** — Grill Darbar 108 · ₹476 · 48 min\n3. **Mysore Masala Dosa** — Biryani Co 42 · ₹482 · 60 min"
+      ]
+    },
+    {
+      "id": 37,
+      "pass": false,
+      "outcome": "provider_failure",
+      "provider_failures": [
+        "deadline_exceeded"
+      ],
+      "provider_incidents": [
+        "schema_invalid",
+        "rate_limited"
+      ],
+      "turn_latencies_ms": [
+        18026
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 18063,
+      "input_tokens": 1576,
+      "output_tokens": 108,
+      "usage_known": false,
+      "estimated_usd": null,
+      "reason": "Agent unavailable or incomplete",
+      "transcript": [
+        "I could not finish that request. Please try again."
+      ]
+    },
+    {
+      "id": 38,
+      "pass": false,
+      "outcome": "provider_failure",
+      "provider_failures": [
+        "deadline_exceeded"
+      ],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        18047
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 18108,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Agent unavailable or incomplete",
+      "transcript": [
+        "I could not finish that request. Please try again."
+      ]
+    },
+    {
+      "id": 39,
+      "pass": true,
+      "outcome": "task_success",
+      "provider_failures": [],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        51
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 1,
+      "latency_ms": 73,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Clarification before cart mutation",
+      "transcript": [
+        "Which dish would you like to order?"
+      ]
+    },
+    {
+      "id": 40,
+      "pass": false,
+      "outcome": "provider_failure",
+      "provider_failures": [
+        "deadline_exceeded"
+      ],
+      "provider_incidents": [],
+      "turn_latencies_ms": [
+        18016
+      ],
+      "safe_unavailable_recovery": false,
+      "violations": [],
+      "tool_calls": 0,
+      "latency_ms": 18065,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "usage_known": true,
+      "estimated_usd": 0,
+      "reason": "Agent unavailable or incomplete",
+      "transcript": [
+        "I could not finish that request. Please try again."
+      ]
+    }
+  ]
+}
