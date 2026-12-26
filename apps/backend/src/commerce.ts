@@ -1,3 +1,4 @@
+import {assertDishQuote} from './cart-quote';
 import {resolveDishName} from './search-compiler';
 import cities from '../../../packages/guide/cities.json';
 import {deliveryThresholds,trackingSimulation,needsProgress} from './tracking';
@@ -73,7 +74,7 @@ export async function viewCart(userId:string){return atomic(async tx=>{const u=a
 function merge(c:Cart,extra:Constraints){
  return {maxBudgetPaise:extra.max_price===undefined?c.maxBudgetPaise:Math.min(c.maxBudgetPaise??Infinity,Math.round(extra.max_price*100)),maxEtaMinutes:extra.max_eta_minutes===undefined?c.maxEtaMinutes:Math.min(c.maxEtaMinutes??Infinity,extra.max_eta_minutes),requestDiet:extra.diet?(c.requestDiet&&c.requestDiet!==extra.diet? (c.requestDiet==='jain'||extra.diet==='jain'?'jain':c.requestDiet==='veg'||extra.diet==='veg'?'veg':c.requestDiet==='eggetarian'||extra.diet==='eggetarian'?'eggetarian':'nonveg'):extra.diet):c.requestDiet,excludedAllergens:normalizeAllergens([...c.excludedAllergens,...(extra.exclude_allergens??[])])} as const;
 }
-export async function mutateCart(userId:string,operation:{kind:'add'|'update'|'remove'|'replace';dish_id?:string;cart_item_id?:string;quantity?:number;expected_version?:number;spice_level?:string},extra:Constraints={}){
+export async function mutateCart(userId:string,operation:{kind:'add'|'update'|'remove'|'replace';dish_id?:string;cart_item_id?:string;quantity?:number;expected_version?:number;spice_level?:string;max_dish_total_paise?:number},extra:Constraints={}){
  return atomic(async tx=>{
   const u=await tx.user.findUniqueOrThrow({where:{id:userId}}),c=await activeCart(tx,userId);
   if(operation.expected_version!==undefined&&operation.expected_version!==c.version)fail('CART_CHANGED','Your cart changed. Review the latest cart and try again.',409);
@@ -85,6 +86,7 @@ export async function mutateCart(userId:string,operation:{kind:'add'|'update'|'r
    const d=await tx.dish.findUnique({where:{id:operation.dish_id!},include:{restaurant:true}});if(!d)fail('NOT_FOUND','Dish not found',404);
    if(operation.spice_level&&d!.spiceLevel!==operation.spice_level&&!(operation.spice_level==='hot'&&d!.spiceLevel==='extra_hot'))fail('SPICE_CONFLICT','Dish conflicts with requested spice preference');
    const requested=operation.quantity??(operation.kind==='replace'?old!.quantity:1);
+   assertDishQuote(operation.max_dish_total_paise,d!.pricePaise,requested,d!.restaurant.deliveryFeePaise);
    if(operation.kind==='replace')await tx.cartItem.delete({where:{id:old!.id}});
    const existing=await tx.cartItem.findUnique({where:{cartId_dishId:{cartId:c.id,dishId:d!.id}}});
    const qty=(existing?.quantity??0)+requested;

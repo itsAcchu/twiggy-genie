@@ -1,3 +1,4 @@
+import {cartFailureCode} from './cart-quote';
 import {allergenLabel} from '../../../packages/guide/allergen-policy';
 import {combinedBudgetDeadline,explicitExclusions,exclusionLeadPattern} from './constraint-text';
 import {closureText,menuPreviewText} from './availability';
@@ -195,7 +196,18 @@ export async function addChoice(dishId:string,call:Call,lang:GenieLanguage,quant
  const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
  if(cart.items.some((i:any)=>i.dish_id===dishId))return {text:local(lang,['That dish is already in your cart. Say “make it two” to change quantity, or review the cart.','वह व्यंजन पहले से कार्ट में है। मात्रा बदलने के लिए कहें या कार्ट देखें।','ಆ ತಿನಿಸು ಈಗಾಗಲೇ ಕಾರ್ಟ್‌ನಲ್ಲಿದೆ. ಪ್ರಮಾಣ ಬದಲಾಯಿಸಲು ತಿಳಿಸಿ ಅಥವಾ ಕಾರ್ಟ್ ನೋಡಿ.']),actions:['cart']};
  const updated=await call('add_to_cart',{dish_id:dishId,quantity,...(spice?{spice_level:spice}:{}),...(Number.isInteger(cart.version)?{expected_version:cart.version}:{})});
- if(!Array.isArray(updated?.items))return {text:tr(lang,'I could not add that dish under your current constraints. Your cart is unchanged.'),actions:['cart']};
+ if(!Array.isArray(updated?.items)){
+  const code=cartFailureCode(updated);
+  const copy:Record<string,Localized>={
+   MULTIPLE_RESTAURANTS:['Your cart can contain dishes from only one restaurant. Choose another dish from your current restaurant, or remove its items before adding this one. Your cart is unchanged.','कार्ट में केवल एक रेस्तरां के व्यंजन हो सकते हैं। उसी रेस्तरां से चुनें या पहले कार्ट खाली करें। कार्ट नहीं बदला।','ಕಾರ್ಟ್‌ನಲ್ಲಿ ಒಂದೇ ರೆಸ್ಟೋರೆಂಟ್‌ನ ತಿನಿಸುಗಳು ಇರಬಹುದು. ಅದೇ ರೆಸ್ಟೋರೆಂಟ್‌ನಿಂದ ಆರಿಸಿ ಅಥವಾ ಮೊದಲು ಕಾರ್ಟ್ ಖಾಲಿ ಮಾಡಿ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+   BUDGET_EXCEEDED:['Adding that dish would exceed your active cart budget including delivery. Your cart is unchanged.','यह व्यंजन जोड़ने से डिलीवरी सहित बजट पार होगा। कार्ट नहीं बदला।','ಈ ತಿನಿಸು ಸೇರಿಸಿದರೆ ವಿತರಣೆಯೂ ಸೇರಿದಂತೆ ಬಜೆಟ್ ಮೀರುತ್ತದೆ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+   QUOTE_CHANGED:['The dish price changed beyond the accepted quote. Search again for a fresh price. Your cart is unchanged.','स्वीकृत कीमत बदल गई है। नया भाव खोजें। कार्ट नहीं बदला।','ಒಪ್ಪಿದ ಬೆಲೆ ಬದಲಾಗಿದೆ. ಹೊಸ ಬೆಲೆ ಹುಡುಕಿ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+   CART_CHANGED:['Your cart changed since it was reviewed. Check your current cart and try again.','समीक्षा के बाद कार्ट बदल गया। कार्ट देखकर फिर कोशिश करें।','ಪರಿಶೀಲನೆಯ ನಂತರ ಕಾರ್ಟ್ ಬದಲಾಗಿದೆ. ಕಾರ್ಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'],
+   RESTAURANT_CLOSED:['That restaurant is closed or outside your delivery city. Your cart is unchanged.','रेस्तरां बंद है या आपके शहर से बाहर है। कार्ट नहीं बदला।','ರೆಸ್ಟೋರೆಂಟ್ ಮುಚ್ಚಿದೆ ಅಥವಾ ನಿಮ್ಮ ನಗರದ ಹೊರಗಿದೆ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+   OUT_OF_RANGE:['That restaurant is outside your delivery range. Your cart is unchanged.','रेस्तरां डिलीवरी सीमा से बाहर है। कार्ट नहीं बदला।','ರೆಸ್ಟೋರೆಂಟ್ ವಿತರಣಾ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದೆ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'],
+  };
+  return {text:code&&Object.hasOwn(copy,code)?local(lang,copy[code]):tr(lang,'I could not add that dish under your current constraints. Review your cart before trying again.'),actions:['cart']};
+ }
  return previewCart(call,lang);
 }
 export async function previewCart(call:Call,lang:GenieLanguage):Promise<AssistantOutcome>{
@@ -206,7 +218,7 @@ export async function readCart(call:Call,lang:GenieLanguage):Promise<AssistantOu
  const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
  const facts={cart:{items:cart.items.map((item:{name:string;quantity:number;price:number})=>({name:item.name,quantity:item.quantity,unitPrice:item.price})),subtotal:cart.subtotal,deliveryFee:cart.delivery_fee,totalIncludingDelivery:cart.total,estimatedMinutes:cart.items.length?cart.eta_minutes:null}};
  if(!cart.items.length)return {replyFacts:facts,text:local(lang,['Your cart is empty. Find food or tell me what you’d like to order.','आपका कार्ट खाली है। भोजन खोजें या बताएं क्या ऑर्डर करना है।','ನಿಮ್ಮ ಕಾರ್ಟ್ ಖಾಲಿಯಾಗಿದೆ. ಆಹಾರ ಹುಡುಕಿ ಅಥವಾ ಬೇಕಾದ ಊಟ ತಿಳಿಸಿ.']),actions:['home']};
- return {replyFacts:facts,text:local(lang,['Your current cart:','आपका वर्तमान कार्ट:','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಕಾರ್ಟ್:'])+'\n'+cart.items.map((i:any)=>`- ${i.quantity} × ${i.name}`).join('\n')+'\n\n'+local(lang,['Total including delivery:','डिलीवरी सहित कुल:','ವಿತರಣೆ ಸೇರಿದಂತೆ ಒಟ್ಟು:'])+' ₹'+cart.total+' · '+cart.eta_minutes+' min',actions:['cart']};
+ return {replyFacts:facts,text:local(lang,['Your current cart:','आपका वर्तमान कार्ट:','ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಕಾರ್ಟ್:'])+'\n'+cart.items.map((i:any)=>`- ${i.quantity} × ${i.name}`).join('\n')+'\n\n'+(Number.isFinite(cart.subtotal)&&Number.isFinite(cart.delivery_fee)?local(lang,['Items subtotal:','व्यंजनों का कुल:','ತಿನಿಸುಗಳ ಮೊತ್ತ:'])+' ₹'+cart.subtotal+' · '+local(lang,['Delivery fee:','डिलीवरी शुल्क:','ವಿತರಣಾ ಶುಲ್ಕ:'])+' ₹'+cart.delivery_fee+'\n':'')+local(lang,['Total including delivery:','डिलीवरी सहित कुल:','ವಿತರಣೆ ಸೇರಿದಂತೆ ಒಟ್ಟು:'])+' ₹'+cart.total+' · '+cart.eta_minutes+' min',actions:['cart']};
 }
 export function noPending(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['There is no active order preview to confirm. Ask me to review your cart first.','पुष्टि के लिए कोई सक्रिय पूर्वावलोकन नहीं है। पहले कार्ट की समीक्षा करने को कहें।','ಖಚಿತಪಡಿಸಲು ಸಕ್ರಿಯ ಪೂರ್ವವೀಕ್ಷಣೆ ಇಲ್ಲ. ಮೊದಲು ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಲು ಹೇಳಿ.']),actions:['cart']}}
 export async function removeRequest(message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome|null>{

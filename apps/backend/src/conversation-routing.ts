@@ -10,7 +10,7 @@ export function verifiedRoutingEnabled(live:boolean,env:NodeJS.ProcessEnv):boole
 export function mealRoutingEnabled(verified:boolean,env:NodeJS.ProcessEnv){
  return verified||(env.NODE_ENV==='production'&&env.GENIE_AGENT_MODE!=='offline');
 }
-const cartQuestion=/^(?:what (?:do i have|is|items are) in my (?:cart|basket)(?: after that change| right now| currently| at the moment)?|show (?:me )?my (?:cart|basket)|view (?:my )?(?:cart|basket)|(?:review|check|inspect) (?:my |the )?cart|review|my cart|what(?:'s| is) (?:the )?(?:final|cart|order) (?:price|total)(?: including delivery)?|what(?:'s| is) the estimated delivery time)[.!?]*$/i;
+const cartQuestion=/^(?:what (?:do i have|is|items are) in my (?:cart|basket)(?: after that change| right now| currently| at the moment)?|show (?:me )?my (?:cart|basket)|view (?:my )?(?:cart|basket)|(?:review|check|inspect) (?:my |the )?cart|review|my cart|what(?:'s| is) (?:the )?(?:final|cart|order) (?:price|total)(?: including delivery)?|how much (?:am i paying|will i pay|do i need to pay|is my (?:cart|basket))(?: including delivery)?|what(?:'s| is) (?:the total|my (?:final |total )?bill)(?: including delivery)?|what(?:'s| is) the estimated delivery time)[.!?]*$/i;
 export function cartReadRequest(message:string){
  return cartQuestion.test(message.trim().replace(/^(?:ok(?:ay)?|sure|hey|hi)[,!.\s]+(?=(?:please )?(?:review|check|inspect|show|view|open|read)\b)/i,'').replace(/^please\s+/i,''));
 }
