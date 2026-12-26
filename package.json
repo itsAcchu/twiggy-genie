@@ -12,7 +12,7 @@
     "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
     "db:seed": "node --import tsx packages/database/seed.ts",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:release-hardening": "node --experimental-transform-types --test tests/release-hardening.test.mjs",
+    "test:release-hardening": "node --import tsx --test tests/release-hardening.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:api": "tsc -p tsconfig.build.json",
     "build:web": "pnpm --filter @twiggy/web build",
