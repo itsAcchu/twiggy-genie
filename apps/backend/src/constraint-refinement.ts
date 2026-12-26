@@ -12,9 +12,20 @@ export function budgetEdit(message:string):number|undefined{
  if(!m)return;
  const v=Number(m[1].replaceAll(',',''));return Number.isFinite(v)&&v>0&&v<=100000?v:undefined;
 }
+// A currency-qualified "make it" refers to budget only in an active
+// search/clarification. Bare amounts require an explicit budget slot.
+export function contextualBudgetEdit(message:string,allowBare=false):number|undefined{
+ const t=clean(message).replace(/^(?:actually|please|now|instead)[, ]+/,'');
+ const m=t.match(/^(?:make it|change it to|set it to)\s*(?:₹\s*|(?:rs\.?|inr)\s*)(\d[\d,]*(?:\.\d{1,2})?)$/)
+  ??t.match(/^(?:make it|change it to|set it to)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees?|rs\.?|inr)$/)
+  ??(allowBare?t.match(/^(?:₹\s*|(?:rs\.?|inr)\s*)?(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:rupees?|rs\.?|inr))?$/):null);
+ const v=Number(m?.[1].replaceAll(',',''));return Number.isFinite(v)&&v>0&&v<=100000?v:undefined;
+}
 export function deliveryEdit(message:string,allowBare=false):number|undefined{
  const t=clean(message).replace(/^(?:actually|please|now)[, ]+/,'');
  const m=t.match(/^(?:(?:i (?:need|want) (?:the )?delivery|deliver(?: it)?|delivery) (?:within|in|under|at most|no more than)|(?:set|change|reduce|extend) (?:my |the )?(?:delivery (?:time|limit|window)|eta) to|(?:within|up to|allow))\s*(\d{1,3})\s*[- ]?\s*(?:minutes?|mins?)$/)
+  ?? t.match(/^(?:search|look|try|find food) again with (?:a |the )?(\d{1,3})\s*[- ]?\s*(?:minutes?|mins?)\s+(?:delivery (?:limit|window|time)|eta)$/)
+  ?? t.match(/^(?:if (?:nothing|no (?:options|dishes)) matches?, keep (?:my|the|all) allerg(?:ies|y restrictions)(?: unchanged)?[.;,]\s*)?(?:search|look|try|find food) again (?:within|in|under|up to|at most)\s*(\d{1,3})\s*(?:minutes?|mins?)$/)
   ?? t.match(/^(\d{1,3})\s*[- ]?\s*(?:minutes?|mins?)\s+(?:delivery|eta)$/)
   ?? (allowBare?t.match(/^(\d{1,3})\s*(?:minutes?|mins?)$/):null);
  const v=Number(m?.[1]);return Number.isInteger(v)&&v>=1&&v<=180?v:undefined;

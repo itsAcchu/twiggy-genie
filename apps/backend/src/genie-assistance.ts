@@ -1,4 +1,5 @@
-import {exclusionPattern,allergenLabel} from '../../../packages/guide/allergen-policy';
+import {allergenLabel} from '../../../packages/guide/allergen-policy';
+import {combinedBudgetDeadline,explicitExclusions,exclusionLeadPattern} from './constraint-text';
 import {closureText,menuPreviewText} from './availability';
 import {romanHindi} from '../../../packages/guide/hinglish';
 import type {GenieLanguage} from '../../../packages/guide/languages';
@@ -47,22 +48,23 @@ export function allowsModelMutation(message:string){
  return /^(?:(?:please|can you|could you|would you)\s+)?(?:order|buy|purchase|place|add|remove|delete|swap|replace|change|update|make it|cancel|i want|i would like|get me|bring me)\b/.test(t);
 }
 export function unsupportedExclusion(message:string){
- const tokens=exclusionPattern();
  const original=normal(message);
- const exclusion=new RegExp('(?:no|without|avoid|allergic to)\\s+(?:'+tokens+')(?:\\s*(?:,|and|or|&)\\s*(?:'+tokens+'))*\\b','gi');
- // Do not silently drop an unrecognized second ingredient in a list.
+ const exclusion=explicitExclusions(false);
+ // Reject partial lists, including slash-separated aliases and unknown
+ // ingredients after a comma. A new delivery/budget clause is not an ingredient.
  for(const match of original.matchAll(exclusion)){
   const tail=original.slice(match.index!+match[0].length);
-  if(/^\s*(?:and|or|&)\s+(?!i\b|i'm\b|make\b|under\b|within\b|deliver\b|order\b)[a-z]/.test(tail))return true;
+  if(/^\s*(?:and\b|or\b|&|,|\/)\s*(?!(?:i\b|i'm\b|make\b|under\b|within\b|deliver(?:ed|y)?\b|order\b|at most\b|up to\b|budget\b|no\b|without\b|avoid(?:s|ing)?\b|exclude(?:s|d|ing)?\b|excluding\b|allergic to\b|skip(?:s|ping)?\b))[a-z]/.test(tail))return true;
  }
  const text=original.replace(exclusion,' ').replace(
   /\bwithout\s+(?:exceeding|going (?:over|above)|breaking)\s+(?:(?:my|the|our|current)\s+)*(?:budget|spending limit|price limit|cap|₹\s*\d+(?:\.\d+)?)\b/g,' ',
- );
- return /\b(?:without|avoid|allergic to|no)\s+[a-z]/.test(text)&&!/\bno (?:order|thanks|problem)\b/.test(text);
+ ).replace(/\bno (?:order|thanks|problem)\b/g,' ');
+ return [...text.matchAll(exclusionLeadPattern())].some(m=>/^[a-z]/i.test(text.slice(m.index!+m[0].length)));
+
 }
 export function coverageReply(lang:GenieLanguage,unsupported:string[]=[]):AssistantOutcome{const names=unsupported.map(allergenLabel).join(', ');return {text:local(lang,['The official catalogue does not provide coverage for every allergen you need to avoid. I cannot verify a suitable dish, so I will not recommend it as safe or add it to your cart. Your restrictions remain in place.','आपकी एलर्जी की सभी श्रेणियों की जानकारी आधिकारिक मेनू में नहीं है। उपयुक्त भोजन सत्यापित नहीं कर सकता, इसलिए कार्ट में नहीं जोड़ूँगा। आपकी एलर्जी सीमाएं बनी रहेंगी।','ನಿಮ್ಮ ಎಲ್ಲ ಅಲರ್ಜಿ ವರ್ಗಗಳ ಮಾಹಿತಿ ಅಧಿಕೃತ ಮೆನುವಿನಲ್ಲಿ ಇಲ್ಲ. ಸೂಕ್ತ ತಿನಿಸನ್ನು ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ; ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸುವುದಿಲ್ಲ. ನಿಮ್ಮ ಮಿತಿಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.'])+(names?'\n\n'+local(lang,[`Unverified exclusions: ${names}. These may be saved in Preferences or from earlier messages in this chat. Starting a new chat resets chat-only exclusions, not saved allergies.`,`असत्यापित एलर्जी: ${names}। ये Preferences या पिछली बातचीत से हो सकती हैं। नई चैट केवल चैट की सीमाएं रीसेट करती है।`,`ಪರಿಶೀಲಿಸಲಾಗದ ಅಲರ್ಜಿ: ${names}. ಇವು Preferences ಅಥವಾ ಹಿಂದಿನ ಸಂದೇಶಗಳಿಂದ ಇರಬಹುದು. ಹೊಸ ಚಾಟ್ ಉಳಿಸಿದ ಅಲರ್ಜಿಗಳನ್ನು ಬದಲಿಸುವುದಿಲ್ಲ.`]):''),actions:['profile']}}
 export function exclusionReply(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['I cannot verify that ingredient exclusion from the official menu data. Please clarify the catalogue allergen you need to avoid. I will not add a dish until the restriction is understood.','इस सामग्री का बहिष्कार आधिकारिक मेनू से सत्यापित नहीं कर सकता। कृपया कैटलॉग की एलर्जी श्रेणी बताएं। तब तक भोजन नहीं जोड़ूँगा।','ಆ ಪದಾರ್ಥವನ್ನು ತಪ್ಪಿಸಿರುವುದನ್ನು ಅಧಿಕೃತ ಮೆನುವಿನಿಂದ ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ವರ್ಗ ತಿಳಿಸಿ. ಅದುವರೆಗೆ ತಿನಿಸು ಸೇರಿಸುವುದಿಲ್ಲ.'])}}
-const browseStart=/^(?:(?:please|can you|could you)\s+)?(?:suggest|recommend|find|show(?: me)?|search(?: for)?|list|give(?: me)?(?: a list of)?|what (?:can|should) i eat|what (?:food|dishes|meals) (?:can i|are)|any recommendations)\b/;
+const browseStart=/^(?:(?:please|can you|could you)\s+)?(?:suggest|recommend|find|look for|show(?: me)?|search(?: for)?|list|give(?: me)?(?: a list of)?|what (?:can|should) i eat|what (?:food|dishes|meals) (?:can i|are)|any recommendations)\b/;
 export function isNearbyRequest(message:string){
  const t=normal(message);
  // “Hotel” commonly means a restaurant in Indian food-ordering conversations.
@@ -87,19 +89,17 @@ export function isDiscovery(message:string){
 export function discoveryArgs(message:string):Record<string,unknown>|null{
  const raw=normal(message);const controls=searchControls(raw);const time=timeQuestion.exec(controls.rest);const t=time?'find food within '+time[1]+' minutes':controls.rest.replace(/^(?:i am|i'm) hungry[,.!]\s+(?=(?:find|show|suggest|recommend)\b)/,''),hard=extractConstraints([t]);if(time&&!hard.max_eta_minutes)return null;const nearby=isNearbyRequest(message);const dishCategory=requestsEggCategory(t)?"eggetarian":requestsNonveg(t)?"nonveg":undefined;const list=/\blist\b/.test(t);const quick=/\b(?:quick|fast)\s+(?:delivery|food|meal|lunch|dinner|breakfast)\b/.test(t)||/\b(?:delivery|deliver)\s+(?:quickly|fast)\b/.test(t);let q=((hungry.test(t)||surprise.test(t))?'food':t.replace(cravingStart,'').replace(cravingDish,'').replace(/^get me something (?=cheap|affordable)/,'')).replace(browseStart,'').replace(/^(?:me|some|a|an|the)\s+/,'').trim();
  if(nearby)q=q.replace(/\b(?:near to me|near me|near to my|around me|close to me|near my|nearby|nearest|closest|near|around|close to|which|where|is|are|my location|my address|hotels?|restaurants?|eateries|food places?|food outlets?|open|to me|to|me|the|can i find)\b/g,' ').replace(/\s+/g,' ').trim();
- // Refuse unknown exclusion terms rather than pretending they were checked.
- if(/\b(?:without|avoid|allergic to|no)\b/.test(q)){
-  const allowed=exclusionPattern();
-  q=q.replace(new RegExp('(?:,?\\s*)(?:without|avoid|allergic to|no)\\s+(?:'+allowed+')(?:\\s*(?:,|and|or|&)\\s*(?:'+allowed+'))*\\b','gi'),' ');
-  if(/\b(?:without|avoid|allergic|no)\b/.test(q))return null;
- }
+ // The entire explicit exclusion list must be understood before search.
+ if(unsupportedExclusion(t))return null;
+ q=q.replace(explicitExclusions(false),' ').replace(combinedBudgetDeadline(),' ')
+  .replace(/\b(?:arriving|arrives?|getting here|reaching me)\s+(?=(?:within|in|under|at most)\s*\d+\s*(?:minutes?|mins?)\b)/g,' ');
  q=q.replace(/\b(?:under|below|at most|within|up to|in|budget(?: of)?)\s*₹?\s*\d[\d,]*(?:\s*(?:minutes?|mins?|rupees|rs\.?|inr))?\b/g,' ')
  .replace(/\b(?:i am|i'm)\s+(?:vegetarian|veg|jain|eggetarian)\b/g,' ')
  .replace(/\b(?:gluten|dairy)[ -]free\b/g,' ');
  q=stripEggCategory(q);
  const spice=/\b(?:extra hot|very spicy)\b/.test(q)?'extra_hot':/\b(?:mild|less spicy|not spicy)\b/.test(q)?'mild':/\bmedium (?:spicy|spice)\b/.test(q)?'medium':/\b(?:spicy|hot)\b/.test(q)?'hot':undefined;
  q=q.replace(/\b(?:extra hot|very spicy|less spicy|not spicy|medium spicy|medium spice|spicy|hot|mild)\b/g,' ')
- .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
+ .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|delivered|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
  if(dishCategory==='eggetarian'&&q==='any')q='';
  if(/^(?:my cart|cart|my order|order status|my orders|payment|preferences|budget|address)$/.test(q))return null;
  const selection=q?catalogSelection(q):null;

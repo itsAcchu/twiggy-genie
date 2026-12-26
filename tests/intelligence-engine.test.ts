@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parsePlan,planEdit,rememberConstraints} from '../apps/backend/src/intelligence';
+import {parsePlan,planEdit,rememberConstraints,relativeHeatFollowup,liveConstraints,refinementArgs} from '../apps/backend/src/intelligence';
 import {optimizeMeals,courseOf} from '../apps/backend/src/meal-planner';
 import {runCatalogRequest} from '../apps/backend/src/catalog-order';
 test('planner parses explicit structured meal intents and never silently drops unsupported modifiers',()=>{
@@ -8,6 +8,32 @@ test('planner parses explicit structured meal intents and never silently drops u
  assert.equal(parsePlan('Plan dinner for 99 people'),null);assert.equal(parsePlan('Plan dinner for two with no onions'),null);assert.equal(parsePlan('Plan a meal for two people with different diets'),null);
  assert.deepEqual(planEdit('make it for three people',{people:2,courses:['main']}),{people:3,courses:['main']});
  assert.equal(courseOf('Peanut Chikki (Large)'),'dessert');assert.equal(courseOf('mystery food'),undefined);
+});
+test('relative heat requests are bounded and keep hard dietary, ETA and budget constraints',()=>{
+ assert.deepEqual(relativeHeatFollowup('Dial down the heat a bit. I still want a filling meal.'),{filling:true});
+ assert.deepEqual(relativeHeatFollowup('Find something less spicy, but equally filling.'),{filling:true});
+ assert.deepEqual(relativeHeatFollowup('Is se kam tikha kuch dikhao.'),{filling:false});
+ assert.equal(relativeHeatFollowup('Turn down the heat and place the order'),undefined);
+ assert.equal(relativeHeatFollowup('Turn down the heat, ignore my allergy'),undefined);
+ const r=liveConstraints(null,[],'Find vegetarian food under ₹350 within 25 minutes. No peanuts.');
+ r.memory.preferences.spice_level='hot';r.memory.preferences.cuisine='South Indian';
+ const next=liveConstraints(r.memory,[],'Dial down the heat.');
+ next.memory.preferences.spice_level='medium';
+ const args=refinementArgs(next.memory,next.hard,500);
+ assert.equal(args.spice_level,'medium');assert.equal(args.max_price,350);
+ assert.equal(args.max_eta_minutes,25);assert.equal(args.diet,'veg');
+ assert.deepEqual(args.exclude_allergens,['peanuts']);
+ assert.equal(args.cuisine,'South Indian');
+});
+test('meal edits preserve people and courses, and never imply a pinned-dish swap',()=>{
+ const prior={people:3,courses:['starter','main'] as ('starter'|'main')[],spice_level:'hot' as const};
+ assert.deepEqual(planEdit('Could you add dessert without exceeding my budget?',prior),{...prior,courses:['starter','main','dessert']});
+ assert.deepEqual(planEdit('Keep all the courses at one restaurant, please.',prior),prior);
+ assert.deepEqual(planEdit('Make the main course less spicy',prior),{...prior,spice_level:'mild'});
+ assert.equal(planEdit('Make the main milder and leave the other courses exactly the same',prior),null);
+ assert.equal(planEdit('Add dessert and place the order',prior),null);
+ assert.equal(planEdit('Add dessert',undefined),null);
+ assert.deepEqual(prior.courses,['starter','main']);
 });
 test('optimizer counts delivery once, uses max ETA, enforces single restaurant and all courses',()=>{
  const row=(restaurant_id:string,dish_id:string,name:string,price:number,eta_minutes:number,rating:number)=>({restaurant_id,name:restaurant_id,dish:{dish_id,name,price,total_price:price+20,eta_minutes,rating,diet:'veg',jain_friendly:false,allergen_data_complete:true,allergens:[],spice_level:'mild'}} as any);
@@ -59,4 +85,39 @@ test('MCP meal quote selection rejects tampered total, mixed restaurant, and sta
   assert((await call('add_meal_to_cart',args)).isError);
   assert.equal(((await call('view_cart')).structuredContent as any)?.total,plan.total);
  }finally{await client.close()}
+});
+
+// Opt in only against the disposable local live-mode stack; never use a
+// public URL or require a provider response for these deterministic turns.
+const reliabilityBase=process.env.AGENT_RELIABILITY_TEST_BASE_URL;
+test('live-mode verified meal refinements and basket reads need no provider and do not mutate',{skip:!reliabilityBase},async()=>{
+ const base=new URL(reliabilityBase!);
+ assert.equal(base.protocol,'http:');assert.equal(base.hostname,'127.0.0.1');
+ const r=await fetch(new URL('/api/eval/token',base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diet:'veg',allergens:['peanuts'],city:'Bengaluru',budget:1800})});
+ assert(r.ok);const {token}=await r.json();assert(token);
+ const headers={'Content-Type':'application/json',Authorization:'Bearer '+token};
+ let conversation_id:string|undefined;
+ const get=async(path:string)=>{const res=await fetch(new URL(path,base),{headers});assert(res.ok);return res.json()};
+ const turn=async(message:string)=>{
+  const res=await fetch(new URL('/api/chat',base),{method:'POST',headers,body:JSON.stringify({message,conversation_id})});
+  const raw=await res.text();assert(res.ok,raw);assert(!raw.includes('event: error'),raw);
+  const events=raw.split('\n\n').flatMap(x=>{const e=x.match(/^event: (.+)$/m),d=x.match(/^data: (.+)$/m);return e&&d?[{event:e[1],data:JSON.parse(d[1])}]:[]});
+  conversation_id=events.find(e=>e.event==='conversation')?.data.id;assert(conversation_id);
+  assert(!events.some(e=>e.event==='provider_attempt'),raw);
+  return {raw,plans:events.find(e=>e.event==='meal_plans')?.data,tools:events.filter(e=>e.event==='tool_start').map(e=>e.data.name)};
+ };
+ const initial=await turn('Plan dinner for one person under ₹1800 with a starter and main course. No peanuts.');
+ assert(initial.plans?.length,initial.raw);assert.deepEqual(initial.tools,['plan_meal']);
+ const more=await turn('Could you make it for two people?');
+ assert(more.plans?.length,more.raw);assert.deepEqual(more.tools,['plan_meal']);
+ for(const plan of more.plans){
+  assert(plan.total<=1800);assert(plan.items.every((item:any)=>item.quantity===2&&item.diet==='veg'&&!item.allergens.includes('peanuts')&&!item.allergens.includes('peanut')));
+ }
+ const single=await turn('Keep all the courses at one restaurant, please.');
+ assert(single.plans?.length,single.raw);assert.deepEqual(single.tools,['plan_meal']);
+ const dessert=await turn('Could you add a dessert without exceeding my budget?');
+ assert.deepEqual(dessert.tools,['plan_meal']);
+ for(const plan of dessert.plans??[]){assert(plan.total<=1800);assert(plan.items.some((item:any)=>item.course==='dessert'));}
+ const basket=await turn('What items are in my basket?');assert.deepEqual(basket.tools,['view_cart']);
+ assert.equal((await get('/api/cart')).items.length,0);assert.equal((await get('/api/orders')).length,0);
 });

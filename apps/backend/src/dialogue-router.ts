@@ -58,8 +58,11 @@ export function recommendedOption(memory:ConstraintMemory,profileKey:string,now=
  return recommendation&&recommendation.profileKey===profileKey&&recommendation.expiresAt>now
   ?activeOptions(memory,now,profileKey)?.find(d=>d.dish_id===recommendation.dishId):undefined;
 }
-function normalizeSelection(message:string){
- return message.trim().replace(/^(?:ok(?:ay)?)[, ]+(?=(?:add|order)\b)/i,'')
+export function normalizeSelection(message:string){
+ return message.trim()
+  .replace(/^((?:please )?)put (?:the )?((?:first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|option [1-6]) (?:in|into) (?:my|the) (?:cart|basket)([.!]*)$/i,(_,please,target,end)=>please+'add the '+target.replace(/ dish$/i,' option')+' to my cart'+end)
+  .replace(/^((?:please )?add (?:the )?(?:(?:first|second|third|fourth|fifth|sixth)(?: one| option)?|option [1-6])) (?:to|into) (?:my|the) basket([.!]*)$/i,'$1 to my cart$2')
+  .replace(/^(?:please )?put your (?:pick|recommendation) (?:in|into) (?:my|the) (?:cart|basket)([.!]*)$/i,'add the recommended dish to my cart$1').replace(/^(?:ok(?:ay)?)[, ]+(?=(?:add|order)\b)/i,'')
   .replace(/^((?:please )?add .+?) into ((?:my |the )?cart\b)/i,'$1 to $2')
   .replace(/^(please )?order (?=\S)/i,'$1add ')
   .replace(/^(please )?add to (?:(?:my|the) )?(?:cart|basket) (?=(?:it|this|that|these)\b)/i,'$1add ')

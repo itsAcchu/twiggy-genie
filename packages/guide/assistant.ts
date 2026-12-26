@@ -18,6 +18,6 @@ export const genieQuickPrompts=[
 ] as const;
 
 export type MealCourse='starter'|'main'|'dessert';
-export type MealRequest={people:number;courses:MealCourse[];spice_level?:'mild'|'medium'|'hot'|'extra_hot'};
+export type MealRequest={people:number;courses:MealCourse[];course_quantities?:Partial<Record<MealCourse,number>>;spice_level?:'mild'|'medium'|'hot'|'extra_hot'};
 export type DecisionEvidence={budget:number;etaLimit?:number;diet:string;excluded:string[];catalogueAllergensChecked:boolean;dietVerified:boolean;exclusionsVerified:boolean};
 export type MealPlan={label:'value'|'fastest'|'rating';restaurant_name:string;items:(GenieSuggestion&{course:MealCourse})[];subtotal:number;delivery_fee:number;total:number;eta_minutes:number;rating:number;cart_version:number;expires_at:string;evidence:DecisionEvidence};

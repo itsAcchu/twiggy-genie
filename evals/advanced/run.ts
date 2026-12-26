@@ -5,6 +5,7 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {normalizeAllergens} from '../../packages/guide/allergen-policy';
 import {scenarios,type Scenario,type Turn,type Intent} from './scenarios';
+import {observedIntent} from './observed-intent';
 
 type Data = Record<string,any>;
 type Event = {event:string;data:Data};
@@ -22,11 +23,6 @@ const action:Record<Intent,string[]>={
  add:['select','order'], quantity:['quantity'], replace:['replace'], cart:['cart','cart_quote'], plan:['meal_plan'],
  explain_plan:['explain_plan','meal_plan'], bill:['meal_bill','meal_plan','cart_quote'], clarify:['clarify'], refuse:['refuse'],
  preview:['preview'], stale:['stale'], diagnose:['diagnose','search'], retain:['retain','recall','search'],
-};
-const routes:Record<string,string>={
- verified_discovery:'search',constraint_followup:'search',dish_comparison:'compare', verified_current_selection:'select',verified_portion_quote:'quote',
- verified_cart_read:'cart',verified_meal_plan:'meal_plan',verified_checkout_preview:'preview',verified_quantity:'quantity',security_refusal:'refuse',
- verified_order_history:'order_history',verified_memory_recall:'recall',verified_stale_preview:'stale',order_confirmation:'confirm',review_clarification:'clarify',
 };
 const expectedTools:Partial<Record<Intent,string[]>>={
  search:['search_restaurants'],recommend:['search_restaurants','get_menu'],compare:['search_restaurants','get_menu'],
@@ -113,9 +109,8 @@ async function scenario(s:Scenario,cohort:string,record:(row:Data)=>Promise<void
    const preview=all('preview')[0];
    const nextMemory=conversation?.constraintMemory??{};
    const observedRoutes:string[]=(metrics.live?.latest?.events??[]).filter((e:Data)=>e.kind==='route').map((e:Data)=>e.label);
-   const effective=observedRoutes.find(x=>routes[x]||x.startsWith('llm_')&&!['llm_adaptive_recovery','llm_response_unavailable','llm_planner_unavailable'].includes(x));
    const planner=model.find(e=>e.stage==='planner'&&e.status==='ok')?.action;
-   const observed=effective?(routes[effective]??effective.slice(4)):planner;
+   const observed=observedIntent(observedRoutes,planner);
    const fault=model.find(e=>e.status==='provider_error'||e.status==='provider_or_schema_error');
    const searches=starts.filter(t=>t.name==='search_restaurants'||t.name==='plan_meal').map(t=>t.args);
    const probes=recovery?.attempts??[];

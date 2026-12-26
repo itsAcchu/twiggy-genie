@@ -1,0 +1,11 @@
+# Use ONLY with the isolated evaluation stack, never with production.
+services:
+  app:
+    environment:
+      GENIE_AGENT_MODE: offline
+      GENIE_VERIFIED_OFFLINE: "1"
+      GROQ_API_KEY: ""
+      GROQ_FALLBACK_MODELS: ""
+      GENIE_SECONDARY_API_KEY: ""
+      GENIE_SECONDARY_BASE_URL: ""
+      GENIE_SECONDARY_MODEL: ""

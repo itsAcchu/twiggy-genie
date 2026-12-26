@@ -29,7 +29,7 @@ export function resolveIntent(proposal:LlmPlan,e:ResolutionEvidence):ResolvedInt
  if(e.explicitSearchEdit)return actionContract({...proposal,action:'search',...(e.shortDish?{query:e.shortDish}:{}),...(e.namedDishRequest?{other:false}:{})});
  if(e.categorySearch&&['answer','clarify','recommend','context','help'].includes(proposal.action))return actionContract({...proposal,action:'search'});
  if(e.emptyCart&&e.searching){
-  if(e.explicitSpice||e.cheaper)return actionContract({action:'search',...(e.explicitSpice?{spice:e.explicitSpice}:{cheaper:true})});
+  if(e.explicitSpice||e.cheaper)return actionContract({action:'search',...(e.explicitSpice?{spice:e.explicitSpice}:{}),...(e.cheaper?{cheaper:true}:{})});
   if(proposal.action==='replace'&&proposal.spice)return actionContract({action:'search',spice:proposal.spice});
  }
  return actionContract(proposal);

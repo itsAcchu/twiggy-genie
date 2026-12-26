@@ -12,6 +12,6 @@ export function normalizeHinglishMessage(text:string){let t=text.trim();
  if(/^(?:cart dikhao|mera cart dikhao)[.!?]*$/i.test(t))return 'show my cart';
  if(/^(?:kuch|koi) (?:spicy|teekha) (?:order karo|order kar do)$/i.test(t))return 'order something spicy';
  // Translate constraints without dropping any unrecognized modifiers.
- t=t.replace(/\b(\d[\d,]*)\s*(?:rupay|rupees|rs)?\s*(?:ke andar|se kam|tak)\b/gi,'under ₹$1').replace(/\b(\d+)\s*minute[s]?\s*(?:mein|me)\b/gi,'in $1 minutes').replace(/\b(?:peanut[s]?|moongfali)\s*(?:nahi|mat|ke bina)\b/gi,'no peanuts').replace(/\b(?:main|mai)\s+(?:veg|vegetarian)\s+(?:hu|hoon)\b/gi,'I am vegetarian');
+ t=t.replace(/\b(\d[\d,]*)\s*(?:rupaye?|rupees?|rs)?\s*(?:ke andar|se kam|tak)\b/gi,'under ₹$1').replace(/\b(\d+)\s*minute[s]?\s*(?:mein|me)\b/gi,'in $1 minutes').replace(/\b(?:peanut[s]?|moongfali)\s*(?:nahi|mat|ke bina)\b/gi,'no peanuts').replace(/\b(?:main|mai)\s+(?:veg|vegetarian)\s+(?:hu|hoon)\b/gi,'I am vegetarian');
  return t.replace(/^kuch\s+(?:teekha|spicy)\s+order (?:karo|kar do)\b/i,'order something spicy').replace(/^(.+?)\s+order (?:karo|kar do)$/i,'order $1');
 }

@@ -59,3 +59,19 @@ export async function compareDishes(message:string,goal:Goal,options:GenieSugges
  const verdict=goal==='allergens'?local(lang,'The declared allergen lists are shown below. I cannot rank real-world allergy safety or verify ingredients or cross-contact.','दर्ज एलर्जी नीचे हैं। वास्तविक एलर्जी सुरक्षा, सामग्री या संपर्क की पुष्टि नहीं कर सकता।','ದಾಖಲಾದ ಅಲರ್ಜನ್ ಕೆಳಗಿವೆ. ನೈಜ ಅಲರ್ಜಿ ಸುರಕ್ಷತೆ, ಪದಾರ್ಥ ಅಥವಾ ಅಡ್ಡ ಸಂಪರ್ಕ ದೃಢಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.'):tie?local(lang,'These options tie on the selected criteria.','चुने गए मापदंडों पर विकल्प समान हैं।','ಆಯ್ದ ಮಾನದಂಡಗಳಲ್ಲಿ ಆಯ್ಕೆಗಳು ಸಮಾನವಾಗಿವೆ.'):local(lang,`I recommend **${winner.name}** based on ${label.toLowerCase()}: ₹${winner.total_price} vs ₹${runner.total_price}, ${winner.eta_minutes} vs ${runner.eta_minutes} minutes. ${winner.total_price===runner.total_price&&winner.eta_minutes<runner.eta_minutes?'Same price, '+(runner.eta_minutes-winner.eta_minutes)+' minutes faster.':winner.total_price===runner.total_price&&winner.eta_minutes===runner.eta_minutes&&(winner.rating??0)>(runner.rating??0)?'Same price and ETA, '+(Math.round(((winner.rating??0)-(runner.rating??0))*10)/10)+' points higher catalogue rating.':''}${valueReason}`,`मेरी सलाह **${winner.name}** है। ${label}: ₹${winner.total_price} बनाम ₹${runner.total_price}, ${winner.eta_minutes} बनाम ${runner.eta_minutes} मिनट।`,`ನನ್ನ ಸಲಹೆ **${winner.name}**. ${label}: ₹${winner.total_price} ಎದುರು ₹${runner.total_price}, ${winner.eta_minutes} ಎದುರು ${runner.eta_minutes} ನಿಮಿಷ.`);
  return {suggestions:refreshed.map(d=>({...d,...(!tie&&goal!=='allergens'&&d.dish_id===winner.dish_id?{recommended_reason:label}:{})})),text:verdict+'\n\n'+facts+'\n\n'+local(lang,'Catalogue allergen information does not guarantee real-world safety. Nothing was added or ordered.','कैटलॉग एलर्जी जानकारी वास्तविक सुरक्षा की गारंटी नहीं है। कुछ जोड़ा या ऑर्डर नहीं किया गया।','ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ಮಾಹಿತಿ ನೈಜ ಸುರಕ್ಷತೆಯ ಖಾತರಿ ಅಲ್ಲ. ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ ಅಥವಾ ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.')};
 }
+
+// Explicit pair references only; arbitrary free-form requests still go to
+// the general planner. All IDs must be resolved against a current batch.
+export function explicitPairComparison(message:string){
+ const t=message.trim().replace(/[.!?]+$/,'').trim();
+ return /^(?:please )?(?:compare (?:the )?(?:options? [1-6] (?:and|vs\.?|versus) (?:option )?[1-6]|(?:first|second|third|fourth|fifth|sixth) and (?:first|second|third|fourth|fifth|sixth)(?: options?| dishes?)?)|how do options? [1-6] and (?:option )?[1-6] (?:stack up|compare))$/i.test(t);
+}
+export const pairRecommendation=(message:string)=>/^(?:of (?:those|these|the) two,? )?(?:what|which(?: one)?) would you (?:pick|recommend)(?: for me)?(?: of (?:those|these|the) two)?[.!?]*$/i.test(message.trim())
+ && /\b(?:those|these|the) two\b/i.test(message);
+// An explicit cart mutation is distinct from a relative search or a request
+// to compare. Questions and compound checkout instructions are not consumed.
+export function comparisonReplacement(message:string){
+ const t=message.trim().replace(/[.!]+$/,'');
+ const m=t.match(/^(?:please )?(?:swap|replace) (?:(?:the |my )?(?:cart|basket) item|it|that dish) (?:with|for) (?:the )?(runner[- ]up|other (?:dish|option)) (?:from (?:our|the|that) comparison|we compared)$/i);
+ return m?{runnerUp:/runner/i.test(m[1])}:null;
+}

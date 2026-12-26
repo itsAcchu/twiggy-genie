@@ -49,9 +49,23 @@ test('shared attempt budget cannot be reset by narration or response repair',asy
 });
 
 test('Retry-After beyond turn deadline prevents another network attempt',async()=>{
- const attempts:Attempt[]=[],scope=getScope(attempts,{deadlineMs:100});
- await assert.rejects(scope.run('planner',async()=>{throw {statusCode:429,responseHeaders:{'retry-after':'10'}}}),{message:'deadline_exceeded'});
+ const attempts:Attempt[]=[],limiter=new Admission(1,0),scope=getScope(attempts,{deadlineMs:1000,admission:limiter});
+ const started=Date.now();
+ await assert.rejects(scope.run('planner',async()=>{throw {statusCode:429,responseHeaders:{'retry-after':'60'}}}),{message:'rate_limited'});
+ const next=getScope(attempts,{deadlineMs:1000,admission:limiter});
+ await assert.rejects(next.run('planner',async()=>{assert.fail('unexpected request during cooldown')}),{message:'rate_limited'});
+ assert(Date.now()-started<900,'cooldown should not consume the deadline of either turn');
  assert.equal(attempts.length,1);
+ assert.equal(attempts[0].retryAfterMs,60000);
+});
+test('a queued caller observes a new provider cooldown without making a request',async()=>{
+ const limiter=new Admission(1,0);
+ const release=await limiter.acquire(new AbortController().signal);
+ try{
+  const queued=limiter.acquire(new AbortController().signal,Date.now()+1000);
+  limiter.defer(60000,'rate_limited');
+  await assert.rejects(queued,{message:'rate_limited'});
+ }finally{release()}
 });
 
 test('uncooperative timed-out adapter cannot trigger overlapping retries',async()=>{

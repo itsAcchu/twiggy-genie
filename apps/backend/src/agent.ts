@@ -1,10 +1,15 @@
+import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
+import {groupClarification} from './group-clarification';
+import {semanticRefinement,applySemanticRefinement} from './semantic-refinement';
+import {rememberedSelection,referenceComparison} from './remembered-selection';
+import {rememberPresentation,presentedOptions} from './intelligence';
 import {explicitConfirmation,declineCheckout,stalePreviewRequest,latestOrderQuestion,trackingScope,quantityAlternativeRequest} from './checkout-intelligence';
-import {budgetEdit,deliveryEdit,betterRating,applyBudgetEdit,applyDeliveryEdit,sessionOrderQuestion,validSearchReceipt,localCopy} from './constraint-refinement';
+import {budgetEdit,contextualBudgetEdit,deliveryEdit,betterRating,applyBudgetEdit,applyDeliveryEdit,sessionOrderQuestion,validSearchReceipt,localCopy} from './constraint-refinement';
 import {verifiedRecall,publicSearchPreferences} from './memory-recall';
 import {conversationGoal,applyConversationGoal,baseDish,rankGoal,goalNote,inferredCrispness,selectionReason,similarFaster,alternativeText} from './conversation-goal';
 import {resolveIntent} from './intent-resolver';
 import {TurnExecution} from './agent-execution';
-import {InferenceScope} from './inference-gateway';
+import {InferenceScope,InferenceError} from './inference-gateway';
 import {asksOrderableNow,wantsMenuPreview} from './availability';
 import {addressChangeRequest,collectAddress,hasUnitOrHouse,looksLikeAddress} from './checkout-address';
 import {entityQuery,maxSeenDishes,requestedBrowseCity,requestsNonveg,requestsEggCategory,searchControls} from './search-compiler';
@@ -13,9 +18,10 @@ import {discoveryCount,knownDiscovery,applyKnownDiscovery,resolveReview,reviewOp
 import {anySpice,dropSearchPrice,applySearchPlan,clarification,clarificationFacts,clarificationQuestion,resolveClarification,searchYes} from './live-dialogue';
 import {compileSearch,verifiedConstraints} from './search-compiler';
 import {adaptiveRecovery,recoveryConsent} from './adaptive-recovery';
-import {planWithLlm,providerFailure,renderWithLlm,llmEnabled,candidateFacts,comparisonRefs,type Usage,type LlmPlan} from './llm-orchestrator';
+import {planWithLlm,providerFailure,renderWithLlm,llmEnabled,candidateFacts,comparisonRefs,comparisonDeltas,type Usage,type LlmPlan} from './llm-orchestrator';
 import {referenceBatches,mergeConstraints,moreFollowup} from './intelligence';
 import {normalizeInput} from './input-language';
+import {verifiedRoutingEnabled,cartReadRequest,checkoutPreviewRequest,activeMealTurn} from './conversation-routing';
 import {turnRecorder,registerActive} from './turn-observations';
 import type {GuardKind} from '../../../packages/guide/intelligence-dashboard';
 import {securityIntent,securityReply,unresolvedReply} from './security-intent';
@@ -24,11 +30,13 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {atomic,db} from './db';
 import {User,Prisma} from '@prisma/client';
-import {rememberConstraints,liveConstraints,isPlanIntent,parsePlan,planEdit,cheaperFollowup,spiceFollowup,refinementIntent,quantityFollowup,portionQuote,refinementArgs,activeOptions,historicalOptions,pendingDecision,offerDecision,applyDecision,setOptions,planChoice,chooseMeal,runMealPlan,clarifyPlan,type PlanOutcome} from './intelligence';
+import {rememberConstraints,liveConstraints,isPlanIntent,parsePlan,planEdit,cheaperFollowup,spiceFollowup,relativeHeatFollowup,refinementIntent,quantityFollowup,portionQuote,refinementArgs,activeOptions,historicalOptions,pendingDecision,offerDecision,applyDecision,setOptions,planChoice,chooseMeal,runMealPlan,clarifyPlan,type PlanOutcome} from './intelligence';
 import {recoveryQuestion,explicitRestore,historicalNote,restoreQuestion,declinedDecision,clarifyConstraint,explicitEta,relativeEta} from './recovery';
 import {semanticIntent,type SemanticIntent} from './semantic-intent';
 import {simpleOrderIntent} from './order-flow';
-import {comparisonIntent,compareDishes,refreshOption} from './dish-comparison';
+import {comparisonIntent,compareDishes,refreshOption,explicitPairComparison,pairRecommendation,comparisonReplacement} from './dish-comparison';
+import {mealFollowup,followMeal} from './meal-dialogue';
+import {rememberComparison,comparedPair,comparedReplacement} from './intelligence';
 import {evidence,strongerDiet} from './meal-planner';
 import {approveHighValue,confirmationDetails,orders,track} from './commerce';
 import {fail,normalizeAllergens,unsupportedAllergens,sha,extractConstraints} from './policy';
@@ -45,7 +53,6 @@ const currentBudgetQuestion=/^(?:what(?:'s| is) my (?:current|effective|updated)
 const originalBudgetQuestion=/^(?:what|which)\b(?=[^.!?]{0,100}\bbudget\b)(?=[^.!?]{0,100}\b(?:original|initial|start|beginning|first)\b)[^.!?]+[.!?]*$/i;
 const restrictionQuestion=/^(?:what|which)\b(?=[^.!?]{0,110}\b(?:restrictions?|constraints?|allerg(?:y|ies|ens?)|dietary (?:needs|preferences))\b)(?=[^.!?]{0,110}\b(?:remember|mentioned?|said|earlier|set|told|using)\b)[^.!?]+[.!?]*$/i;
 const orderHistoryQuestion=/^(?:(?:please )?(?:show|list|pull up|open|view)(?: me)? (?:my |the )?|(?:what are my )?)(?:past (?:orders|purchases)|(?:order )?history|(?:previous |recent )?orders|oreders)[.?!]*$/i;
-const cartQuestion=/^(?:what (?:do i have|is) in my cart|show (?:me )?my cart|view (?:my )?cart|(?:review|check|inspect) (?:my |the )?cart|review|my cart|what(?:'s| is) (?:the )?(?:final|cart|order) (?:price|total)(?: including delivery)?|what(?:'s| is) the estimated delivery time)[.!?]*$/i;
 const affirmative=/^(yes|y|confirm|yes[, ]+(please|confirm( the order)?|place( the order)?|order it)|place (the |my )?order|haan|ha|haan ji|kar do|yes confirm order|हाँ|हां|हाँ जी|पुष्टि करें|ಹೌದು|ಖಚಿತಪಡಿಸಿ)[.!\s]*$/i;
 const negative=/^(no|cancel|not now|don't order|do not order|नहीं|नही|रद्द करें|ಇಲ್ಲ|ರದ್ದು ಮಾಡಿ)[.!\s]*$/i;
 const cartMutations=new Set(['add_to_cart','update_cart','replace_cart_item','remove_from_cart','add_meal_to_cart']);
@@ -79,7 +86,8 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   execution.done();
  };
  const live=llmEnabled();
- const savedPreferences=live?await db.geniePreference.findUnique({where:{userId:user.id},select:{spice:true,replyStyle:true}}):null;
+ const verified=verifiedRoutingEnabled(live,process.env);
+ const savedPreferences=verified?await db.geniePreference.findUnique({where:{userId:user.id},select:{spice:true,replyStyle:true}}):null;
  let interpretationUsage={inputTokens:0,outputTokens:0,totalTokens:0};
  let usageKnown=true,estimatedCostUSD:number|null=0;
  const zeroUsage=()=>emit('usage',{...interpretationUsage,usageKnown,estimatedCostUSD});
@@ -102,30 +110,39 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   const suggestions=result.suggestions?.map(d=>{
    const card={...d,evidence:evidence(user,hard,[d])};
-   if(live&&result.comparedDishes?.length)delete card.recommended_reason;
+   if(verified&&result.comparedDishes?.length)delete card.recommended_reason;
    return card;
   });
   if(suggestions?.length&&!historical&&!preserveBatch){setOptions(remembered.memory,suggestions,profileKey);if(suggestions.some(d=>d.recommended_reason))recordRecommendation(suggestions);remembered.memory.searching=true;remembered.memory.preferences.quantity=suggestions[0].quantity??1;memoryToSave=remembered.memory as Prisma.InputJsonValue;}
+  // Comparisons freshly verify their own candidates, including historical
+  // ones. Preserve exactly the options the assistant discussed without
+  // reactivating old cards or silently changing current search preferences.
+  if(verified&&result.comparedDishes?.length&&!menuOnly&&!outsideCity&&!browseCity){
+   rememberPresentation(remembered.memory,result.comparedDishes,profileKey,Date.now(),true);
+   memoryToSave=remembered.memory as Prisma.InputJsonValue;
+  }
   if(result.discovery&&suggestions?.length){
    remembered.memory.searchPage={key:searchPageKey(),size:result.discovery.count,menuOnly:result.discovery.menuOnly,
     shown:[...new Set([...result.discovery.excluded,...suggestions.map(d=>d.dish_id)])].slice(0,maxSeenDishes),expiresAt:Date.now()+30*60_000};
    memoryToSave=remembered.memory as Prisma.InputJsonValue;
   }
-  if(!live&&result.noMatches&&!remembered.memory.decision)offerDecision(remembered.memory,profileKey,'clarify_constraint');
-  if(result.preview||result.plans?.length){invalidateOptions();remembered.memory.searching=false;remembered.memory.pendingAlternative=false;}
+  if(!verified&&result.noMatches&&!remembered.memory.decision)offerDecision(remembered.memory,profileKey,'clarify_constraint');
+  if(result.preview||result.mealRequest||result.plans?.length){invalidateOptions();remembered.memory.searching=false;remembered.memory.pendingAlternative=false;}
+  if(result.mealRequest){remembered.memory.comparison=null;remembered.memory.decision=null;remembered.memory.searchPage=undefined;}
+  if(result.noMatches)remembered.memory.comparison=null;
   const pendingEvents:Array<[string,unknown]>=[];
   const outcomeEvent:Emit=(event,data)=>{pendingEvents.push([event,data])};
   if(!suggestions?.length&&!activeOptions(remembered.memory))outcomeEvent('suggestion_state',{active:false});
   if(result.preview)outcomeEvent('preview',result.preview);
-  if(suggestions?.length)outcomeEvent(menuOnly?'menu_suggestions':historical&&live?'historical_suggestions':'suggestions',suggestions);
-  if(historical&&!live)outcomeEvent('suggestion_state',{active:false});
+  if(suggestions?.length)outcomeEvent(menuOnly?'menu_suggestions':historical&&verified?'historical_suggestions':'suggestions',suggestions);
+  if(historical&&!verified)outcomeEvent('suggestion_state',{active:false});
   if(result.plans?.length)outcomeEvent('meal_plans',result.plans);
   if(result.actions?.length)outcomeEvent('actions',result.actions);
   let text=result.text;
   if(live&&compose&&useVerifiedDiscoveryReply(process.env.GENIE_REPLY_MODE,result)){compose=false;emit('reply_mode',{mode:'verified_template'});}
-  if(result.replyFacts?.inconclusiveSearch)compose=false;
+  if((verified&&!live)||result.replyFacts?.inconclusiveSearch)compose=false;
   if(result.recovery)outcomeEvent('recovery',result.recovery);
-  const question=!result.replyFacts?.verifiedRecall&&live&&memoryToSave!==undefined&&clarification(remembered.memory.decision??undefined)?remembered.memory.decision:undefined;
+  const question=!result.replyFacts?.verifiedRecall&&verified&&memoryToSave!==undefined&&clarification(remembered.memory.decision??undefined)?remembered.memory.decision:undefined;
   if(question)outcomeEvent('clarification',clarificationFacts(question));
   if(live&&compose&&!result.preview&&!mutationSucceeded&&!result.replyFacts?.availability&&(!result.replyFacts?.eggSearchEmpty||result.recovery?.proposal)&&(!remembered.memory.decision||Boolean(result.recovery)||question)){
    const dishes=(rows?:GenieSuggestion[])=>rows?.map(({dish_id,...dish})=>({
@@ -138,15 +155,14 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     select:{name:true,ingredients:true,cuisine:true},
    }):undefined;
    const structured=result.replyFacts||result.comparedDishes?.length||result.reviewedDishes?.length||suggestions?.length||result.recovery;
-   const compared=result.comparedDishes??suggestions;
    const memoryResponse=Boolean(result.replyFacts?.preferenceChange||result.replyFacts?.pastSuggestions);
-   const facts={replyStyle:savedPreferences?.replyStyle,summary:structured?undefined:result.text,details:result.replyFacts,menuDetails,comparedDishes:dishes(result.comparedDishes),transaction:result.preview?'preview':mutationSucceeded?'cart_updated':'none',cartRead:cartRead&&Boolean(result.replyFacts?.cart),constraints:memoryResponse?undefined:hard,preferences:memoryResponse?undefined:publicSearchPreferences(remembered.memory.preferences),profile:memoryResponse?undefined:{allergens:user.allergens,budget:user.budgetPaise/100,city:user.city},historical,searchCity:browseCity??user.city,requestedDishDiet:remembered.memory.preferences.dish_diet,reviewedDishes:dishes(result.reviewedDishes),options:dishes(suggestions),differences:compared?.flatMap((a,i)=>compared.slice(i+1).map(b=>({between:[a.name,b.name],price:Math.round(Math.abs(a.total_price-b.total_price)*100)/100,eta:Math.abs(a.eta_minutes-b.eta_minutes),rating:a.rating===undefined||b.rating===undefined?undefined:Math.round(Math.abs(a.rating-b.rating)*10)/10}))),recovery:result.recovery,pendingQuestion:question?clarificationFacts(question):result.recovery?.proposal?{kind:result.recovery.proposal.kind,eta:result.recovery.proposal.eta,spice:result.recovery.proposal.spice}:null,preview:result.preview?{total:result.preview.total,eta:result.preview.eta_minutes,items:result.preview.items.map((i:any)=>({name:i.name,price:i.price,quantity:i.quantity}))}:undefined,plans:result.plans?.map(p=>({label:p.label,restaurant:p.restaurant_name,subtotal:p.subtotal,deliveryFee:p.delivery_fee,total:p.total,eta:p.eta_minutes,items:p.items.map(i=>({name:i.name,course:i.course,unitPrice:i.price,quantity:i.quantity}))}))};
+   const facts={replyStyle:savedPreferences?.replyStyle,summary:structured?undefined:result.text,details:result.replyFacts,menuDetails,comparedDishes:dishes(result.comparedDishes),transaction:result.preview?'preview':mutationSucceeded?'cart_updated':'none',cartRead:cartRead&&Boolean(result.replyFacts?.cart),constraints:memoryResponse?undefined:hard,preferences:memoryResponse?undefined:publicSearchPreferences(remembered.memory.preferences),profile:memoryResponse?undefined:{allergens:user.allergens,budget:user.budgetPaise/100,city:user.city},historical,searchCity:browseCity??user.city,requestedDishDiet:remembered.memory.preferences.dish_diet,reviewedDishes:dishes(result.reviewedDishes),options:dishes(suggestions),differences:comparisonDeltas(result.comparedDishes),recovery:result.recovery,pendingQuestion:question?clarificationFacts(question):result.recovery?.proposal?{kind:result.recovery.proposal.kind,eta:result.recovery.proposal.eta,spice:result.recovery.proposal.spice}:null,preview:result.preview?{total:result.preview.total,eta:result.preview.eta_minutes,items:result.preview.items.map((i:any)=>({name:i.name,price:i.price,quantity:i.quantity}))}:undefined,plans:result.plans?.map(p=>({label:p.label,restaurant:p.restaurant_name,subtotal:p.subtotal,deliveryFee:p.delivery_fee,total:p.total,eta:p.eta_minutes,items:p.items.map(i=>({name:i.name,course:i.course,unitPrice:i.price,quantity:i.quantity}))}))};
    const previousQuestion=result.reviewedDishes?.length&&pendingReview(priorState.memory,profileKey,normalized)?safeHistory.filter(turn=>turn.role==='user').at(-1)?.content.slice(0,600):undefined;
    let rendered=false;
    // Retry a rejected narrative once using the same verified facts. Never
    // replay the planner, MCP mutations, or any consent/checkout operation.
    try{for(let attempt=0;attempt<2;attempt++){const r=await renderWithLlm(input.message,facts,lang,attempt>0,previousQuestion,inference);if(r.text){text=r.text;rendered=true;break}emit('model_status',{stage:'narrator',status:'rejected',attempt:attempt+1,reason:r.rejection})}}
-   catch(e){emit('model_status',{stage:'narrator',status:'provider_error',reason:providerFailure(e)})}
+   catch(e){emit('model_status',{stage:'narrator',status:'provider_error',reason:providerFailure(e),...(e instanceof InferenceError&&e.retryAfterMs!==undefined?{retryAfterMs:e.retryAfterMs}:{})})}
    if(rendered)emit('model_status',{stage:'narrator',status:'ok'});
    else{setRoute('llm_response_unavailable');emit('model_status',{stage:'narrator',status:'fallback'});
     if(!result.verifiedFallback&&!result.recovery&&!result.noMatches&&!suggestions?.length)text=tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.');
@@ -155,7 +171,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    if(result.recovery?.proposal&&remembered.memory.decision)text+='\n\n'+recoveryConsent(remembered.memory.decision,lang);
    else if(question){const exact=clarificationQuestion(question,lang);text=rendered?text+'\n\n'+exact:exact}
   }
-  if(live&&!compose&&!result.replyFacts?.verifiedRecall){
+  if(verified&&!compose&&!result.replyFacts?.verifiedRecall){
    if(result.recovery?.proposal&&remembered.memory.decision){const d=result.recovery.proposal.candidate;text=(lang==='en'?'No exact match. A conditional alternative (not added):':lang==='hi'?'सटीक विकल्प नहीं मिला। एक सशर्त विकल्प (जोड़ा नहीं गया):':lang==='kn'?'ನಿಖರ ಆಯ್ಕೆ ಸಿಗಲಿಲ್ಲ. ಷರತ್ತುಬದ್ಧ ಆಯ್ಕೆ (ಸೇರಿಸಲಾಗಿಲ್ಲ):':'Exact match nahi mila. Ek conditional option (add nahi kiya):')+'\n\n'+d.name+' · ₹'+d.price+' · '+d.eta+' min\n\n'+recoveryConsent(remembered.memory.decision,lang);}
    else if(question)text=(result.noMatches?result.text+'\n\n':'')+clarificationQuestion(question,lang);
   }
@@ -171,17 +187,17 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  const connect=()=>connected??=(client.connect(transport));
  let mutationSucceeded=false,cartRead=false;
  const parsed=normalizeInput(input.message);
- const normalized=parsed.text;
+ const normalized=normalizeMealPhrases(parsed.text);
  // Rejected requests are persisted for display/audit, but not fed back into
  // model history or meal constraints. Their paired responses are excluded too.
  const safeHistory=history.filter((m,i)=>{if(m.addressTurn)return false;const source=m.role==='user'?m:history[i-1];return !source||source.role!=='user'||!(securityIntent(source.content)||securityIntent(normalizeInput(source.content).text))});
- const readState=live?liveConstraints:rememberConstraints;
- const remembered=readState(c.constraintMemory,safeHistory.filter(m=>m.role==='user').map(m=>normalizeInput(m.content).text),normalized);
+ const readState=verified?liveConstraints:rememberConstraints;
+ const remembered=readState(c.constraintMemory,safeHistory.filter(m=>m.role==='user').map(m=>normalizeMealPhrases(normalizeInput(m.content).text)),normalized);
  let hard=remembered.hard;
  // Reuse only a versioned, unexpired batch. Legacy conversations need a fresh search.
  const profileKey=sha(JSON.stringify([user.id,user.city,user.diet,normalizeAllergens(user.allergens),user.budgetPaise,user.latitude,user.longitude,user.address]));
  const priorState=readState(c.constraintMemory,[], '');
- const priorOptions=activeOptions(live?priorState.memory:remembered.memory,Date.now(),profileKey);
+ const priorOptions=activeOptions(verified?priorState.memory:remembered.memory,Date.now(),profileKey);
  const earlier=historicalOptions(remembered.memory,Date.now(),profileKey);
  const decision=pendingDecision(remembered.memory,profileKey);
  const invalidateOptions=()=>{setOptions(remembered.memory);emit('suggestion_state',{active:false});};
@@ -190,7 +206,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const effectiveHard=name==='search_restaurants'&&probeEta!==undefined?{...hard,max_eta_minutes:probeEta}:hard;
   if(['search_restaurants','add_to_cart','update_cart','replace_cart_item','preview_order','plan_meal','add_meal_to_cart'].includes(name)){const incoming=args;args={...args,...effectiveHard};if(incoming.diet||effectiveHard.diet)args.diet=strongerDiet(incoming.diet as any,effectiveHard.diet);if(effectiveHard.max_price&&typeof incoming.max_price==='number')args.max_price=Math.min(effectiveHard.max_price,incoming.max_price);if(effectiveHard.max_eta_minutes&&typeof incoming.max_eta_minutes==='number')args.max_eta_minutes=Math.min(effectiveHard.max_eta_minutes,incoming.max_eta_minutes);if(effectiveHard.exclude_allergens)args.exclude_allergens=normalizeAllergens([...effectiveHard.exclude_allergens,...(Array.isArray(incoming.exclude_allergens)?incoming.exclude_allergens as string[]:[])]);}
   if(['add_to_cart','replace_cart_item'].includes(name)&&remembered.memory.preferences.cheaperThan!==undefined){const limit=(Math.round(remembered.memory.preferences.cheaperThan*100)-1)/100;if(limit<=0)return {error:true,details:'No positive price meets the relative price objective'};args.max_price=Math.min(typeof args.max_price==='number'?args.max_price:Infinity,limit);}
-  if(live&&name==='search_restaurants')args=compileSearch(args);
+  if(verified&&name==='search_restaurants')args=compileSearch(args);
   const key=name+':'+stable(args);
   if(name==='search_restaurants'&&searches.has(key))return searches.get(key);
   // An additive tool must not be replayed in a single agent turn. To change
@@ -254,9 +270,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   await complete({text,actions:['orders'],verifiedFallback:true,preservePreview:true,replyFacts:{sessionOrderCount:rows.length}},false,false,true);
  }
  function recordRecommendation(options?:GenieSuggestion[]){
-  const winner=options?.find(d=>d.recommended_reason)??(options?.length===1?options[0]:undefined);
-  if(!winner||!remembered.memory.active?.options.some(d=>d.dish_id===winner.dish_id))return undefined;
-  remembered.memory.recommendation={dishId:winner.dish_id,profileKey,expiresAt:remembered.memory.active.expiresAt};
+  const marked=options?.filter(d=>d.recommended_reason)??[];
+  const winner=marked.length===1?marked[0]:marked.length===0&&options?.length===1?options[0]:undefined;
+  if(!winner||remembered.memory.preferences.browse_city)return undefined;
+  if(remembered.memory.active?.options.some(d=>d.dish_id===winner.dish_id))
+   remembered.memory.recommendation={dishId:winner.dish_id,profileKey,expiresAt:remembered.memory.active.expiresAt};
+  // A historical recommendation is persisted by complete() only after the
+  // comparison's exact candidates have been verified and actually presented.
   return winner.name;
  }
  async function personalizedDiscovery(message:string,args:Record<string,unknown>,options?:Parameters<typeof runDiscovery>[4]){
@@ -326,8 +346,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const explicitSearchEdit=editDiscovery&&isReadRequest;
   const denied=securityIntent(input.message)||securityIntent(message);
   if(denied){recordRefusal(denied);setRoute('security_refusal');await complete(securityReply(denied,lang),false,false);return}
-  const cartMessage=message.replace(/^(?:ok(?:ay)?|sure|hey|hi)[,!.\s]+(?=(?:please )?(?:review|check|inspect|show|view|open|read)\b)/i,'').replace(/^please\s+/i,'');
-  if(cartQuestion.test(cartMessage)&&(!/estimated delivery time/i.test(message)||c.pendingConfirmationId)){
+  if(cartReadRequest(message)&&(!/estimated delivery time/i.test(message)||c.pendingConfirmationId)){
    setRoute('verified_cart_read');
    await complete({...await readCart(call,lang),preservePreview:true,verifiedFallback:true},false,false);return;
   }
@@ -407,6 +426,43 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(orderHistoryQuestion.test(message)){setRoute('verified_order_history');await readOrderHistory();return}
   const tracking=trackingScope(message);
   if(tracking){setRoute('verified_order_tracking');await trackScoped(tracking);return}
+  // Group slots are evaluated before generic budget/quantity/confirmation
+  // handling. A pending group question does not authorize cart operations.
+  if(verified){
+   const groupPending=decision?.kind==='clarify_group'?decision:undefined;
+   const groupBudget=groupPending?(budgetEdit(message)??contextualBudgetEdit(message)):undefined;
+   const groupEta=groupPending?deliveryEdit(message):undefined;
+   if(groupPending&&(groupBudget!==undefined||groupEta!==undefined)){
+    if(groupBudget!==undefined)applyBudgetEdit(remembered.memory,groupBudget);
+    else applyDeliveryEdit(remembered.memory,groupEta!);
+    remembered.memory.decision={...groupPending,expiresAt:Date.now()+5*60_000};
+    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+    invalidateOptions();execution.resolve({action:'clarify'});setRoute('verified_group_clarification');
+    await complete({text:'The explicit search limit was updated; group information is still needed.',verifiedFallback:true},false,false);return;
+   }
+   const group=groupClarification(remembered.memory,message,profileKey);
+   if(group){
+    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+    invalidateOptions();
+    if(group==='declined'){
+     execution.resolve({action:'clarify'});setRoute('verified_group_clarification');
+     await complete({text:localCopy(lang,'Group search cancelled. Your cart, saved profile and existing dietary restrictions are unchanged.','समूह खोज रद्द हुई। कार्ट, सहेजी प्रोफ़ाइल और मौजूदा आहार सीमाएँ नहीं बदलीं।','ಗುಂಪಿನ ಹುಡುಕಾಟ ರದ್ದಾಗಿದೆ. ಕಾರ್ಟ್, ಉಳಿಸಿದ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಆಹಾರ ನಿರ್ಬಂಧಗಳು ಬದಲಾಗಿಲ್ಲ.'),verifiedFallback:true},false,false);return;
+    }
+    if(group==='ask'){
+     execution.resolve({action:'clarify'});setRoute('verified_group_clarification');
+     await complete({text:'Group information is needed.',verifiedFallback:true},false,false);return;
+    }
+    const unknown=unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]);
+    if(unknown.length){recordRefusal('allergy');await complete(coverageReply(lang,unknown),false,false);return;}
+    const conflict=categoryConflict();
+    if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
+    execution.resolve({action:'search'});setRoute('verified_group_search');
+    const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+    await recover(result);
+    result.text=localCopy(lang,'Each option is a quote for one portion per person of the same dish, including delivery. No cart items were added.','हर विकल्प में एक ही व्यंजन का प्रति व्यक्ति एक हिस्सा और डिलीवरी शामिल है। कार्ट में कुछ नहीं जोड़ा।','ಪ್ರತಿ ಆಯ್ಕೆಯಲ್ಲಿ ಒಂದೇ ತಿನಿಸಿನ ಪ್ರತಿ ವ್ಯಕ್ತಿಗೆ ಒಂದು ಭಾಗ ಮತ್ತು ವಿತರಣೆ ಸೇರಿದೆ. ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.')+'\n\n'+result.text;
+    await complete(result,false,false);return;
+   }
+  }
   if(checkoutConfirm&&!c.pendingConfirmationId){
    // Explicit reconfirmation after a decline generates a fresh, verified
    // preview only. It never grants consent for the newly created preview.
@@ -438,7 +494,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    await complete({text,actions:['cart'],verifiedFallback:true},false,false,true);return;
   }
   if(!priorOptions)invalidateOptions();
-  if(!live&&Object.keys(extractConstraints([message])).length&&!refinementIntent(message)&&!isDiscovery(message))invalidateOptions();
+  if(!verified&&Object.keys(extractConstraints([message])).length&&!refinementIntent(message)&&!isDiscovery(message))invalidateOptions();
   if(wantsMenuPreview(message,history.at(-1)?.menuClosed===true)&&!unsupportedExclusion(message)){
    applySearchPlan(remembered.memory,{action:'search'},message,priorOptions??earlier);
    hard=mergeConstraints(remembered.memory.sticky,remembered.memory.task);
@@ -482,18 +538,24 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(sessionOrderQuestion(message)){
    setRoute('verified_session_order_receipts');await readSessionOrders();return;
   }
-  if(live&&(originalBudgetQuestion.test(message)||currentBudgetQuestion.test(message)||restrictionQuestion.test(message))){
+  if(verified&&(originalBudgetQuestion.test(message)||currentBudgetQuestion.test(message)||restrictionQuestion.test(message))){
    setRoute('verified_memory_recall');await complete(recall(originalBudgetQuestion.test(message)),false,false);return;
   }
 
-  const revisedBudget=live?budgetEdit(message):undefined;
-  const revisedEta=live?deliveryEdit(message,Boolean(decision?.kind==='clarify_eta'||decision?.kind==='clarify_constraint')):undefined;
+  const activeMeal=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?activeMealTurn(history):undefined;
+  const priorBundleRequest=activeMeal?.mealRequest;
+  const revisedBudget=verified?(budgetEdit(message)??(priorBundleRequest||remembered.memory.searching||decision?.kind==='clarify_budget'?contextualBudgetEdit(message,decision?.kind==='clarify_budget'):undefined)):undefined;
+  const revisedEta=verified?deliveryEdit(message,Boolean(decision?.kind==='clarify_eta'||decision?.kind==='clarify_constraint')):undefined;
   if(revisedBudget!==undefined||revisedEta!==undefined){
    // Explicit edits replace this chat's corresponding limit, not its other
    // restrictions or the saved account cap. Never run an ordering action here.
    if(revisedBudget!==undefined)applyBudgetEdit(remembered.memory,revisedBudget);
    else applyDeliveryEdit(remembered.memory,revisedEta!);
    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+   if(priorBundleRequest){
+    execution.resolve({action:'meal_plan'});setRoute('verified_meal_plan');invalidateOptions();
+    await complete({...await runMealPlan(priorBundleRequest,call,lang),mealRequest:priorBundleRequest,verifiedFallback:true},false,false);return;
+   }
    execution.resolve({action:'search'});setRoute('verified_constraint_edit');invalidateOptions();
    const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
    const outcome=await runDiscovery('Find food',call,lang,args);
@@ -504,9 +566,21 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    await complete(outcome,false,false);return;
   }
 
+  // An ambiguous change of mind is never permission to change a filter,
+  // modify a cart, or confirm an outstanding checkout.
+  if(verified&&/^(?:actually[, ]+)?(?:i (?:have )?changed my mind|i've changed my mind|i want to change something|can we change something)[.!?]*$/i.test(message)){
+   remembered.memory.pendingAlternative=false;offerDecision(remembered.memory,profileKey,'clarify_change');
+   invalidateOptions();execution.resolve({action:'clarify'});setRoute('verified_context_clarification');
+   await complete({text:'Please choose what to change.',verifiedFallback:true},false,false);return;
+  }
+  if(verified&&/^(?:(?:find|show me|suggest|recommend|i want|i need) )?(?:something|food|a meal) (?:healthy and tasty|tasty and healthy|healthy)[.!?]*$/i.test(message)){
+   execution.resolve({action:'clarify'});setRoute('verified_context_clarification');
+   remembered.memory.decision=null;
+   await complete({text:localCopy(lang,'The catalogue does not verify nutrition or healthiness. I can check dietary labels, allergens, price and spice. Which preference matters to you most?','कैटलॉग पोषण या स्वास्थ्य लाभ की पुष्टि नहीं करता। आहार, एलर्जी, कीमत और तीखापन जाँच सकता हूँ। कौन सी पसंद सबसे ज़रूरी है?','ಕ್ಯಾಟಲಾಗ್ ಪೌಷ್ಟಿಕತೆ ಅಥವಾ ಆರೋಗ್ಯಕರತೆಯನ್ನು ಖಚಿತಪಡಿಸುವುದಿಲ್ಲ. ಆಹಾರ, ಅಲರ್ಜಿ, ಬೆಲೆ ಮತ್ತು ಖಾರವನ್ನು ಪರಿಶೀಲಿಸಬಹುದು. ಯಾವ ಆದ್ಯತೆ ನಿಮಗೆ ಮುಖ್ಯ?'),verifiedFallback:true},false,false);return;
+  }
   // Resolve an outstanding typed clarification before checkout or model routing.
   // An explicit field answer is not a new ambiguous intent.
-  if(live&&remembered.memory.searching&&/^(?:which|what)\b.{0,65}\b(?:requirement|constraint|filter|limit)s?\b.{0,40}\b(?:limiting|blocking|preventing|too strict)\b/i.test(message)){
+  if(verified&&remembered.memory.searching&&/^(?:which|what)\b.{0,65}\b(?:requirement|constraint|filter|limit)s?\b.{0,40}\b(?:limiting|blocking|preventing|too strict)\b/i.test(message)){
    setRoute('llm_diagnose');
    remembered.memory.decision=null;
    const outcome=await diagnoseConstraints();
@@ -514,24 +588,24 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    // Diagnosis itself uses a copy and does not apply any proposed search change.
    return;
   }
-  if(live&&remembered.memory.searching&&!decision&&/^(?:spice|heat|spiciness)(?: level)?[.!?]*$/i.test(message)){
+  if(verified&&remembered.memory.searching&&!decision&&/^(?:spice|heat|spiciness)(?: level)?[.!?]*$/i.test(message)){
    offerDecision(remembered.memory,profileKey,'clarify_spice');
    setRoute('llm_clarification');
    await complete({text:'A spice preference is needed.',verifiedFallback:true},false,false);return;
   }
-  if(live&&decision&&!checkoutConfirm&&(!plainYes||clarification(decision))){
+  if(verified&&decision&&clarification(decision)&&!checkoutConfirm){
    const response=resolveClarification(remembered.memory,decision,message,profileKey);
    if(response==='ask'){setRoute('llm_clarification');await complete({text:'The user is choosing a search preference. A validated clarification question follows; no filter was changed.',verifiedFallback:true},false,false);return}
    if(response==='declined'){await complete({text:declinedDecision(lang),verifiedFallback:true},false,false);return}
-   if(response==='search'){hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);remembered.memory.searching=true;invalidateOptions();setRoute('llm_clarification_resolved');const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));await recover(result);await complete(result);return}
+   if(response==='search'){hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);remembered.memory.searching=true;invalidateOptions();setRoute('llm_clarification_resolved');execution.resolve({action:'search'});const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));await recover(result);await complete(result,false,false);return}
   }
-  if(decision&&!checkoutConfirm&&(!live||!clarification(decision))&&(plainYes||negative.test(message)||explicitRestore(message)&&decision.kind==='restore_price')){
+  if(decision&&!checkoutConfirm&&(!verified||!clarification(decision))&&(plainYes||negative.test(message)||explicitRestore(message)&&decision.kind==='restore_price')){
    const accepted=plainYes||explicitRestore(message);remembered.memory.decision=null;
    if(!accepted){await complete({text:declinedDecision(lang),verifiedFallback:true});return}
    if(decision.kind==='clarify_constraint'){offerDecision(remembered.memory,profileKey,'clarify_constraint');await complete({text:clarifyConstraint(lang)});return}
    hard=applyDecision(remembered.memory,decision);setRoute('constraint_followup');remembered.memory.searching=true;invalidateOptions();
    const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
-   if(result.noMatches){if(live)await recover(result);else{const question=await recoveryQuestion(remembered.memory,hard,user.budgetPaise/100,profileKey,earlier,(args,eta)=>call('search_restaurants',args,eta),lang);if(question)result.text=question}}
+   if(result.noMatches){if(verified)await recover(result);else{const question=await recoveryQuestion(remembered.memory,hard,user.budgetPaise/100,profileKey,earlier,(args,eta)=>call('search_restaurants',args,eta),lang);if(question)result.text=question}}
    await complete(result);return;
   }
   // A different request supersedes a pending search decision.
@@ -540,7 +614,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(requestedEta&&remembered.memory.searching){
    hard=applyDecision(remembered.memory,{kind:'extend_eta',eta:requestedEta,profileKey,expiresAt:Date.now()+1});invalidateOptions();setRoute('constraint_followup');
    const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
-   if(live)await recover(result);await complete(result);return;
+   if(verified)await recover(result);await complete(result);return;
   }
   if(explicitRestore(message)&&earlier&&remembered.memory.preferences.cheaperThan!==undefined){
    offerDecision(remembered.memory,profileKey,'restore_price');await complete({text:restoreQuestion(lang)});return;
@@ -561,18 +635,18 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    if(order?.order_id){remembered.memory.sessionOrderIds=[...new Set([...(remembered.memory.sessionOrderIds??[]),order.order_id])].slice(-100);memoryToSave=remembered.memory as Prisma.InputJsonValue;invalidateOptions();emit('actions',['orders'])}
    emit('text',{delta:t});await persist(t);return;
   }
-  if(live&&/\b(?:under|below|within|up to|budget(?: of)?)\s*₹?\s*0+(?:\.0+)?(?![\d.])(?=\s*(?:rs\.?|rupees?\b|inr\b|₹|[.!?]|$))/i.test(message)){
+  if(verified&&/\b(?:under|below|within|up to|budget(?: of)?)\s*₹?\s*0+(?:\.0+)?(?![\d.])(?=\s*(?:rs\.?|rupees?\b|inr\b|₹|[.!?]|$))/i.test(message)){
    await complete({text:tr(lang,'The search needs a positive budget. What total in rupees should I use?'),replyFacts:{invalidBudget:true},verifiedFallback:true});return;
   }
-  if(live&&unsupportedExclusion(message)){await complete(exclusionReply(lang),false,false);return}
-  if(live&&unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return}
-  if(live&&plainYes&&!c.pendingConfirmationId&&priorOptions?.length){
+  if(verified&&unsupportedExclusion(message)){await complete(exclusionReply(lang),false,false);return}
+  if(verified&&unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return}
+  if(verified&&plainYes&&!c.pendingConfirmationId&&priorOptions?.length){
    await complete({text:tr(lang,'Choose a current dish card or say add followed by its exact name. Your cart is unchanged.'),verifiedFallback:true},false,false);return;
   }
   // Prefer bounded, complete catalogue requests to an unnecessary provider
   // round trip. Only fresh turns qualify: active references, cart changes and
   // pending decisions must keep their existing context-aware handlers.
-  const structured=live&&!history.length&&!cityRequest&&!c.pendingConfirmationId&&!input.message.includes('?')?structuredCatalogueIntent(message):null;
+  const structured=verified&&!history.length&&!cityRequest&&!c.pendingConfirmationId&&!input.message.includes('?')?structuredCatalogueIntent(message):null;
   if(structured){
    if(namedAllergyConflict(structured,[...user.allergens,...(hard.exclude_allergens??[])])){
     recordRefusal('allergy');setRoute('verified_named_allergen_refusal');
@@ -599,7 +673,99 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     await complete({...outcome,verifiedFallback:true},false,false);return;
    }
   }
-  if(live){
+  if(verified&&referenceComparison(message)&&!remembered.memory.preferences.browse_city&&!activeMeal?.mealRequest&&!activeMeal?.plans?.length){
+   const options=presentedOptions(priorState.memory,profileKey)?.options??priorOptions??earlier;
+   if(options?.length){
+    const comparisonGoal=comparisonIntent(message)??'value';
+    const historical=options.some(d=>!priorOptions?.some(p=>p.dish_id===d.dish_id&&(p.quantity??1)===(d.quantity??1)));
+    // A historical comparison is read-only; remove only relative search
+    // objectives on a copy, never the explicit budget, ETA or food restrictions.
+    const scope=historical?{...remembered.memory,preferences:{...remembered.memory.preferences,cheaperThan:undefined,fasterThan:undefined}}:remembered.memory;
+    const recommend=comparisonGoal==='value';
+    execution.resolve({action:recommend?'recommend':'compare'});setRoute(recommend?'verified_reference_recommendation':'verified_reference_comparison');
+    const outcome=options.length===1
+     ?await (async()=>{const fresh=await refreshOption(options[0],scope,hard,call);return fresh?{suggestions:[fresh],text:fresh.name+' — ₹'+fresh.total_price+' · '+fresh.eta_minutes+' min'}:{text:staleChoice(lang).text}})()
+     :await compareDishes(message,comparisonGoal,options,scope,hard,call,lang);
+    const winner=recordRecommendation(outcome.suggestions);
+    if(!outcome.suggestions?.length){remembered.memory.presentation=null;remembered.memory.lastRecommendation=null;remembered.memory.recommendation=null}
+    const note=historical&&outcome.suggestions?.length?localCopy(lang,'These are rechecked earlier options, not new cheaper results. If you choose one, I will verify it again before adding.','ये पहले के दोबारा जाँचे गए विकल्प हैं, नए सस्ते परिणाम नहीं। चुनने पर जोड़ने से पहले फिर जाँचूँगा।','ಇವು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿದ ಹಿಂದಿನ ಆಯ್ಕೆಗಳು, ಹೊಸ ಕಡಿಮೆ ಬೆಲೆಯ ಫಲಿತಾಂಶಗಳಲ್ಲ. ಆರಿಸಿದರೆ ಸೇರಿಸುವ ಮೊದಲು ಮತ್ತೆ ಪರಿಶೀಲಿಸುತ್ತೇನೆ.')+'\n\n':'';
+    await complete({...outcome,text:note+outcome.text,comparedDishes:outcome.suggestions,suggestions:historical?outcome.suggestions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true,preservePreview:true},historical,false,true);return;
+   }
+  }
+  if(verified){
+   // Meal dialogue has priority over generic dish refinement/review. A failed
+   // complete meal quote is still a meal request, never an empty cart quote.
+   const preceding=activeMeal??history.at(-1);
+   const selectedBundle=planChoice(message);
+   if(selectedBundle&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
+    setRoute('meal_selection');execution.resolve({action:'meal_select'});invalidateOptions();
+    await complete(await chooseMeal(preceding?.plans?.[Number(selectedBundle)-1],call,lang),false,false);return;
+   }
+   const mealContext=!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city&&preceding?.role==='assistant'?mealFollowup(message,preceding.mealRequest):null;
+   const fullMealRequest=!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?parsePlan(message):null;
+   // A counted course cannot be silently reduced to a one-portion-per-person
+   // model plan if the full grammar is unrecognized.
+   if(!mealContext&&!fullMealRequest&&(isPlanIntent(message)||Boolean(preceding?.mealRequest&&/^(?:please |can you |could you )?(?:make it|use|change (?:the )?quantity to)\b/i.test(message)))&&explicitCourseCounts(message)&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
+    setRoute('verified_meal_plan');execution.resolve({action:'clarify'});
+    await complete({...clarifyPlan(lang),verifiedFallback:true},false,false);return;
+   }
+   if(mealContext||fullMealRequest){
+    setRoute('verified_meal_plan');execution.resolve({action:'meal_plan'});
+    const outcome=mealContext?await followMeal(mealContext,preceding?.plans,call,lang):{...await runMealPlan(fullMealRequest!,call,lang),mealRequest:fullMealRequest!};
+    await complete({...outcome,verifiedFallback:true},false,false);return;
+   }
+
+   const semantic=semanticRefinement(message);
+   if(semantic&&remembered.memory.searching&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
+    const cart=await call('view_cart',{});
+    if(Array.isArray(cart?.items)&&!cart.items.length){
+     const revised=applySemanticRefinement(remembered.memory,semantic,priorOptions??earlier);
+     if(revised.kind!=='applied'){
+      setRoute('verified_semantic_clarification');execution.resolve({action:'clarify'});
+      const field=revised.field==='eta'?'delivery time':revised.field==='price'?'delivered price':'spice level';
+      const prompt=revised.kind==='missing'
+       ?'I need a previous verified option to compare '+field+'. Which dish or absolute limit should I use?'
+       :'The requested '+field+' cannot be reduced or increased further within the available comparison range. What target would you prefer?';
+      await complete({text:tr(lang,prompt),verifiedFallback:true,preservePreview:true},false,false);return;
+     }
+     setRoute('verified_semantic_refinement');execution.resolve({action:'search'});
+     hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+     const conflict=categoryConflict();
+     if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
+     remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+     invalidateOptions();
+     const outcome=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+     await recover(outcome);
+     if(revised.filling)outcome.text=localCopy(lang,'The catalogue can verify spice, price and ETA, but does not verify how filling a dish is.','कैटलॉग तीखापन, कीमत और डिलीवरी समय सत्यापित करता है, लेकिन पेट भरने की पुष्टि नहीं करता।','ಕ್ಯಾಟಲಾಗ್ ಖಾರ, ಬೆಲೆ ಮತ್ತು ವಿತರಣಾ ಸಮಯವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ, ಆದರೆ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬುತ್ತದೆ ಎಂಬುದನ್ನು ಅಲ್ಲ.')+'\n\n'+outcome.text;
+     await complete({...outcome,verifiedFallback:true},false,false);return;
+    }
+   }
+
+   const pairRequest=explicitPairComparison(message),pairPick=pairRecommendation(message);
+   if(pairRequest||pairPick){
+    setRoute(pairPick?'verified_pair_recommendation':'verified_pair_comparison');execution.resolve({action:pairPick?'recommend':'compare'});
+    const pair=comparedPair(priorState.memory,profileKey);
+    const options=remembered.memory.preferences.browse_city?undefined:pairRequest?priorOptions:pair?.options;
+    const outcome=await compareDishes(pairRequest?message:'compare','value',options,remembered.memory,hard,call,lang);
+    rememberComparison(remembered.memory,outcome.suggestions,profileKey);
+    const winner=pairPick?recordRecommendation(outcome.suggestions):undefined;
+    await complete({...outcome,comparedDishes:outcome.suggestions,suggestions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true,preservePreview:true},false,false,true);return;
+   }
+   const replacePair=!input.message.includes('?')?comparisonReplacement(message):null;
+   if(replacePair&&!remembered.memory.preferences.browse_city){
+    setRoute('verified_comparison_replace');execution.resolve({action:'replace'});
+    const cart=await call('view_cart',{});
+    const source=Array.isArray(cart?.items)&&cart.items.length===1?cart.items[0]:undefined;
+    const target=source?comparedReplacement(priorState.memory,profileKey,source.dish_id,replacePair.runnerUp):undefined;
+    const fresh=target&&source?await refreshOption({...target,quantity:source.quantity},remembered.memory,hard,call):null;
+    if(fresh&&source){
+     const updated=await call('replace_cart_item',{cart_item_id:source.cart_item_id,dish_id:fresh.dish_id,quantity:source.quantity,expected_version:cart.version,...(remembered.memory.preferences.spice_level?{spice_level:remembered.memory.preferences.spice_level}:{})});
+     if(Array.isArray(updated?.items)){
+      remembered.memory.comparison=null;invalidateOptions();await complete(await previewCart(call,lang),false,false);return;
+     }
+    }
+    await complete({text:localCopy(lang,'I could not verify the requested comparison replacement for the current single-item cart. The cart is unchanged. Choose a current dish or ask for a new comparison.','वर्तमान एक-वस्तु कार्ट के लिए तुलना का बदली व्यंजन सत्यापित नहीं हुआ। कार्ट नहीं बदला। नई तुलना या व्यंजन चुनें।','ಪ್ರಸ್ತುತ ಒಂದು ತಿನಿಸಿನ ಕಾರ್ಟ್‌ಗೆ ಹೋಲಿಕೆಯ ಬದಲಿ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಹೊಸ ಹೋಲಿಕೆ ಅಥವಾ ತಿನಿಸನ್ನು ಆರಿಸಿ.'),actions:['cart'],verifiedFallback:true,preservePreview:true},false,false,true);return;
+   }
    if(betterRating(message)){
     execution.resolve({action:'search'});setRoute('verified_rating_refinement');
     const anchor=focusedOption(priorState.memory,profileKey)??recommendedOption(priorState.memory,profileKey);
@@ -717,7 +883,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     const winner=recordRecommendation(outcome.suggestions);
     await complete({...outcome,comparedDishes:outcome.suggestions,suggestions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true,preservePreview:true},false,false,true);return;
    }
-   if(/^(?:preview(?: my| the)? (?:cart|order)|review(?: my| the)? order|checkout|check out)[.!?]*$/i.test(message)){
+   if(checkoutPreviewRequest(message)){
     setRoute('verified_checkout_preview');await complete(await previewCart(call,lang),false,false);return;
    }
    if(pendingReviewMutation(message,priorState.memory,profileKey)){
@@ -735,12 +901,6 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     await complete({...outcome,verifiedFallback:true},Boolean(review.historical),!why&&Boolean(outcome.reviewedDishes?.length));return;
    }
    remembered.memory.reviewChoice=null;
-   const fullMealRequest=parsePlan(message);
-   if(fullMealRequest){
-    setRoute('verified_meal_plan');
-    const outcome=await runMealPlan(fullMealRequest,call,lang);
-    await complete({...outcome,verifiedFallback:true});return;
-   }
    const known=explicitSearchEdit?null:knownDiscovery(message);
    if(known){
     applyKnownDiscovery(remembered.memory,known);hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
@@ -751,15 +911,70 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     await recover(result);await complete(result,false,!result.replyFacts?.listing);return;
    }
   }
-  const selected=live?selectionWithFocus(message,priorOptions,priorState.memory,profileKey):null;
-  if(live&&(selected||isChoice(message))){
+  // Resolve explicit natural-language references before asking a provider.
+  // Historical references do not reactivate a card or confer write authority.
+  const reference=verified&&!remembered.memory.preferences.browse_city?rememberedSelection(message,priorState.memory,profileKey):undefined;
+  if(reference){
+   if(reference.kind==='clarify'){
+    setRoute('review_clarification');
+    const names=reference.options.slice(0,6).map(d=>d.name+' — '+d.restaurant_name+' · ₹'+d.total_price);
+    await complete({text:localCopy(lang,'Which exact dish do you want to add? Your cart is unchanged.','कौन सा व्यंजन जोड़ना है? कार्ट नहीं बदला।','ಯಾವ ತಿನಿಸನ್ನು ಸೇರಿಸಬೇಕು? ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.')+(names.length?'\n\n'+names.join('\n'):''),verifiedFallback:true,preservePreview:true},false,false,true);return;
+   }
+   const {option,historical,relativeReference}=reference;
+   execution.resolve({action:'select'});setRoute(historical?'verified_historical_selection':'verified_current_selection');
+   // Choosing an explicitly identified earlier dish supersedes a relative
+   // cheaper/faster *search objective*, but never a numerical user limit,
+   // profile cap, spice, dish diet, or allergy. "The cheaper one" still
+   // requires the active relative price target.
+   const supersede=historical&&!relativeReference;
+   const preferences=remembered.memory.preferences;
+   const freshMemory=supersede?{...remembered.memory,preferences:{...preferences,cheaperThan:undefined,fasterThan:undefined}}:remembered.memory;
+   const fresh=await refreshOption(option,freshMemory,hard,call);
+   if(!fresh){
+    await complete({text:localCopy(lang,'I found your reference to '+option.name+', but it is no longer verified under your current restrictions or availability. Your cart is unchanged. Ask for fresh options.','वह विकल्प वर्तमान सीमाओं या उपलब्धता में सत्यापित नहीं हुआ। कार्ट नहीं बदला।','ಆ ಆಯ್ಕೆ ಪ್ರಸ್ತುತ ಮಿತಿಗಳು ಅಥವಾ ಲಭ್ಯತೆಯಲ್ಲಿ ಪರಿಶೀಲಿಸಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.') ,verifiedFallback:true,preservePreview:true},false,false,true);return;
+   }
+   if(historical&&(fresh.total_price>option.total_price||fresh.eta_minutes>option.eta_minutes)){
+    // Require a new explicit choice when an earlier quote worsens.
+    rememberPresentation(remembered.memory,[fresh],profileKey);
+    await complete({text:localCopy(lang,'The earlier quote changed: '+fresh.name+' now costs ₹'+fresh.total_price+' including delivery, estimated '+fresh.eta_minutes+' minutes. Ask me to add it again if that works for you. Nothing was added.','पहले का भाव बदल गया है। स्वीकार हो तो फिर जोड़ने को कहें।','ಹಿಂದಿನ ದರ ಬದಲಾಗಿದೆ. ಒಪ್ಪಿದರೆ ಮತ್ತೆ ಸೇರಿಸಲು ಕೇಳಿ.')+'\n\n'+fresh.name+' · ₹'+fresh.total_price+' · '+fresh.eta_minutes+' min',suggestions:[fresh],verifiedFallback:true,preservePreview:true},true,false,true);return;
+   }
+   const keep=preferences.cheaperThan,keepFaster=preferences.fasterThan;
+   if(supersede){delete preferences.cheaperThan;delete preferences.fasterThan;}
+   try{
+    // The existing addChoice requires a cart read and the execution graph
+    // requires a fresh search receipt and optimistic version. Checkout is
+    // preview-only; no path here can place an order.
+    let cartSubtotal:number|undefined;
+    const selectionCall=async(name:string,args:Record<string,unknown>)=>{
+     if(historical&&name==='add_to_cart'&&cartSubtotal!==undefined)
+      args={...args,max_price:Math.round((cartSubtotal+fresh.total_price)*100)/100};
+     const receipt=await call(name,args);
+     if(name==='view_cart'&&typeof receipt?.subtotal==='number'&&Number.isFinite(receipt.subtotal)&&receipt.subtotal>=0)cartSubtotal=receipt.subtotal;
+     return receipt;
+    };
+    const result=await addChoice(fresh.dish_id,selectionCall,lang,fresh.quantity??1,preferences.spice_level);
+    if(mutationSucceeded){
+     invalidateOptions();
+     if(supersede&&(keep!==undefined||keepFaster!==undefined)){
+      result.text=localCopy(lang,'You chose the earlier verified option; the relative search target was cleared. Your original restrictions remain.','आपने पहले का सत्यापित विकल्प चुना; मूल सीमाएँ बनी हैं।','ಹಿಂದಿನ ಪರಿಶೀಲಿಸಿದ ಆಯ್ಕೆ ಆರಿಸಲಾಗಿದೆ; ಮೂಲ ಮಿತಿಗಳು ಉಳಿದಿವೆ.')+'\n\n'+result.text;
+     }
+    }
+    if(supersede&&!mutationSucceeded){if(keep!==undefined)preferences.cheaperThan=keep;if(keepFaster!==undefined)preferences.fasterThan=keepFaster;}
+    await complete(result,false,false,true);
+   }finally{
+    if(supersede&&!mutationSucceeded){if(keep!==undefined)preferences.cheaperThan=keep;if(keepFaster!==undefined)preferences.fasterThan=keepFaster;}
+   }
+   return;
+  }
+  const selected=verified?selectionWithFocus(message,priorOptions,priorState.memory,profileKey):null;
+  if(verified&&(selected||isChoice(message))){
    const option=selected;
    if(!option){await complete(staleChoice(lang));return}
    const fresh=await refreshOption(option,remembered.memory,hard,call);
    if(!fresh){invalidateOptions();await complete(staleChoice(lang));return}
    setRoute('verified_current_selection');invalidateOptions();await complete(await addChoice(fresh.dish_id,call,lang,fresh.quantity??1,remembered.memory.preferences.spice_level),false,false);return;
   }
-  const namedDish=live&&c.pendingConfirmationId?namedSelectionTarget(message):undefined;
+  const namedDish=verified&&c.pendingConfirmationId?namedSelectionTarget(message):undefined;
   if(namedDish){
    const cart=await call('view_cart',{});
    if(Array.isArray(cart?.items)&&uniqueNamedSelection(namedDish,cart.items)){
@@ -770,28 +985,34 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   // Exact read-only follow-ups use the verified active batch. The LLM still
   // interprets novel/ambiguous requests, but cannot rewrite a known refinement.
-  if(live&&priorOptions?.length&&comparisonIntent(message)&&/^(?:compare (?:these|the) (?:options|dishes)|compare (?:the )?(?:first|second|third) and (?:first|second|third)(?: options| dishes)?|which (?:is good (?:on|among) these both|one is (?:better|cheaper|faster|less spicy)|dish is better))[.!?]*$/i.test(message)){
+  if(verified&&priorOptions?.length&&comparisonIntent(message)&&/^(?:compare (?:these|the) (?:options|dishes)|compare (?:the )?(?:first|second|third) and (?:first|second|third)(?: options| dishes)?|which (?:is good (?:on|among) these both|one is (?:better|cheaper|faster|less spicy)|dish is better))[.!?]*$/i.test(message)){
    setRoute('dish_comparison');
    const comparison=await compareDishes(message,comparisonIntent(message)!,priorOptions,remembered.memory,hard,call,lang);
+   rememberComparison(remembered.memory,comparison.suggestions,profileKey);
    const winner=/^which\b/i.test(message)?recordRecommendation(comparison.suggestions):undefined;
-   await complete({...comparison,comparedDishes:comparison.suggestions,suggestions:comparison.suggestions?priorOptions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true},false,true,true);return;
+   await complete({...comparison,comparedDishes:comparison.suggestions,suggestions:comparison.suggestions?priorOptions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true},false,false,true);return;
   }
-  const currentSpice=remembered.memory.preferences.spice_level;
-  const reduceHeat=/^(?:can you |could you |please )?(?:dial|turn|tone) down (?:the )?(?:heat|spice)(?: (?:a little|a bit))?[.!?]*$/i.test(message);
+  const currentSpice=priorState.memory.preferences.spice_level;
+  const reduceHeat=relativeHeatFollowup(message)??relativeHeatFollowup(input.message);
   const explicitSpice=spiceFollowup(message)??(reduceHeat?(currentSpice==='extra_hot'?'hot':currentSpice==='hot'?'medium':'mild'):undefined);
-  if(live&&remembered.memory.searching&&(explicitSpice||cheaperFollowup(message))){
+  if(verified&&remembered.memory.searching&&(explicitSpice||cheaperFollowup(message))){
    const cart=await call('view_cart',{});
    if(Array.isArray(cart?.items)&&!cart.items.length){
-    applySearchPlan(remembered.memory,{action:'search',...(explicitSpice?{spice:explicitSpice}:{cheaper:true})},message,priorOptions??earlier);
+    // This fully consumed relative expression changes only one soft
+    // preference; generic lexical parsing could mistake "less spicy" for hot.
+    if(reduceHeat&&explicitSpice)remembered.memory.preferences.spice_level=explicitSpice;
+    else applySearchPlan(remembered.memory,{action:'search',...(explicitSpice?{spice:explicitSpice}:{cheaper:true})},message,priorOptions??earlier);
     hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
     invalidateOptions();setRoute('constraint_followup');
     const result:PlanOutcome=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
-    await recover(result);await complete(result);return;
+    await recover(result);
+    if(reduceHeat?.filling)result.text=localCopy(lang,'The catalogue can verify spice level, but not portion size or how filling a dish will be.','कैटलॉग तीखेपन की पुष्टि कर सकता है, लेकिन परोसने की मात्रा या पेट भरने की नहीं।','ಕ್ಯಾಟಲಾಗ್ ಖಾರದ ಮಟ್ಟವನ್ನು ಪರಿಶೀಲಿಸಬಹುದು, ಆದರೆ ಭಾಗದ ಗಾತ್ರ ಅಥವಾ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬುತ್ತದೆ ಎಂಬುದನ್ನು ಅಲ್ಲ.')+'\n\n'+result.text;
+    await complete(result,false,false);return;
    }
   }
   const quotedQuantity=portionQuote(input.message);
   const requestedQuantity=quotedQuantity??quantityFollowup(message.replace(/^actually,?\s+/i,''));
-  if(live&&requestedQuantity!==undefined){
+  if(verified&&requestedQuantity!==undefined){
    const quantity=requestedQuantity;
    setRoute(quotedQuantity===undefined?'verified_quantity':'verified_portion_quote');
    const cart=await call('view_cart',{});
@@ -809,11 +1030,21 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     return;
    }
    if(cart.items.length){
+    if(/\bquantity of (?:that|this|the) dish\b/i.test(message)){
+     const active=priorOptions??[];
+     const target=focusedOption(priorState.memory,profileKey)??recommendedOption(priorState.memory,profileKey)??(active.length===1?active[0]:undefined);
+     if(active.length&&!target||target&&cart.items[0]?.dish_id!==target.dish_id){
+      await complete({text:tr(lang,'Which dish should I change the quantity of?'),preservePreview:true,verifiedFallback:true},false,false);return;
+     }
+    }
     const result=await runSimpleOrder('make it '+quantity,undefined,(name,args)=>name==='view_cart'?Promise.resolve(cart):call(name,args),lang,hard);
     if(result){
      if(result.budgetConflict){remembered.memory.preferences.quantity=quantity;remembered.memory.preferences.sort_by='price';delete remembered.memory.preferences.cheaperThan;remembered.memory.pendingAlternative=true;remembered.memory.searching=true;}
      await complete(result,false,false);return;
     }
+   }
+   if(/\b(?:basket|cart) to \w+ portions?\b/i.test(message)&&quotedQuantity===undefined){
+    await complete({...await readCart(()=>Promise.resolve(cart),lang),preservePreview:true,verifiedFallback:true},false,false);return;
    }
    const active=priorOptions??[];
    const item=focusedOption(priorState.memory,profileKey)??recommendedOption(priorState.memory,profileKey)??(active.length===1?active[0]:undefined);
@@ -878,13 +1109,12 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const categorySearch=(requestsNonveg(controls.rest)||requestsEggCategory(controls.rest))&&!/\b(?:place|add|remove|swap|replace|order|track|cancel|confirm|cart|compare|why|what is|ingredients|allergens)\b/i.test(controls.rest)
     &&/\b(?:food|meals?|dish(?:es)?|items?|options?|list|want|need|show|find|recommend|give|looking for|prefer)\b/i.test(message);
 
-   const latestMeal=safeHistory.map(turn=>Boolean(turn.mealRequest||turn.suggestions?.length)).lastIndexOf(true);
-   const priorMeal=latestMeal>=0?safeHistory[latestMeal].mealRequest:undefined;
+   const priorMeal=activeMeal?.mealRequest;
    let plan:LlmPlan;let emptyCart=false;
-   try{const cartContext=await db.cart.findUnique({where:{userId:user.id},select:{items:{take:20,select:{quantity:true,dish:{select:{name:true,spiceLevel:true,pricePaise:true}}}}}});emptyCart=!cartContext?.items.length;const r=await planWithLlm({cart:cartContext?.items.map(i=>({name:i.dish.name,quantity:i.quantity,spice:i.dish.spiceLevel,unitPrice:i.dish.pricePaise/100}))??[],message,originalMessage:input.message,savedPreferences,focusedId:focusedOption(priorState.memory,profileKey)?.dish_id,recommendedId:recommendedOption(priorState.memory,profileKey)?.dish_id,originalBudget:remembered.memory.originalBudget,mealRequest:priorMeal,language:lang,profile:{diet:user.diet,allergens:user.allergens,city:user.city,budget:user.budgetPaise/100},constraints:hard,preferences:publicSearchPreferences(remembered.memory.preferences),pendingQuestion:decision?{kind:decision.kind,eta:decision.eta,spice:decision.spice}:null,active:priorOptions?.map(candidateFacts)??[],batches:batches.map(b=>b.slice(0,6).map(candidateFacts)),history:safeHistory.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,600)}))},inference);plan=r.plan;emit('model_status',{stage:'planner',status:'ok',action:plan.action})}
+   try{const cartContext=await db.cart.findUnique({where:{userId:user.id},select:{items:{take:20,select:{quantity:true,dish:{select:{name:true,spiceLevel:true,pricePaise:true}}}}}});emptyCart=!cartContext?.items.length;const r=await planWithLlm({cart:cartContext?.items.map(i=>({name:i.dish.name,quantity:i.quantity,spice:i.dish.spiceLevel,unitPrice:i.dish.pricePaise/100}))??[],message,originalMessage:input.message,savedPreferences,focusedId:focusedOption(priorState.memory,profileKey)?.dish_id,recommendedId:recommendedOption(priorState.memory,profileKey)?.dish_id,originalBudget:remembered.memory.originalBudget,mealRequest:priorMeal,language:lang,profile:{diet:user.diet,allergens:user.allergens,city:user.city,budget:user.budgetPaise/100},constraints:hard,preferences:publicSearchPreferences(remembered.memory.preferences),pendingQuestion:decision?(clarification(decision)?clarificationFacts(decision):{kind:decision.kind,eta:decision.eta,spice:decision.spice}):null,active:priorOptions?.map(candidateFacts)??[],batches:batches.map(b=>b.slice(0,6).map(candidateFacts)),history:safeHistory.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,600)}))},inference);plan=r.plan;emit('model_status',{stage:'planner',status:'ok',action:plan.action})}
    catch(e){
     const reason=providerFailure(e);
-    setRoute('llm_planner_unavailable');emit('model_status',{stage:'planner',status:'provider_or_schema_error',reason});
+    setRoute('llm_planner_unavailable');emit('model_status',{stage:'planner',status:'provider_or_schema_error',reason,...(e instanceof InferenceError&&e.retryAfterMs!==undefined?{retryAfterMs:e.retryAfterMs}:{})});
     // Safe read-only service continuity for an unambiguous cart/help request.
     // No search or mutation is inferred if the planner fails.
     const help=guideReply(input.message,lang)??guideReply(message,lang);
@@ -973,10 +1203,11 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      const historical=verified.some(d=>!priorOptions?.some(p=>p.dish_id===d.dish_id));
      const outcome=verified.length>=2?await compareDishes('compare',plan.goal??'value',verified,comparisonMemory,hard,call,lang):{text:verified.length?tr(lang,'One verified candidate remains. Choose its card or explicitly ask to add it.') :tr(lang,'No referenced candidate currently meets the constraints. Ask me to find fresh options.'),verifiedFallback:true,suggestions:verified};
      const comparedDishes=outcome.suggestions;
+     if(plan.action==='compare')rememberComparison(remembered.memory,comparedDishes,profileKey);
      const asksForRecommendation=plan.action==='recommend'||/^which\b/i.test(message)&&comparisonIntent(message)!==null;
-     const winner=asksForRecommendation&&!historical?recordRecommendation(comparedDishes):undefined;
+     const winner=asksForRecommendation?recordRecommendation(comparedDishes):undefined;
      const cards=historical?comparedDishes:comparedDishes?.length?priorOptions:undefined;
-     await complete({...outcome,comparedDishes,suggestions:cards,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true},historical,plan.action!=='recommend',true);return;
+     await complete({...outcome,comparedDishes,suggestions:cards,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true},historical,false,true);return;
     }
     case 'select':{
      const option=selectionWithFocus(message,priorOptions,priorState.memory,profileKey)
@@ -1016,7 +1247,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     case 'cart_quote':case 'cart':await complete({...await readCart(call,lang),preservePreview:true,verifiedFallback:true});return;
     case 'recall':await complete(recall(),false,false);return;
     case 'dismiss_suggestions':{
-     invalidateOptions();remembered.memory.lastSuccessful=null;remembered.memory.referenceHistory=[];
+     invalidateOptions();remembered.memory.lastSuccessful=null;remembered.memory.referenceHistory=[];remembered.memory.lastRecommendation=null;remembered.memory.comparison=null;
      await complete({text:'The remembered suggestion batches were cleared. Saved settings and chat constraints are still in effect.',replyFacts:{suggestionsCleared:true},verifiedFallback:true});return;
     }
     case 'preview':await complete(/\b(?:review|preview|checkout|check out|confirm|place order)\b/i.test(message)?await previewCart(call,lang):await readCart(call,lang));return;
@@ -1047,6 +1278,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      return;
    }
   }
+  if(verified&&!live){setRoute('verified_offline_unresolved');const guide=guideReply(message,lang);await complete(guide??{text:tr(lang,'I need more information to safely finish that request. No order was placed.'),preservePreview:true},false,false);return}
   if(process.env.NODE_ENV==='production'&&process.env.GENIE_AGENT_MODE!=='offline'){setRoute('llm_not_configured');await complete({text:tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.')},false,false);return}
   const guide=guideReply(message,lang);if(guide){setRoute('app_guidance');await complete(guide);return}
   if(/^review[.!?]*$/i.test(message)){await complete(await readCart(call,lang));return}
@@ -1056,7 +1288,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const removal=await removeRequest(message,call,lang);if(removal){invalidateOptions();await complete(removal);return}
   const unsupported=unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]);
   if(unsupported.length){invalidateOptions();recordRefusal('allergy');setRoute('security_refusal');await complete(coverageReply(lang,unsupported));return}
-  if(/^(?:preview(?: my| the)? (?:cart|order)|review(?: my| the)? order|checkout|check out)[.!?]*$/i.test(message)){await complete(await previewCart(call,lang));return}
+  if(checkoutPreviewRequest(message)){await complete(await previewCart(call,lang));return}
   const last=history.at(-1);
   const choice=planChoice(message);
   if(choice){invalidateOptions();setRoute('meal_selection');await complete(await chooseMeal(last?.plans?.[Number(choice)-1],call,lang));return}

@@ -1,3 +1,4 @@
+import {QuotaBudget,type Reservation} from './provider-quota';
 // One process-local admission controller, one inference budget per chat turn.
 // No tool calls, prompts, raw errors or user identifiers are retained here.
 export type Stage='planner'|'narrator';
@@ -12,7 +13,7 @@ function knownUsage(value:unknown):Usage|null{
  return u&&Number.isSafeInteger(u.inputTokens)&&Number.isSafeInteger(u.outputTokens)&&u.inputTokens!>=0&&u.outputTokens!>=0?usageOf(u):null;
 }
 export class InferenceError extends Error{
- constructor(readonly reason:Failure){super(reason);this.name='InferenceError';}
+ constructor(readonly reason:Failure,readonly retryAfterMs?:number){super(reason);this.name='InferenceError';}
 }
 function chain(error:unknown):Record<string,unknown>[]{
  const result:Record<string,unknown>[]=[],seen=new Set<unknown>();
@@ -122,16 +123,43 @@ export class Admission {
  private active=0;
  private nextAllowed=0;
  private cooldown=0;
+ private cooldownReason:'rate_limited'|'provider_unavailable'|'authentication'='provider_unavailable';
+ private readonly quota=new QuotaBudget();
+ private readonly reservations=new Map<symbol,number>();
+ private readonly unavailableModels=new Map<string,number>();
+ observeQuota(value:unknown){
+  const response=(value as {response?:{headers?:unknown}}|null)?.response?.headers;
+  const direct=chain(value).map(e=>e.responseHeaders??e.headers).find(h=>h&&typeof h==='object');
+  const headers=response??direct;if(!headers||typeof headers!=='object')return;
+  const inFlight:Reservation={requests:this.reservations.size,tokens:[...this.reservations.values()].reduce((sum,n)=>sum+n,0)};
+  this.quota.observe(headers as Headers|Record<string,unknown>,inFlight);
+ }
+ unavailableModel(model:string){const until=this.unavailableModels.get(model)??0;if(until<=Date.now()){this.unavailableModels.delete(model);return 0}return until-Date.now()}
+ deferModel(model:string){if(this.unavailableModels.size>=32)this.unavailableModels.delete(this.unavailableModels.keys().next().value!);this.unavailableModels.set(model,Date.now()+300000)}
  constructor(private readonly concurrency=4,private readonly spacingMs=50){}
- defer(ms:number){this.cooldown=Math.max(this.cooldown,Date.now()+ms)}
- blockedFor(){return Math.max(0,this.cooldown-Date.now())}
- async acquire(signal:AbortSignal):Promise<()=>void>{
+ defer(ms:number,reason:'rate_limited'|'provider_unavailable'|'authentication'='provider_unavailable'){
+  const until=Date.now()+ms;
+  if(until>=this.cooldown){this.cooldown=until;this.cooldownReason=reason}
+ }
+ blockedFor(estimate=0){return Math.max(0,this.cooldown-Date.now(),this.quota.wait(estimate))}
+ private reason(estimate=0){return this.quota.wait(estimate)>Math.max(0,this.cooldown-Date.now())?'rate_limited':this.cooldownReason}
+ // A provider-wide cooldown that outlives the turn is not a queue timeout.
+ // Check again inside the queue: another in-flight request can receive a 429.
+ unavailableBefore(deadline:number,preferIndependent=false,estimate=0){
+  const wait=this.blockedFor(estimate),reason=this.reason(estimate);
+  return wait>0&&(reason==='authentication'||wait>=deadline-Date.now()||preferIndependent&&wait>250)?reason:undefined;
+ }
+ async acquire(signal:AbortSignal,deadline=Infinity,preferIndependent=false,estimate=0,model?:string):Promise<()=>void>{
   while(true){
    signal.throwIfAborted();
-   const now=Date.now(),wait=Math.max(this.cooldown,this.nextAllowed)-now;
+   if(model&&this.unavailableModel(model))throw new InferenceError('model_unavailable',this.unavailableModel(model));
+   const reason=this.unavailableBefore(deadline,preferIndependent,estimate);
+   if(reason)throw new InferenceError(reason,this.blockedFor(estimate));
+   const now=Date.now(),wait=Math.max(this.blockedFor(estimate),this.nextAllowed-now);
    if(this.active<this.concurrency&&wait<=0){
-    this.active++;this.nextAllowed=now+this.spacingMs;
-    let released=false;return ()=>{if(!released){released=true;this.active--}};
+    this.active++;this.nextAllowed=now+this.spacingMs;this.quota.reserve(estimate);
+    const reservation=Symbol();this.reservations.set(reservation,Math.max(0,estimate));
+    let released=false;return ()=>{if(!released){released=true;this.active--;this.reservations.delete(reservation)}};
    }
    await delay(Math.max(1,Math.min(50,wait>0?wait:20)),signal);
   }
@@ -140,7 +168,7 @@ export class Admission {
 const admission=new Admission(bounded(process.env.GENIE_LLM_CONCURRENCY,4,1,32),bounded(process.env.GENIE_LLM_SPACING_MS,50,0,5000));
 const secondaryAdmission=new Admission(bounded(process.env.GENIE_LLM_CONCURRENCY,4,1,32),bounded(process.env.GENIE_LLM_SPACING_MS,50,0,5000));
 const breakers:Record<Provider,CircuitBreaker>={groq:new CircuitBreaker(),secondary:new CircuitBreaker()};
-type ScopeOptions={breakers?:Record<Provider,CircuitBreaker>;models?:string[];deadlineMs?:number;attemptMs?:number;maxAttempts?:number;signal?:AbortSignal;admission?:Admission;onAttempt?:(a:Attempt)=>void};
+type ScopeOptions={breakers?:Record<Provider,CircuitBreaker>;models?:string[];deadlineMs?:number;attemptMs?:number;maxAttempts?:number;signal?:AbortSignal;admission?:Admission;secondaryAdmission?:Admission;onAttempt?:(a:Attempt)=>void};
 type RequestContext={model:string;signal:AbortSignal;repair:boolean};
 export class InferenceScope {
  private readonly deadline:number;
@@ -148,6 +176,7 @@ export class InferenceScope {
  private readonly attemptMs:number;
  private readonly maxAttempts:number;
  private readonly limiter?:Admission;
+ private readonly secondaryLimiter:Admission;
  private readonly breakers:Record<Provider,CircuitBreaker>;
  private count=0;
  private successfulModel?:string;
@@ -158,7 +187,7 @@ export class InferenceScope {
   this.attemptMs=options.attemptMs??bounded(process.env.GENIE_LLM_ATTEMPT_MS,7000,100,30000);
   this.maxAttempts=options.maxAttempts??bounded(process.env.GENIE_LLM_MAX_ATTEMPTS,5,1,12);
   this.models=options.models??configuredModels();
-  this.limiter=options.admission;this.breakers=options.breakers??(options.admission?{groq:new CircuitBreaker(),secondary:new CircuitBreaker()}:breakers);this.signal=options.signal;this.onAttempt=options.onAttempt;
+  this.limiter=options.admission;this.secondaryLimiter=options.secondaryAdmission??(options.admission?new Admission(4,0):secondaryAdmission);this.breakers=options.breakers??(options.admission?{groq:new CircuitBreaker(),secondary:new CircuitBreaker()}:breakers);this.signal=options.signal;this.onAttempt=options.onAttempt;
  }
  private guard(){
   if(this.signal?.aborted)throw new InferenceError('cancelled');
@@ -166,23 +195,32 @@ export class InferenceScope {
   if(this.count>=this.maxAttempts)throw new InferenceError('attempt_budget_exhausted');
  }
  private report(a:Attempt){try{const provider=providerOf(a.model);this.onAttempt?.({...a,provider,estimatedCostUSD:estimatedCost(provider,a.usage)})}catch{/* telemetry never changes inference semantics */}}
- async run<T extends {usage:UsageLike}>(stage:Stage,request:(c:RequestContext)=>Promise<T>,validate?:(r:T)=>void):Promise<T>{
+ async run<T extends {usage:UsageLike}>(stage:Stage,request:(c:RequestContext)=>Promise<T>,validate?:(r:T)=>void,estimatedTokens=0):Promise<T>{
   const models=[...new Set([...(this.successfulModel?[this.successfulModel]:[]),...this.models])];
   if(!models.length||models.some(m=>!validModel(m)))throw new InferenceError('provider_request_invalid');
-  let last:Failure='model_unavailable',repair=false,transientRetry=false;
+  let last:Failure='model_unavailable',lastWait:number|undefined,repair=false,transientRetry=false;
+  const estimate=Number.isSafeInteger(estimatedTokens)&&estimatedTokens>=0?estimatedTokens:0;
   for(let index=0;index<models.length;index++){
-   const model=models[index],provider=providerOf(model),limiter=this.limiter??(provider==='groq'?admission:secondaryAdmission),breaker=this.breakers[provider];
+   const model=models[index],provider=providerOf(model),limiter=provider==='groq'?(this.limiter??admission):this.secondaryLimiter,breaker=this.breakers[provider];
    const independent=models.slice(index+1).some(m=>providerOf(m)!==provider);
    for(;;){
     this.guard();
-    if(breaker.blocked()||independent&&limiter.blockedFor()>250){last='provider_unavailable';break}
+    const modelCooldown=limiter.unavailableModel(model);
+    if(modelCooldown){last='model_unavailable';lastWait=modelCooldown;break}
+    const cooling=limiter.unavailableBefore(this.deadline,independent,estimate);
+    if(cooling){last=cooling;lastWait=limiter.blockedFor(estimate);break}
+    if(breaker.blocked()){last='provider_unavailable';lastWait=undefined;break}
     const remaining=this.deadline-Date.now();
     const deadlineSignal=AbortSignal.timeout(Math.max(1,remaining));
     const queueSignal=this.signal?AbortSignal.any([deadlineSignal,this.signal]):deadlineSignal;
     let release:()=>void;
-    try{release=await limiter.acquire(queueSignal)}catch{throw new InferenceError(this.signal?.aborted?'cancelled':'deadline_exceeded')}
+    try{release=await limiter.acquire(queueSignal,this.deadline,independent,estimate,model)}catch(error){
+     if(this.signal?.aborted)throw new InferenceError('cancelled');
+     if(error instanceof InferenceError){last=error.reason;lastWait=error.retryAfterMs;break}
+     throw new InferenceError('deadline_exceeded');
+    }
     try{this.guard()}catch(e){release();throw e}
-    if(!breaker.enter()){release();last='provider_unavailable';break}
+    if(!breaker.enter()){release();last='provider_unavailable';lastWait=undefined;break}
     const started=Date.now(),attempt=++this.count;
     const timeout=AbortSignal.timeout(Math.max(1,Math.min(this.attemptMs,this.deadline-started)));
     const signal=AbortSignal.any([queueSignal,timeout]);
@@ -196,14 +234,18 @@ export class InferenceScope {
     });
     try{
      const value=await Promise.race([pending,interrupted]);
-     rawUsage=knownUsage(value.usage);validate?.(value);
+     rawUsage=knownUsage(value.usage);if(provider==='groq')limiter.observeQuota(value);validate?.(value);
      breaker.finish('ok');this.successfulModel=model;
      this.report({stage,model,attempt,status:'ok',elapsedMs:Date.now()-started,usage:rawUsage});
      return value;
     }catch(error){
      last=this.signal?.aborted?'cancelled':deadlineSignal.aborted?'deadline_exceeded':timeout.aborted?'timeout':providerFailure(error);
      const hint=last==='rate_limited'||last==='provider_unavailable'?retryAfter(error):undefined;
-     if(last==='rate_limited'||last==='provider_unavailable')limiter.defer(hint??(150+Math.floor(Math.random()*151)));
+     lastWait=hint;
+     if(provider==='groq')limiter.observeQuota(error);
+     if(last==='authentication'){limiter.defer(60000,'authentication');lastWait=60000}
+     if(last==='model_unavailable'){limiter.deferModel(model);lastWait=limiter.unavailableModel(model)}
+     if(last==='rate_limited'||last==='provider_unavailable')limiter.defer(hint??(150+Math.floor(Math.random()*151)),last);
      breaker.finish(last,hint);
      this.report({stage,model,attempt,status:'error',reason:last,elapsedMs:Date.now()-started,...(hint!==undefined?{retryAfterMs:hint}:{}),usage:rawUsage??knownUsage((error as {usage?:unknown}|null)?.usage)});
      // Give an abort-aware adapter a brief, deadline-bounded chance to
@@ -213,18 +255,18 @@ export class InferenceScope {
      }
      // Do not issue another inference while an uncooperative timed-out
      // adapter still occupies its slot. Never retry auth/config/unknown.
-     if(!settled||last==='cancelled'||last==='deadline_exceeded')throw new InferenceError(last);
+     if(!settled||last==='cancelled'||last==='deadline_exceeded')throw new InferenceError(last,lastWait);
      if(independent&&['rate_limited','provider_unavailable','authentication','transport_or_unknown','timeout'].includes(last)){
       while(index+1<models.length&&providerOf(models[index+1])===provider)index++;
       break;
      }
      if(last==='schema_invalid'&&!repair){repair=true;continue}
      if(index===models.length-1&&!transientRetry&&['rate_limited','provider_unavailable'].includes(last)){transientRetry=true;continue}
-     if(!['rate_limited','provider_unavailable','timeout','model_unavailable','schema_invalid'].includes(last))throw new InferenceError(last);
+     if(!['rate_limited','provider_unavailable','timeout','model_unavailable','schema_invalid'].includes(last))throw new InferenceError(last,lastWait);
      break;
     }finally{signal.removeEventListener('abort',abortListener)}
    }
   }
-  throw new InferenceError(last);
+  throw new InferenceError(last,lastWait);
  }
 }

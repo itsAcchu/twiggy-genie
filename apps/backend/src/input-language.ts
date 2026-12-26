@@ -7,7 +7,7 @@ const native=/[\p{Script=Devanagari}\p{Script=Kannada}]/u;
 const digits='०१२३४५६७८९೦೧೨೩೪೫೬೭೮೯';
 const aliases:[RegExp,string][]=[
  [/^(?:इससे (?:थोड़ा )?सस्ता (?:खाना|भोजन) दिखा(?:ओ|एं)|ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಯ (?:ಊಟ|ಆಹಾರ) ತೋರಿಸಿ)[.!?।]*$/iu,'find something cheaper'],
- [/^(?:thoda )?kam spicy (?:aur|and) sasta (?:dikhao|dikha do)[.!?]*$/i,'find something less spicy and cheaper'],
+ [/^(?:thoda )?kam (?:spicy|teekha|tikha) (?:aur|and) sasta (?:dikhao|dikha do)[.!?]*$/i,'find something less spicy and cheaper'],
  [/^(?:नमस्ते|नमस्कार|ಹಲೋ|ನಮಸ್ಕಾರ|नमस्ते Genie)[.!?।]*$/iu,'hello'],
  [/^(?:हाँ|हां|हाँ जी|ಹೌದು|ಖಚಿತಪಡಿಸಿ|पुष्टि करें)[.!?।]*$/iu,'yes'],
  [/^(?:नहीं|नही|ಬೇಡ|ಇಲ್ಲ|रद्द करें|ರದ್ದು ಮಾಡಿ)[.!?।]*$/iu,'no'],
@@ -92,20 +92,21 @@ export function normalizeInput(raw:string):NormalizedInput{
  }
  // Roman Hindi normalization applies regardless of selected reply language.
  const hadRomanExclusion=romanExclusion.test(text);
- text=text.replace(new RegExp('\\b('+romanList+')\\s*(?:nahi|nahin|mat|ke bina)\\b','gi'),(_,a)=>romanExclusions(a));
+ text=text.replace(new RegExp('\\b('+romanList+')\\s*(?:(?:bilkul|zara bhi)\\s+)?(?:nahi|nahin|mat|ke bina)\\b','gi'),(_,a)=>romanExclusions(a));
  text=text.replace(/\bspicy beda\b/gi,'mild').replace(/\b(\d[\d,]*)\s*(?:rupees?\s*)?olage\b/gi,'under ₹$1');
  if(/\b(?:nanage|beku|suggest madu|ide)\b/i.test(text)){
   text='find '+text.replace(/\b(?:nanage|beku|suggest madu|ide|bro)\b/gi,' ');
  }
  text=normalizeHinglishMessage(text)
+  .replace(/\b(?:shakahari|shakahaari|shaakahari)\b/gi,'vegetarian')
   .replace(/\b(?:moongphali|mungfali|mungphali|moongfali)\s*(?:nahi|nahin|mat|ke bina)\b/gi,'no peanuts')
   .replace(/\b(?:doodh|milk)\s*(?:nahi|nahin|mat|ke bina)\b/gi,'no milk')
   .replace(/\b(?:anda|ande|egg|eggs)\s*(?:nahi|nahin|mat|ke bina)\b/gi,'no eggs')
   .replace(/\b(?:teekha|tikha)\b/gi,'spicy');
  if(/\b(?:dikhao|dikha do|batao|suggest karo)\b/i.test(text)&&!/\b(?:order|add|buy|place)\b/i.test(text)){
-  text='find '+text.replace(/\b(?:bhai|yaar|mujhe|kuch|koi|dikhao|dikha do|batao|suggest karo|chahiye)\b/gi,' ');
+  text='find '+text.replace(/\b(?:bhai|yaar|mujhe|kuch|koi|khana|dikhao|dikha do|batao|suggest karo|chahiye)\b/gi,' ');
  }
- text=text.replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
+ text=text.replace(/₹\s*(?=under\s+₹)/gi,'').replace(/\s+/g,' ').replace(/\s+,/g,',').trim();
  // Correct only common, bounded discovery spellings. Never rewrite an ID,
  // address, or an order/confirmation instruction.
  if(/^(?:please\s+)?(?:shw|show|find|suggest|recommend)\b/i.test(text)

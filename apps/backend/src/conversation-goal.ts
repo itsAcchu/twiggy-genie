@@ -17,7 +17,7 @@ export function conversationGoal(message:string,named?:string):ConversationalGoa
  if(/^(?:start (?:a )?new (?:meal )?search|new meal search|start over with a new meal)$/.test(t))return {kind:'new_search'};
  if(/^(?:suggest|recommend|find|show)(?: me)? something (?:different|new) (?:from|than) what i (?:usually|normally|typically) (?:order|eat)$/.test(t))return {kind:'novelty'};
  if(/^(?:find|show|suggest|recommend)(?: me)? something (?:worth the money|good value|value for money)(?:,? not just the cheapest)?$/.test(t)||/^(?:best value for money|help me find the best value)$/.test(t))return {kind:'value'};
- if(/^(?:i (?:am|'m) starving|i'm starving|i am hungry|i'm hungry)[,.! ]+(?:pick something good for me|pick something for me|surprise me|help me decide)$/.test(t)||/^(?:i (?:don't|do not) know what to eat[, .]+)?help me decide$/.test(t)||/^(?:pick something good for me|pick something for me|surprise me)$/.test(t))return {kind:'pick'};
+ if(/^(?:i (?:am|'m) starving|i'm starving|i am hungry|i'm hungry)[,.! ]+(?:pick something good for me|pick something for me|surprise me|help me decide)$/.test(t)||/^(?:i (?:don't|do not) know what to eat[, .]+)?help me decide$/.test(t)||/^(?:pick something good for me|pick something for me|surprise me|you decide for me|you choose for me|i'll leave it to you)$/.test(t))return {kind:'pick'};
  const hard=extractConstraints([t]);
  if(hard.max_price&&hard.max_eta_minutes&&/^i (?:only have|have(?: only)?)\b/.test(t)&&/\b(?:before|for lunch|for dinner|for breakfast|to eat|to spare)\b/.test(t))return {kind:'deadline'};
  // Texture is not an authoritative catalogue field. Handle this bounded

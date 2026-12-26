@@ -52,6 +52,10 @@ test('invalid receipts cannot be treated as a successful no-match or successful 
 test('absolute quantity paraphrases do not accept hypothetical or compound requests',()=>{
  assert.equal(quantityFollowup('Could you update my quantity to two portions.'),2);
  assert.equal(quantityFollowup('Reduce the quantity to three please'),3);
+ assert.equal(quantityFollowup('Set the quantity of this dish to four.'),4);
+ assert.equal(quantityFollowup('Could you change my basket to three portions?'),3);
+ assert.equal(quantityFollowup('Set the basket to three portions and pay'),undefined);
+ assert.equal(quantityFollowup('Update the cart to 101 portions'),undefined);
  assert.equal(quantityFollowup('What if I change the quantity to two?'),undefined);
  assert.equal(quantityFollowup('Change the quantity to two and confirm'),undefined);
 });
