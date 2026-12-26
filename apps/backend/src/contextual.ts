@@ -47,6 +47,18 @@ export async function contextual(user:User,message:string,call:Call,lang:GenieLa
   if(searchFailed)return {text:history+local(lang,['I could not verify current availability. Please try again.','मौजूदा उपलब्धता की पुष्टि नहीं हो सकी। फिर कोशिश करें।','ಪ್ರಸ್ತುತ ಲಭ್ಯತೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.','Abhi availability verify nahi ho payi. Dobara try karein.']),verifiedFallback:true,actions:['home']};
   return {text:history+local(lang,['Your previous favorites are not currently available within your saved preferences. Would you like a new suggestion?','आपकी पसंद के पुराने व्यंजन अभी उपलब्ध नहीं हैं। क्या नया सुझाव चाहेंगे?','ನಿಮ್ಮ ಹಿಂದಿನ ನೆಚ್ಚಿನ ತಿನಿಸುಗಳು ಈಗ ನಿಮ್ಮ ಆದ್ಯತೆಗಳಿಗೆ ತಕ್ಕಂತೆ ಲಭ್ಯವಿಲ್ಲ. ಹೊಸ ಸಲಹೆ ಬೇಕೇ?','Aapke purane favorites abhi saved preferences ke andar available nahi hain. Kya naya suggestion chahiye?']),actions:['home']};
  }
+ // Affordability uses actual delivered price; mild is an exact catalogue
+ // label. Do not infer taste, nutrition, or portion size from dish names.
+ if(intent==='value'||intent==='mild'){
+  const value=intent==='value';
+  const result=await runDiscovery('Find food',call,lang,{
+   limit:30,...(value?{sort_by:'price',sort_direction:'asc'}:{spice_level:'mild'}),
+  });
+  const note=value
+   ?local(lang,['Here are lower-cost options by delivered price. Taste and portion value are not verified by the catalogue.','डिलीवरी सहित कम कीमत वाले विकल्प ये हैं। स्वाद और हिस्से के मूल्य की पुष्टि कैटलॉग नहीं करता।','ವಿತರಣೆ ಸೇರಿದ ಕಡಿಮೆ ಬೆಲೆಯ ಆಯ್ಕೆಗಳು ಇಲ್ಲಿವೆ. ರುಚಿ ಮತ್ತು ಭಾಗದ ಮೌಲ್ಯವನ್ನು ಕ್ಯಾಟಲಾಗ್ ದೃಢಪಡಿಸುವುದಿಲ್ಲ.','Delivery ke saath kam price wale options. Taste aur portion value catalogue verify nahi karta.'])
+   :local(lang,['These dishes are labelled mild. The catalogue does not verify how filling a portion is.','इन व्यंजनों का मसाला स्तर हल्का है। एक हिस्सा कितना पेट भरेगा, यह कैटलॉग सत्यापित नहीं करता।','ಇವು ಸೌಮ್ಯ ಖಾರದ ತಿನಿಸುಗಳು. ಒಂದು ಭಾಗ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ಕ್ಯಾಟಲಾಗ್ ದೃಢಪಡಿಸುವುದಿಲ್ಲ.','Ye dishes mild listed hain. Ek portion kitna filling hai, catalogue verify nahi karta.']);
+  return {...result,text:(result.suggestions?.length?note+'\n\n':'')+result.text,verifiedFallback:true};
+ }
  const w=weather?await cityWeather(user.city):null,period=mealPeriod(catalogueNow()),pattern=contextPattern(period,w);
  const recent=surprise?await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:10,include:{items:true}}):[];
  const pastNames=new Set(recent.flatMap(order=>order.items.map(item=>item.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,''))));

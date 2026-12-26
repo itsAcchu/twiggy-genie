@@ -6,13 +6,18 @@ export function normalizeActionLanguage(message:string):string{
   .replace(/^wich\b/i,'which')
   .replace(/^whcih\b/i,'which');
 }
-export type ContextIntent='usual'|'weather'|'time'|'surprise';
+export type ContextIntent='usual'|'weather'|'time'|'surprise'|'value'|'mild';
 export function contextualIntent(message:string):ContextIntent|undefined{
- const t=message.normalize('NFKC').trim().toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
+ const t=message.normalize('NFKC').replace(/[’‘]/g,"'").trim().toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
  if(/^(?:my usual|(?:find|show|recommend|suggest)(?: me)? my usual(?: food| dish| order)?|what (?:do i (?:usually order|order most often)|is my usual(?: order)?)|what's my usual order|my favou?rite food|what do i normally order)$/.test(t))return 'usual';
  if(/^(?:(?:suggest|recommend|find)(?: me)? (?:food|something|a meal) (?:for|in) (?:this|the|today's|current) weather|what should i eat in this weather|weather recommendations)$/.test(t))return 'weather';
  if(/^(?:(?:suggest|recommend|find)(?: me)? (?:food|something|a meal) (?:for this time|right now|now)|what should i eat(?: now| right now| today)?|meal for this time|what can i eat right now)$/.test(t))return 'time';
- if(/^(?:surprise me|i(?: am|'m) hungry[, .!]+surprise me|find something for me)$/.test(t))return 'surprise';
+ // Full utterances only. Constraints and action clauses must never be
+ // stripped to make an open-ended request match.
+ if(/^(?:i(?: am|'m) (?:really )?(?:hungry|starving)(?:[, ]+(?:but |and )?(?:confused about what to eat|not sure what to eat|(?:i )?(?:can't|cannot) decide what to eat|(?:i )?(?:don't|do not) know what to eat))?|(?:i(?: am|'m) )?(?:not sure|unsure|confused about) what (?:to eat|i should eat)|(?:i )?(?:can't|cannot) decide what to eat|(?:i )?(?:don't|do not) know what to eat|help me (?:choose|pick|decide on) (?:something to eat|a meal|food)|what (?:can|should) i have (?:to eat|for dinner|for lunch))$/.test(t))return 'time';
+ if(/^(?:surprise me(?: with (?:something (?:different|new)|a dish|a meal))?|i(?: am|'m) hungry[, .!]+surprise me|find something for me)$/.test(t))return 'surprise';
+ if(/^(?:(?:pick|find|suggest|recommend|give)(?: me)? something (?:tasty|good|delicious) that (?:won't|will not) (?:hurt my wallet|break the bank)|what(?:'s| is) (?:good|the best) value for mon(?:ey|y)(?: food)?|(?:give|find|suggest|recommend|show)(?: me)? (?:some )?(?:good )?value for mon(?:ey|y) (?:food|dishes|meals?|options?)|(?:give|find|suggest|recommend|show)(?: me)? (?:something|some food|a meal) (?:affordable|budget[- ]friendly))$/.test(t))return 'value';
+ if(/^(?:(?:give|find|suggest|recommend|show)(?: me)? (?:something|a meal|food) (?:filling|hearty|satisfying)[, ]+(?:but )?(?:not too spicy|not spicy|mild|with mild spice)|(?:give|find|suggest|recommend|show)(?: me)? (?:something|a meal|food) (?:mild|not too spicy|not spicy))$/.test(t))return 'mild';
 }
 export function recommendationRequest(message:string):boolean{
  const t=normalizeActionLanguage(message).toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
