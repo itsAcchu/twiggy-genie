@@ -1,3 +1,4 @@
+import {parseCartQuantityEdit,executeCartQuantityEdit} from './cart-quantity';
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
 import {semanticRefinement,applySemanticRefinement} from './semantic-refinement';
@@ -1009,6 +1010,56 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     if(reduceHeat?.filling)result.text=localCopy(lang,'The catalogue can verify spice level, but not portion size or how filling a dish will be.','कैटलॉग तीखेपन की पुष्टि कर सकता है, लेकिन परोसने की मात्रा या पेट भरने की नहीं।','ಕ್ಯಾಟಲಾಗ್ ಖಾರದ ಮಟ್ಟವನ್ನು ಪರಿಶೀಲಿಸಬಹುದು, ಆದರೆ ಭಾಗದ ಗಾತ್ರ ಅಥವಾ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬುತ್ತದೆ ಎಂಬುದನ್ನು ಅಲ್ಲ.')+'\n\n'+result.text;
     await complete(result,false,false);return;
    }
+  }
+  // A fully consumed budget-conditioned or named quantity edit is an absolute
+  // cart change, not a new discovery or approval of a pending checkout.
+  const cartQuantity=verified?parseCartQuantityEdit(input.message):undefined;
+  if(cartQuantity){
+   setRoute('verified_quantity');execution.resolve({action:'quantity'});
+   if(cartQuantity.limitPaise!==undefined){
+    remembered.memory.task=mergeConstraints(remembered.memory.task,{max_price:cartQuantity.limitPaise/100});
+    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+   }
+   const relative=remembered.memory.preferences.cheaperThan;
+   const cap=Math.min(user.budgetPaise,Math.round((hard.max_price??Infinity)*100),relative===undefined?Infinity:Math.round(relative*100)-1);
+   const outcome=await executeCartQuantityEdit(cartQuantity,call,cap);
+   remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+   if(outcome.kind==='conflict'){
+    const {cart,item,totalPaise,budgetPaise}=outcome;
+    const single=cart.items.length===1;
+    const result:PlanOutcome=single?budgetConflict(lang,item,cartQuantity.quantity,totalPaise,budgetPaise,!cartQuantity.alternatives):
+     {text:localCopy(lang,`Changing ${item.name} to ${cartQuantity.quantity} portions would bring the entire cart to ₹${totalPaise/100} including delivery, above your active ₹${budgetPaise/100} limit. Your cart is unchanged.`,`${item.name} की मात्रा बदलने पर डिलीवरी सहित कुल ₹${totalPaise/100} होगा, जो ₹${budgetPaise/100} की सीमा से अधिक है। कार्ट नहीं बदला।`,`${item.name} ಪ್ರಮಾಣ ಬದಲಿಸಿದರೆ ವಿತರಣೆ ಸೇರಿ ಒಟ್ಟು ₹${totalPaise/100} ಆಗುತ್ತದೆ; ₹${budgetPaise/100} ಮಿತಿಗಿಂತ ಹೆಚ್ಚು. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.`)};
+    if(single){
+     // Keep the persisted cart cap and all safety restrictions. A replacement
+     // quote includes all portions and delivery; it is not an additive card.
+     remembered.memory.preferences.quantity=cartQuantity.quantity;remembered.memory.preferences.sort_by='price';
+     remembered.memory.pendingAlternative=!cartQuantity.alternatives;remembered.memory.searching=true;
+     if(cartQuantity.alternatives){
+      const persisted=await db.cart.findFirst({where:{id:cart.cart_id,userId:user.id,version:cart.version},select:{maxEtaMinutes:true,requestDiet:true,excludedAllergens:true}});
+      if(persisted){
+       const limits=mergeConstraints(hard,{max_price:budgetPaise/100,max_eta_minutes:persisted.maxEtaMinutes??undefined,diet:persisted.requestDiet??undefined,exclude_allergens:persisted.excludedAllergens});
+       const args=refinementArgs(remembered.memory,limits,user.budgetPaise/100);
+       delete args.query;delete args.dish_name_only;delete args.browse_city;delete args.menu_only;delete args.novelty_excluded;
+       execution.resolve({action:'search'});
+       const quotes=await runDiscovery('Find food',call,lang,{...args,quantity:cartQuantity.quantity,sort_by:'price',sort_direction:'asc'});
+       result.text+='\n\n'+(quotes.suggestions?.length?
+        localCopy(lang,'Verified replacement quotes (not additions):','सत्यापित बदलने के विकल्प (कार्ट में नहीं जोड़े गए):','ಪರಿಶೀಲಿಸಿದ ಬದಲಿ ಆಯ್ಕೆಗಳು (ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿಲ್ಲ):')+'\n'+quotes.suggestions.map(d=>`- ${cartQuantity.quantity} × ${d.name} · ₹${d.total_price} including delivery · ${d.eta_minutes} min`).join('\n'):
+        localCopy(lang,'I could not verify a replacement within your current limits.','वर्तमान सीमाओं में कोई सत्यापित विकल्प नहीं मिला।','ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ಬದಲಿ ಆಯ್ಕೆ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ.'));
+      }else result.text+='\n'+localCopy(lang,'The cart changed or could not be verified for replacement quotes. Please review it.','बदली के विकल्पों के लिए कार्ट सत्यापित नहीं हो सका।','ಬದಲಿ ಆಯ್ಕೆಗಳಿಗೆ ಕಾರ್ಟ್ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ.');
+     }
+    }
+    await complete({...result,actions:['cart'],verifiedFallback:true},false,false);return;
+   }
+   if(outcome.kind==='updated'||outcome.kind==='unchanged'){
+    invalidateOptions();
+    if(outcome.kind==='updated')await complete(await previewCart(call,lang),false,false);
+    else await complete({...await readCart(()=>Promise.resolve(outcome.cart),lang),verifiedFallback:true},false,false);
+    return;
+   }
+   const text=outcome.kind==='empty'?tr(lang,'Your cart is empty. Choose a dish first.'):
+    outcome.kind==='ambiguous'?tr(lang,'Which exact dish in your cart should I change? Your cart is unchanged.'):
+    tr(lang,'I could not verify the quantity change. Review the current cart before trying again. No order was placed.');
+   await complete({text,actions:['cart'],verifiedFallback:true},false,false);return;
   }
   const quotedQuantity=portionQuote(input.message);
   const requestedQuantity=quotedQuantity??quantityFollowup(message.replace(/^actually,?\s+/i,''));
