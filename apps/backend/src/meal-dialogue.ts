@@ -42,6 +42,7 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
  if(referenceComparison(message))return {kind:'recommend',request:prior,goal:comparisonIntent(message)==='eta'?'eta':'price'};
  if(/^(?:revise|turn|make) (?:that|it|the (?:meal|plan)) (?:into |a )*(?:more substantial|more filling) (?:dinner|lunch|meal)$/.test(t))return {kind:'filling',request:prior};
  if(/^(?:walk me through|explain|tell me) how you (?:balanced|weighed|compared) (?:the )?(?:delivered bill|total price|cost|price) (?:against|and|with|versus) (?:the )?(?:wait|delivery time|eta)$/.test(t))return {kind:'explain',request:prior};
+ if(/^(?:let me see|show(?: me)?|give me) (?:the |my )?(?:final |complete |detailed )?(?:meal |plan )?(?:price|cost|total) breakdown(?: including delivery)?$/.test(t))return {kind:'quote',request:prior};
  if(/^(?:let me see|show(?: me)?|give me) (?:the )?(?:itemi[sz]ed|detailed) (?:meal|plan) (?:total|bill|cost)(?: before (?:any order|ordering|checkout))?$/.test(t))return {kind:'quote',request:prior};
  if(/^(?:give me|show(?: me)?|compare) (?:the )?(?:top |best )?(?:pair of|two|2) meal (?:bundles|plans|combinations)(?: and how they differ)?$/.test(t))return {kind:'compare',request:prior};
  const drop=t.match(/^which course would you drop to keep (?:the )?(?:delivered bill|total|meal total) (?:at ₹\s*(\d[\d,]*(?:\.\d{1,2})?) or less|within (?:my|the) budget|under (?:my|the) budget)$/);

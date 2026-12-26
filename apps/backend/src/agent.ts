@@ -22,7 +22,8 @@ import {adaptiveRecovery,recoveryConsent} from './adaptive-recovery';
 import {planWithLlm,providerFailure,renderWithLlm,llmEnabled,candidateFacts,comparisonRefs,comparisonDeltas,type Usage,type LlmPlan} from './llm-orchestrator';
 import {referenceBatches,mergeConstraints,moreFollowup} from './intelligence';
 import {normalizeInput} from './input-language';
-import {verifiedRoutingEnabled,cartReadRequest,checkoutPreviewRequest,activeMealTurn} from './conversation-routing';
+import {verifiedRoutingEnabled,cartReadRequest,checkoutPreviewRequest,activeMealTurn,memoryRecallRequest,originalBudgetQuestion,mealRoutingEnabled} from './conversation-routing';
+import {resolveMealAction,executeMealAction,mealContext as resolveMealContext} from './meal-action-routing';
 import {turnRecorder,registerActive} from './turn-observations';
 import type {GuardKind} from '../../../packages/guide/intelligence-dashboard';
 import {securityIntent,securityReply,unresolvedReply} from './security-intent';
@@ -36,7 +37,6 @@ import {recoveryQuestion,explicitRestore,historicalNote,restoreQuestion,declined
 import {semanticIntent,type SemanticIntent} from './semantic-intent';
 import {simpleOrderIntent} from './order-flow';
 import {comparisonIntent,compareDishes,refreshOption,explicitPairComparison,pairRecommendation,comparisonReplacement} from './dish-comparison';
-import {mealFollowup,followMeal} from './meal-dialogue';
 import {rememberComparison,comparedPair,comparedReplacement} from './intelligence';
 import {evidence,strongerDiet} from './meal-planner';
 import {approveHighValue,confirmationDetails,orders,track} from './commerce';
@@ -49,10 +49,7 @@ import type {GenieSuggestion,MealPlan,MealRequest} from '../../../packages/guide
 import {tr,languageInstruction,languageCompatible,approvalReply,placedReply,trackingReply,previewReply} from './reply-language';
 import {guideReply,conversationConstraints,discoveryArgs,isDiscovery,runDiscovery,useVerifiedDiscoveryReply,allowsModelMutation,isChoice,choiceId,explicitSelection,staleChoice,addChoice,previewCart,readCart,noPending,unsupportedExclusion,exclusionReply,coverageReply,removeRequest,type AssistantOutcome} from './genie-assistance';
 type Emit=(event:string,data:unknown)=>void;
-type Message={role:'user'|'assistant';content:string;addressTurn?:true;menuClosed?:true;suggestions?:GenieSuggestion[];plans?:MealPlan[];mealRequest?:MealRequest};
-const currentBudgetQuestion=/^(?:what(?:'s| is) my (?:current|effective|updated) budget|what is my budget|how much can i spend)[.!?]*$/i;
-const originalBudgetQuestion=/^(?:what|which)\b(?=[^.!?]{0,100}\bbudget\b)(?=[^.!?]{0,100}\b(?:original|initial|start|beginning|first)\b)[^.!?]+[.!?]*$/i;
-const restrictionQuestion=/^(?:what|which)\b(?=[^.!?]{0,110}\b(?:restrictions?|constraints?|allerg(?:y|ies|ens?)|dietary (?:needs|preferences))\b)(?=[^.!?]{0,110}\b(?:remember|mentioned?|said|earlier|set|told|using)\b)[^.!?]+[.!?]*$/i;
+type Message={role:'user'|'assistant';content:string;addressTurn?:true;menuClosed?:true;suggestions?:GenieSuggestion[];plans?:MealPlan[];mealRequest?:MealRequest;mealOrigin?:MealRequest};
 const orderHistoryQuestion=/^(?:(?:please )?(?:show|list|pull up|open|view)(?: me)? (?:my |the )?|(?:what are my )?)(?:past (?:orders|purchases)|(?:order )?history|(?:previous |recent )?orders|oreders)[.?!]*$/i;
 const affirmative=/^(yes|y|confirm|yes[, ]+(please|confirm( the order)?|place( the order)?|order it)|place (the |my )?order|haan|ha|haan ji|kar do|yes confirm order|हाँ|हां|हाँ जी|पुष्टि करें|ಹೌದು|ಖಚಿತಪಡಿಸಿ)[.!\s]*$/i;
 const negative=/^(no|cancel|not now|don't order|do not order|नहीं|नही|रद्द करें|ಇಲ್ಲ|ರದ್ದು ಮಾಡಿ)[.!\s]*$/i;
@@ -75,9 +72,9 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  let memoryToSave:Prisma.InputJsonValue|undefined;
  let addressTurn=false;
  let menuClosed=false;
- const persist=async(text:string,pending:string|null=null,first=false,suggestions?:GenieSuggestion[],plans?:MealPlan[],mealRequest?:MealRequest)=>{
+ const persist=async(text:string,pending:string|null=null,first=false,suggestions?:GenieSuggestion[],plans?:MealPlan[],mealRequest?:MealRequest,mealOrigin?:MealRequest)=>{
   execution.commit();
-  await atomic(async tx=>{const saved=await tx.conversation.updateMany({where:{id:c.id,updatedAt:c.updatedAt},data:{history:[...history.slice(-18),{role:'user',content:input.message,...(addressTurn?{addressTurn:true}:{})},{role:'assistant',content:text,...(addressTurn?{addressTurn:true}:{}),...(menuClosed?{menuClosed:true}:{}),...(suggestions?.length?{suggestions}:{}),...(plans?.length?{plans}:{}),...(mealRequest?{mealRequest}:{})}] as Prisma.InputJsonValue,pendingConfirmationId:pending,highValueFirstApproved:first,...(memoryToSave?{constraintMemory:memoryToSave}:{})}});
+  await atomic(async tx=>{const saved=await tx.conversation.updateMany({where:{id:c.id,updatedAt:c.updatedAt},data:{history:[...history.slice(-18),{role:'user',content:input.message,...(addressTurn?{addressTurn:true}:{})},{role:'assistant',content:text,...(addressTurn?{addressTurn:true}:{}),...(menuClosed?{menuClosed:true}:{}),...(suggestions?.length?{suggestions}:{}),...(plans?.length?{plans}:{}),...(mealRequest?{mealRequest}:{}),...(mealOrigin?{mealOrigin}:{})}] as Prisma.InputJsonValue,pendingConfirmationId:pending,highValueFirstApproved:first,...(memoryToSave?{constraintMemory:memoryToSave}:{})}});
   if(saved.count!==1)fail('CONVERSATION_CHANGED','This conversation changed during the request. Check the current cart and try again.',409);
    if(c.pendingConfirmationId&&pending!==c.pendingConfirmationId){
     await tx.confirmation.updateMany({where:{id:c.pendingConfirmationId,userId:user.id,usedAt:null,expiresAt:{gt:new Date()},payment:null},data:{expiresAt:new Date()}});
@@ -178,7 +175,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   const keepPreview=Boolean(result.preservePreview&&c.pendingConfirmationId&&!mutationSucceeded
    &&stable(hard)===stable(priorState.hard));
-  await persist(text,result.preview?.confirmation_id??(keepPreview?c.pendingConfirmationId:null),keepPreview&&c.highValueFirstApproved,suggestions,result.plans,result.mealRequest);
+  await persist(text,result.preview?.confirmation_id??(keepPreview?c.pendingConfirmationId:null),keepPreview&&c.highValueFirstApproved,suggestions,result.plans,result.mealRequest,result.mealOrigin);
   for(const [event,data] of pendingEvents)emit(event,data);
   emit('text',{delta:text});zeroUsage();
  };
@@ -192,7 +189,8 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  // Rejected requests are persisted for display/audit, but not fed back into
  // model history or meal constraints. Their paired responses are excluded too.
  const safeHistory=history.filter((m,i)=>{if(m.addressTurn)return false;const source=m.role==='user'?m:history[i-1];return !source||source.role!=='user'||!(securityIntent(source.content)||securityIntent(normalizeInput(source.content).text))});
- const readState=verified?liveConstraints:rememberConstraints;
+ const routedMeal=mealRoutingEnabled(verified,process.env)?resolveMealAction(normalized,history):null;
+ const readState=verified||routedMeal?liveConstraints:rememberConstraints;
  const remembered=readState(c.constraintMemory,safeHistory.filter(m=>m.role==='user').map(m=>normalizeMealPhrases(normalizeInput(m.content).text)),normalized);
  let hard=remembered.hard;
  // Reuse only a versioned, unexpired batch. Legacy conversations need a fresh search.
@@ -203,6 +201,9 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  const decision=pendingDecision(remembered.memory,profileKey);
  const invalidateOptions=()=>{setOptions(remembered.memory);emit('suggestion_state',{active:false});};
  const searches=new Map<string,any>(),added=new Set<string>();
+ // Pass the account cap into the verified meal quote as well as enforcing it
+ // in commerce. A tighter tool-specific cap (e.g. a hypothetical drop) wins.
+ const mealCall=async(name:string,args:Record<string,unknown>)=>call(name,{...args,max_price:Math.min(user.budgetPaise/100,hard.max_price??Infinity,typeof args.max_price==='number'?args.max_price:Infinity)});
  async function call(name:string,args:Record<string,unknown>,probeEta?:number){
   const effectiveHard=name==='search_restaurants'&&probeEta!==undefined?{...hard,max_eta_minutes:probeEta}:hard;
   if(['search_restaurants','add_to_cart','update_cart','replace_cart_item','preview_order','plan_meal','add_meal_to_cart'].includes(name)){const incoming=args;args={...args,...effectiveHard};if(incoming.diet||effectiveHard.diet)args.diet=strongerDiet(incoming.diet as any,effectiveHard.diet);if(effectiveHard.max_price&&typeof incoming.max_price==='number')args.max_price=Math.min(effectiveHard.max_price,incoming.max_price);if(effectiveHard.max_eta_minutes&&typeof incoming.max_eta_minutes==='number')args.max_eta_minutes=Math.min(effectiveHard.max_eta_minutes,incoming.max_eta_minutes);if(effectiveHard.exclude_allergens)args.exclude_allergens=normalizeAllergens([...effectiveHard.exclude_allergens,...(Array.isArray(incoming.exclude_allergens)?incoming.exclude_allergens as string[]:[])]);}
@@ -475,6 +476,36 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});
    await complete(await previewCart(call,lang),false,false);return;
   }
+  const mealAction=routedMeal;
+  if(mealAction){
+   // No read-only meal route may consume checkout authority, foreign-city
+   // browsing, or an unrecognized allergen. Do not reuse an old quote.
+   if(c.pendingConfirmationId||remembered.memory.preferences.browse_city){
+    execution.resolve({action:'clarify'});setRoute('verified_meal_context_blocked');
+    await complete({text:localCopy(lang,'Finish or decline the current checkout, or return to your delivery city, before requesting a new meal quote. No order was placed.','नई भोजन कीमत से पहले मौजूदा चेकआउट पूरा या रद्द करें, या अपने शहर पर लौटें। कोई ऑर्डर नहीं किया गया।','ಹೊಸ ಊಟದ ದರ ಕೇಳುವ ಮೊದಲು ಚೆಕ್‌ಔಟ್ ಮುಗಿಸಿ ಅಥವಾ ನಿರಾಕರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ವಿತರಣಾ ನಗರಕ್ಕೆ ಮರಳಿ. ಆರ್ಡರ್ ಮಾಡಿಲ್ಲ.'),verifiedFallback:true,preservePreview:true},false,false,true);return;
+   }
+   if(unsupportedExclusion(message)){await complete(exclusionReply(lang),false,false);return}
+   const unknown=unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]);
+   if(unknown.length){recordRefusal('allergy');await complete(coverageReply(lang,unknown),false,false);return}
+   remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+   if(mealAction.kind==='missing'){
+    execution.resolve({action:'clarify'});setRoute('verified_meal_context_missing');
+    await complete({text:localCopy(lang,mealAction.reason==='ambiguous'?'I can recalculate the saved meal or apply a specific change, but I cannot safely interpret all parts of that request together. Tell me which course, quantity or limit to change, or ask me to recalculate unchanged. Nothing was added.':mealAction.reason==='original'?'The original course request is no longer available in this conversation. Please restate the people and courses; your current restrictions remain.':'I need the meal you want to recalculate. Tell me the people and courses; your current restrictions remain.','मूल भोजन की जानकारी उपलब्ध नहीं है। लोग और कोर्स फिर से बताएं; मौजूदा सीमाएँ बनी रहेंगी।','ಹಿಂದಿನ ಊಟದ ಕೋರಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ಜನರ ಸಂಖ್ಯೆ ಮತ್ತು ಕೋರ್ಸ್‌ಗಳನ್ನು ಮತ್ತೆ ತಿಳಿಸಿ; ಪ್ರಸ್ತುತ ಮಿತಿಗಳು ಉಳಿಯುತ್ತವೆ.'),...(mealAction.context?{mealRequest:mealAction.context.request,mealOrigin:mealAction.context.origin}:{}),verifiedFallback:true},false,false,true);return;
+   }
+   if(mealAction.kind==='limits'){
+    if(mealAction.budget!==undefined)applyBudgetEdit(remembered.memory,mealAction.budget);
+    if(mealAction.eta!==undefined)applyDeliveryEdit(remembered.memory,mealAction.eta);
+   }
+   if(mealAction.kind==='followup'&&/\bwithin (?:my|the) original budget[.!?]*$/i.test(message)&&remembered.memory.originalBudget!==undefined){
+    remembered.memory.task.max_price=Math.min(remembered.memory.task.max_price??Infinity,remembered.memory.originalBudget);
+   }
+   hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+   execution.resolve({action:'meal_plan'});setRoute('verified_meal_plan');invalidateOptions();
+   const outcome=await executeMealAction(mealAction,mealCall,lang);
+   const requested=mealAction.kind==='limits'?mealAction.budget:hard.max_price;
+   if(requested!==undefined&&(mealAction.kind==='limits'||requested>user.budgetPaise/100))outcome.text=budgetEditNote(requested,user.budgetPaise/100,lang)+'\n\n'+outcome.text;
+   await complete(outcome,false,false);return;
+  }
   if((quantityAlternativeRequest(message)||searchYes(message)&&!decision)&&!c.pendingConfirmationId&&priorState.memory.pendingAlternative){
    // Keep the preceding task even if offline discovery identifies this follow-up as a new search.
    remembered.memory.task=priorState.memory.task;remembered.memory.preferences={...priorState.memory.preferences};hard=mergeConstraints(remembered.memory.sticky,priorState.hard);
@@ -543,12 +574,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(sessionOrderQuestion(message)){
    setRoute('verified_session_order_receipts');await readSessionOrders();return;
   }
-  if(verified&&(originalBudgetQuestion.test(message)||currentBudgetQuestion.test(message)||restrictionQuestion.test(message))){
+  if(verified&&memoryRecallRequest(message)){
    setRoute('verified_memory_recall');await complete(recall(originalBudgetQuestion.test(message)),false,false);return;
   }
 
   const activeMeal=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?activeMealTurn(history):undefined;
-  const priorBundleRequest=activeMeal?.mealRequest;
+  const recoveredMeal=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?resolveMealContext(history):undefined;
+  const priorBundleRequest=recoveredMeal?.request;
   const revisedBudget=verified?(budgetEdit(message)??(priorBundleRequest||remembered.memory.searching||decision?.kind==='clarify_budget'?contextualBudgetEdit(message,decision?.kind==='clarify_budget'):undefined)):undefined;
   const revisedEta=verified?deliveryEdit(message,Boolean(decision?.kind==='clarify_eta'||decision?.kind==='clarify_constraint')):undefined;
   if(revisedBudget!==undefined||revisedEta!==undefined){
@@ -559,7 +591,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
    if(priorBundleRequest){
     execution.resolve({action:'meal_plan'});setRoute('verified_meal_plan');invalidateOptions();
-    const outcome=await runMealPlan(priorBundleRequest,call,lang);
+    const outcome=await executeMealAction({kind:'limits',request:priorBundleRequest,origin:recoveredMeal?.origin,budget:revisedBudget,eta:revisedEta},mealCall,lang);
     if(revisedBudget!==undefined)outcome.text=budgetEditNote(revisedBudget,user.budgetPaise/100,lang)+'\n\n'+outcome.text;
     await complete({...outcome,mealRequest:priorBundleRequest,verifiedFallback:true},false,false);return;
    }
@@ -776,23 +808,11 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     setRoute('meal_selection');execution.resolve({action:'meal_select'});invalidateOptions();
     await complete(await chooseMeal(preceding?.plans?.[Number(selectedBundle)-1],call,lang),false,false);return;
    }
-   const mealContext=!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city&&preceding?.role==='assistant'?mealFollowup(message,preceding.mealRequest):null;
-   const fullMealRequest=!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?parsePlan(message):null;
    // A counted course cannot be silently reduced to a one-portion-per-person
    // model plan if the full grammar is unrecognized.
-   if(!mealContext&&!fullMealRequest&&(isPlanIntent(message)||Boolean(preceding?.mealRequest&&/^(?:please |can you |could you )?(?:make it|use|change (?:the )?quantity to)\b/i.test(message)))&&explicitCourseCounts(message)&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
+   if((isPlanIntent(message)||Boolean(preceding?.mealRequest&&/^(?:please |can you |could you )?(?:make it|use|change (?:the )?quantity to)\b/i.test(message)))&&explicitCourseCounts(message)&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
     setRoute('verified_meal_plan');execution.resolve({action:'clarify'});
     await complete({...clarifyPlan(lang),verifiedFallback:true},false,false);return;
-   }
-   if(mealContext||fullMealRequest){
-    setRoute('verified_meal_plan');execution.resolve({action:'meal_plan'});
-    if(mealContext&&/\bwithin (?:my|the) original budget[.!?]*$/i.test(message)&&remembered.memory.originalBudget!==undefined){
-     remembered.memory.task.max_price=Math.min(remembered.memory.task.max_price??Infinity,remembered.memory.originalBudget);
-     hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
-    }
-    const outcome=mealContext?await followMeal(mealContext,preceding?.plans,call,lang):{...await runMealPlan(fullMealRequest!,call,lang),mealRequest:fullMealRequest!};
-    if(fullMealRequest&&hard.max_price!==undefined&&hard.max_price>user.budgetPaise/100)outcome.text=budgetEditNote(hard.max_price,user.budgetPaise/100,lang)+'\n\n'+outcome.text;
-    await complete({...outcome,verifiedFallback:true},false,false);return;
    }
 
    const semantic=semanticRefinement(message);
@@ -1184,7 +1204,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const categorySearch=(requestsNonveg(controls.rest)||requestsEggCategory(controls.rest))&&!/\b(?:place|add|remove|swap|replace|order|track|cancel|confirm|cart|compare|why|what is|ingredients|allergens)\b/i.test(controls.rest)
     &&/\b(?:food|meals?|dish(?:es)?|items?|options?|list|want|need|show|find|recommend|give|looking for|prefer)\b/i.test(message);
 
-   const priorMeal=activeMeal?.mealRequest;
+   const priorMeal=recoveredMeal?.request;
    let plan:LlmPlan;let emptyCart=false;
    try{const cartContext=await db.cart.findUnique({where:{userId:user.id},select:{items:{take:20,select:{quantity:true,dish:{select:{name:true,spiceLevel:true,pricePaise:true}}}}}});emptyCart=!cartContext?.items.length;const r=await planWithLlm({cart:cartContext?.items.map(i=>({name:i.dish.name,quantity:i.quantity,spice:i.dish.spiceLevel,unitPrice:i.dish.pricePaise/100}))??[],message,originalMessage:input.message,savedPreferences,focusedId:focusedOption(priorState.memory,profileKey)?.dish_id,recommendedId:recommendedOption(priorState.memory,profileKey)?.dish_id,originalBudget:remembered.memory.originalBudget,mealRequest:priorMeal,language:lang,profile:{diet:user.diet,allergens:user.allergens,city:user.city,budget:user.budgetPaise/100},constraints:hard,preferences:publicSearchPreferences(remembered.memory.preferences),pendingQuestion:decision?(clarification(decision)?clarificationFacts(decision):{kind:decision.kind,eta:decision.eta,spice:decision.spice}):null,active:priorOptions?.map(candidateFacts)??[],batches:batches.map(b=>b.slice(0,6).map(candidateFacts)),history:safeHistory.slice(-6).map(m=>({role:m.role,content:m.content.slice(0,600)}))},inference);plan=r.plan;emit('model_status',{stage:'planner',status:'ok',action:plan.action})}
    catch(e){

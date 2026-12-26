@@ -231,7 +231,7 @@ export function planEdit(message:string,prior:MealRequest|undefined):MealRequest
  return null;
 }
 export const planChoice=(message:string)=>message.trim().match(/^add meal plan ([1-3]) to my cart[.!]?$/i)?.[1];
-export type PlanOutcome=AssistantOutcome&{plans?:MealPlan[];mealRequest?:MealRequest;recovery?:import('./adaptive-recovery').RecoveryFacts};
+export type PlanOutcome=AssistantOutcome&{plans?:MealPlan[];mealRequest?:MealRequest;mealOrigin?:MealRequest;recovery?:import('./adaptive-recovery').RecoveryFacts};
 export async function runMealPlan(request:MealRequest,call:Call,lang:GenieLanguage):Promise<PlanOutcome>{
  const result=await call('plan_meal',request);
  if(!Array.isArray(result?.plans))return {text:localized(lang,'I could not calculate a meal plan. Please retry.','भोजन योजना नहीं बन सकी। फिर कोशिश करें।','ಊಟದ ಯೋಜನೆ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.')};
