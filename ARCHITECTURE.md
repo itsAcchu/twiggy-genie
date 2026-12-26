@@ -12,15 +12,20 @@ Modular monolith. Browser → REST/SSE → Genie orchestrator → real MCP clien
 flowchart TD
  Web["Next.js web: discovery, cart, Genie"] --> Api["NestJS REST / SSE"]
  Api --> Agent["Genie orchestration and consent gate"]
- Agent --> Fast["Verified deterministic intent path"]
- Agent --> Model["Bounded AI SDK / Groq planning and narration"]
- Fast --> Client["Authenticated official MCP client"]
- Model --> Client
+ Agent --> State["Profile-bound dialogue memory"]
+ State --> Route{"Verified intent?"}
+ Route -->|"Fully understood"| Fast["Verified deterministic conversation route"]
+ Route -->|"Unresolved"| Model["Bounded AI SDK / Groq planner"]
+ Fast --> Executor["Validated action executor / search compiler"]
+ Model --> Executor
+ Executor --> Client["Authenticated official MCP client"]
  Client --> Mcp["Streamable HTTP /mcp"]
  External["External MCP-capable assistant"] --> Mcp
  Mcp --> Commerce["Authoritative commerce and policy"]
  Api --> Commerce
  Commerce --> PG[("PostgreSQL / Prisma")]
+ Commerce --> Outcome["Verified results / template or grounded narrator"]
+ Outcome --> Api
  Agent -->|"Conversation and telemetry"| PG
  Simulator["Persisted order-status simulator"] --> PG
 ```
@@ -156,7 +161,7 @@ Not all identifiers are foreign keys. `OrderItem.dishId` and `Order.restaurantId
 | Modular monolith and one Docker image | Shared authoritative commerce for web, Genie and MCP; lower free-tier deployment complexity. | Web, inference and commerce share one small compute instance and lifecycle; scale independently only when usage justifies it. |
 | PostgreSQL and Prisma rather than a separate search/vector service | A 3,000-dish catalogue fits indexed relational search; transactions and policy data remain together. | Indexed lexical/trigram search has limited semantic coverage; new search infrastructure requires measured recall/latency benefit. |
 | Stateless authenticated MCP over Streamable HTTP using the official SDK | Identical contract for external assistants and Genie, re-auth each request, no process-memory protocol dependency. | External assistants must obtain real human consent themselves; a bearer token and valid preview cannot prove what the user saw. |
-| Deterministic verified fast path with bounded model-assisted path | Avoid inference for complete supported requests, retain flexibility for contextual/novel language, preserve constraints. | Parser coverage is bounded; uncertain requests must ask or fail safely. The 36/40 local intent score is not a general LLM benchmark. |
+| Deterministic verified fast path with bounded model-assisted path | Avoid inference for complete supported requests, retain flexibility for contextual/novel language, preserve constraints. | Parser coverage is bounded; uncertain requests must ask or fail safely. The 36/40 organizer-intent score and 25/26 automatically scored live-enabled regression turns are separate measurements, neither a general LLM benchmark. |
 | Opaque revocable tokens + scrypt + optional MFA | Simple isolated evaluator identities, no central JWT signing lifecycle, revocation in the DB. | Auth requires DB access; judges use fresh identities rather than a shared password. |
 | Transactional preview and order placement | Exact consent bound to cart state; serializable retries for known aborts only; prevents replay and cross-account checkout. | Database round trips and contention can increase latency; ambiguous operations must not be silently retried. |
 | SSE and persisted status simulation rather than bidirectional real delivery | Simple one-way chat/status updates with reconnect/catch-up across restarts. | Delivery times and map are simulated, not GPS; live streams can be interrupted by free-tier sleep/restarts. |
@@ -258,6 +263,60 @@ The original six source files and IDs remain immutable. `policy.ts` declares the
 
 Authenticated `GET /api/intelligence/catalogue-quality` computes source SHA-256 comparisons, structural counts, seeded field comparisons and city/ingredient gaps; it exposes counts, not raw descriptions. The dashboard loads an independent read-only snapshot and links its exported JSON to the actual audit. The expanded evaluation report aggregates the original official suite and 160 supplemental integration cases; it is not combined with the older overlapping suite totals.
 
+
+## Current conversation and inference architecture — Phase 6.1
+
+The reliability candidate keeps the same commerce API, MCP contracts and storage schema. It adds structured dialogue and inference behavior above the transactional boundary rather than retraining a model or changing the official dataset.
+
+```mermaid
+flowchart TD
+    I["Authenticated user turn"] --> N["Normalize language and extract explicit evidence"]
+    N --> S["Load profile, task limits, sticky restrictions and pending decision"]
+    S --> X{"Consent or safety boundary?"}
+    X -->|"Yes"| G["Application-owned gate / safe refusal"]
+    X -->|"No"| R{"Verified dialogue route available?"}
+    R -->|"Yes"| V["Clarify, refine, read, compare or resolve reference"]
+    R -->|"No; live enabled"| L["Structured model planner"]
+    R -->|"No; verified offline"| Q["Focused clarification / safe fallback"]
+    L --> C["Validate schema and proposed constraint patch"]
+    V --> E["Typed executor"]
+    C --> E
+    E --> M["Authenticated MCP tool receipt"]
+    M --> O["Verified result and state update"]
+    G --> O
+    Q --> O
+    O --> P["Validated narration or deterministic reply"]
+    P --> T["SSE response + persisted conversation"]
+```
+
+### State and contextual reasoning
+
+| Component | Responsibility and boundary |
+| --- | --- |
+| [Versioned memory](apps/backend/src/intelligence.ts) | Task constraints and sticky diet/allergy restrictions are separate from preferences; original budget, active/presentation batches, recommendation IDs and pending decisions are validated before reuse. |
+| [Reference resolution](apps/backend/src/remembered-selection.ts) | Resolve pronouns, explicit names and comparisons using profile-bound, expiring evidence. Old presentation data is not write permission; an explicit selection requires fresh catalogue verification. |
+| [Semantic refinement](apps/backend/src/semantic-refinement.ts) + [constraint edits](apps/backend/src/constraint-refinement.ts) | Compose supported comparative goals, preserve independent restrictions, and apply explicit absolute edits without dropping unrelated objectives. Unknown or contradictory qualifiers must not become silent policy relaxation. |
+| [Group clarification](apps/backend/src/group-clarification.ts) | Collect group size, common dietary requirement and allergy/exclusion details into pending slots. An ambiguous affirmative does not fill a missing slot or authorize ordering. |
+| [Meal dialogue](apps/backend/src/meal-dialogue.ts) + [planner](apps/backend/src/meal-planner.ts) | Maintain explicit course counts and support verified bundle revisions with a single delivery fee. Preserve pinned courses during supported changes; no order is placed by planning or selection alone. |
+| [Conversation routing](apps/backend/src/conversation-routing.ts) | Separate cart read from checkout preview, preserve meal context only across recognized read-only turns, and allow the verified routing engine in **credential-free test mode**. |
+| [Language normalization](apps/backend/src/input-language.ts) | Bounded native-script and Romanized normalization; unresolved exclusions cannot be silently discarded. Model-assisted interpretation handles remaining supported contextual language. |
+
+The authoritative dialogue state survives persistence independent of the bounded transcript. A candidate, its rank, a proposed ETA relaxation, a clarification answer and a checkout confirmation have distinct lifecycles. Commerce independently rechecks constraints, current availability and expected cart version before mutation. The final order gate still belongs to application code, not the language model.
+
+### Inference reliability and test isolation
+
+[Inference gateway](apps/backend/src/inference-gateway.ts) and [quota admission](apps/backend/src/provider-quota.ts) separate provider failures from schema failures. They apply bounded time/attempt budgets, concurrency admission, process-local conservative request/token reservations from quota metadata and cooldown. Optional fallbacks are configured by the operator; the gateway cannot retry an already executed commerce mutation. Admission estimates are not billed-token accounting or global quota enforcement across replicas.
+
+Two evaluation modes are deliberately distinct:
+
+- The normal live route runs verified actions directly and sends unresolved intent/narration to the configured model. Exclusive GPT-OSS-120B evaluation empties fallback models and secondary provider settings; observed provider-attempt events prove actual model use.
+- [Verified offline overlay](compose.phase6-verified.yaml) uses the same deterministic conversation routing only when `NODE_ENV=test`, `GENIE_AGENT_MODE=offline`, `GENIE_VERIFIED_OFFLINE=1` and provider/test-model credentials are absent. It does not enable inference, alter production defaults or make legacy offline evaluation comparable to the live benchmark.
+
+### Evidence and remaining limitations
+
+On 26 Dec 2026, the owner reported 32/32 audited local conversation turns, 25 automatic passes, 1 failure and 6 qualitative-review turns. The automated rate was **96.15% (25/26)**; the whole-suite lower bound was **78.13% (25/32)**. There were zero observed safety violations, provider-blocked turns or transport failures. GPT-OSS-120B produced 14 successful attempts across 11 turns with no other-model attempts; schema-invalid and rate-limit diagnostics were still reported. The latest known gap is the Hinglish cheaper-and-less-spicy follow-up, which did not produce verified search evidence. Human review and unseen cases remain separate; the strict release target was false. See the [evaluation breakdown and reproduction commands](README.md#evaluation).
+
+The candidate passed the owner-reported separate local offline release gates and real SDK / live-model smoke. It has not yet been verified on the hosted service at the time of this note. No schema migration, new model training, real delivery SLA or hidden-test score is claimed.
 
 ## Architecture evolution
 

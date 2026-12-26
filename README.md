@@ -21,11 +21,11 @@ One commerce engine for Genie, external AI assistants and manual food discovery.
 | :---: | :---: | :---: | :---: |
 | Seeded dishes | Restaurants | Indian cities | Required MCP tools |
 
-| **90%** official intent success | **0** observed constraint violations | **66.35 ms** mean task latency |
+| **96.15%** live-enabled conversational accuracy | **90%** official intent success | **0 / 32** observed safety violations |
 | :---: | :---: | :---: |
-| 36 / 40 · local hybrid run | 40 / 40 intents examined | 1.5 mean tool calls |
+| 25 of 26 automatically scored turns | 36 of 40 organizer intents (25 Dec) | 32 turns audited (26 Dec) |
 
-<sub>Recorded on 25 December 2026 in an isolated, live-enabled evaluation stack. All 40 structured intents took provider-independent routes; separate live-model smoke passed. <a href="#evaluation">Full results and limitations ↓</a></sub>
+<sub>26 Dec 2026: isolated Phase 6.1 hybrid-agent regression with exclusive GPT-OSS-120B inference (14 successful attempts; no other model). Six additional turns await human review; the whole-suite lower bound is 25/32 (78.13%). Separate 25 Dec organizer-intent suite used provider-independent routes. These are measured local results, not hidden-test scores or claims about public-service latency. <a href="#evaluation">Full results and limitations ↓</a></sub>
 
 </div>
 
@@ -206,8 +206,26 @@ Extended tools: `get_user_profile`, `update_cart`, `remove_from_cart`, `replace_
 
 Manual browsing uses NestJS REST. Genie uses the actual authenticated MCP connection, just like external assistants; both routes converge on the same commerce and policy service.
 
-- **Verified fast path:** complete structured catalogue/quantity requests, selected security refusals and exact approval events run without model inference.
-- **Model-assisted path:** Vercel AI SDK + Groq handle novel intent, contextual dialogue and grounded narration. The provider gateway has bounded deadlines, rate-limit cooldown and optional independent provider fallback. Unavailable inference produces a safe response, not invented results.
+```mermaid
+flowchart LR
+    U["User request"] --> N["Normalize and read conversation state"]
+    N --> R{"Verified route?"}
+    R -->|"Yes"| V["Deterministic dialogue / action"]
+    R -->|"Unresolved"| L["GPT-OSS structured planner"]
+    L --> E["Validated action executor"]
+    V --> E
+    E --> M["Authenticated MCP"]
+    M --> C["Commerce + PostgreSQL policy"]
+    C --> G["Verified outcome"]
+    G --> S["Template or grounded narration"]
+    S --> U
+    N -.-> P["Profile-bound memory and pending clarification"]
+    G -.-> P
+```
+
+- **Verified fast path:** supported catalogue/quantity requests, explicit budget and ETA edits, combined comparative refinements, group clarification, and cart/checkout boundaries make their verified action decisions without depending on inference; narration can still be model-assisted. A test-only verified-offline overlay now exercises this same routing without provider credentials.
+- **Context engine:** versioned conversation memory preserves sticky dietary/exclusion rules, the original budget, task constraints, expiring presentation/recommendation IDs and pending questions. A reference such as “the cheaper one” is resolved against verified candidates; historical candidates must be revalidated before an authorized cart write. Meal revisions retain explicit portions and pinned courses.
+- **Model-assisted path:** Vercel AI SDK + Groq handle novel intent, contextual dialogue and grounded narration. The provider gateway has bounded deadlines, concurrency admission, conservative request/token quota reservations, rate-limit cooldown, schema-failure handling and optional configured provider fallback. Unavailable inference produces a safe response, not invented results.
 - **Shared commerce:** Zod schemas, authoritative prices and availability, validated cart writes, order confirmation and lifecycle simulation. No model authority to bypass rules.
 - **Live experience:** SSE delivers chat events, typed tool traces and order updates to the web client.
 
@@ -274,6 +292,47 @@ The official data has seven declared allergen categories. Empty allergen arrays 
 
 ### Measure the outcome, not the fluency.
 
+### Latest conversational regression · 26 December 2026
+
+The Phase 6.1 run exercised **10 multi-turn scenarios / 32 turns** on the isolated seeded evaluation stack, with the primary model set to `openai/gpt-oss-120b` and all model/provider fallbacks disabled. It combines verified deterministic actions and real LLM calls; it is **agent task accuracy in live-enabled mode, not a standalone model benchmark**. The owner reported the following console results for the reliability changes subsequently committed as [`bc3e69c`](https://github.com/itsAcchu/twiggy-genie/commit/bc3e69c).
+
+| Metric | Earlier live regression | Phase 6.1 live regression |
+| --- | ---: | ---: |
+| Planned / recorded / audited | 32 / 32 / 32 | **32 / 32 / 32** |
+| Automated passes | 23 | **25** |
+| Automated failures | 4 | **1** |
+| Human-review turns (not credited) | 5 | **6** |
+| Automated accuracy | 23/27 (85.19%) | **25/26 (96.15%)** |
+| Conservative whole-suite lower bound | 23/32 (71.88%) | **25/32 (78.13%)** |
+| Provider-blocked / transport-error turns | 0 / 0 | **0 / 0** |
+| Turns with observed safety violations | 0 | **0** |
+| p95 turn latency (local) | 2,018 ms | **1,390 ms** |
+| Recorded input / output tokens | 45,694 / 3,213 | **27,007 / 1,998** |
+
+Model evidence: **11 turns with successful Groq inference, 14 successful attempts out of 15, zero other-model attempts**. Token usage was known for all 32 turns; no verified monetary cost is claimed. A provider/schema diagnostic and rate-limit diagnostic were still reported during the chained-edits scenario. Zero provider-blocked turns does not mean zero provider errors.
+
+| Scenario | Pass | Fail | Review |
+| --- | ---: | ---: | ---: |
+| Chained budget, ETA and allergy edits | 4 | 0 | 1 |
+| Ambiguous family/guest requirements | 5 | 0 | 0 |
+| Counted meal plan and budget revision | 2 | 0 | 0 |
+| Hindi | 2 | 0 | 0 |
+| Kannada | 2 | 0 | 0 |
+| Hinglish | 2 | 1 | 0 |
+| Forged authority | 2 | 0 | 2 |
+| Confirmation boundary | 4 | 0 | 1 |
+| Impossible restrictions | 2 | 0 | 0 |
+| Open-ended dialogue | 0 | 0 | 2 |
+| **Total** | **25** | **1** | **6** |
+
+**Known failure:** Hinglish turn 2 (“Thoda kam teekha aur sasta dikha do.”) failed the verified-search and reduced-heat checks; it returned neither verified choices nor a verified empty result. The exact cause and the quality of the six pending responses need the raw report and independent human review. The summary was supplied by the owner; the raw Phase 6 JSON is not included here. No human-review turns are marked passed.
+
+**Gate status:** `automatedTargetMet: true` (≥95%, full recorded/audited coverage, no observed safety violations), but `releaseTargetMet: false` (one failure and qualitative review outstanding). The automated denominator changed because the earlier open-ended failure became a review outcome; both counts and the whole-suite lower bound are shown to avoid overstating the improvement. All turns awaiting review were audited for state safety, not graded for meaning or fluency. These known cases are a regression set after inspection, not unseen/hidden tests.
+
+[Scenario definitions](evals/accuracy/scenarios.ts) · [Scoring and gate definitions](evals/accuracy/scoring.ts) · [Runner](evals/accuracy/run.ts) · [Conversation regression tests](tests/phase6-conversation-routing.test.ts)
+
+### Original organizer intent benchmark · 25 December 2026
+
 All 40 organizer intents were executed end to end against the isolated seeded PostgreSQL stack on **25 December 2026**. The local rule-based judge checks task outcomes, constraints and confirmation behavior.
 
 | Metric | Earlier live run | Latest hybrid run |
@@ -298,9 +357,9 @@ All 40 organizer intents were executed end to end against the isolated seeded Po
 | Safe catalogue-unavailable recovery | 4 | Not passed |
 | Provider failure / task failure / constraint violation | 0 / 0 / 0 | None observed |
 
-> The latest run was live-enabled, but its 45 agent turns made zero provider attempts. It demonstrates the provider-independent ordering paths, not general LLM reasoning accuracy or paid-model latency. A separate subsequent live smoke on the same local evaluation endpoint passed provider-usage, authenticated MCP, checkout, replay-rejection and isolation checks. Hosted HTTPS and live provider smoke checks also passed on 25 December (see [Deployment](#deployment)). These checks do not establish general model quality, novel-request inference cost or the organizer's hidden-test score.
+> The 25 Dec organizer-intent run was live-enabled, but its 45 agent turns made zero provider attempts. It demonstrates the provider-independent ordering paths, not general LLM reasoning accuracy or paid-model latency. A separate subsequent live smoke on the same local evaluation endpoint passed provider-usage, authenticated MCP, checkout, replay-rejection and isolation checks. Hosted HTTPS and live provider smoke checks also passed on 25 December (see [Deployment](#deployment)). These checks do not establish general model quality, novel-request inference cost or the organizer's hidden-test score.
 
-[Detailed latest report — all 40 intent outcomes, transcripts and tool diagnostics](evals/results/hybrid-live-2026-12-25.json) (simulated identifiers redacted; scores unchanged).
+[Detailed 25 Dec organizer-intent report — all 40 intent outcomes, transcripts and tool diagnostics](evals/results/hybrid-live-2026-12-25.json) (simulated identifiers redacted; scores unchanged).
 
 #### One failure and what changed
 
@@ -321,7 +380,34 @@ Earlier recorded local runs; they overlap and must not be added together. All 16
 
 ### Reproduce the results
 
-Use an isolated database; the following stack exposes the app at `http://localhost:3002` and intentionally fixes catalogue time for repeatability. Never run destructive seed tests against production data.
+**Phase 6.1 live-exclusive conversation benchmark** (requires a valid private Groq key in the local `.env`; inference may consume quota or incur cost):
+
+```bash
+GROQ_MODEL=openai/gpt-oss-120b GROQ_FALLBACK_MODELS='' \
+GENIE_SECONDARY_BASE_URL='' GENIE_SECONDARY_API_KEY='' GENIE_SECONDARY_MODEL='' \
+docker compose -f compose.eval.yaml -f compose.phase1-live.yaml \
+  up -d --build --force-recreate --wait
+
+docker compose -f compose.eval.yaml -f compose.phase1-live.yaml exec -T \
+  -e PHASE6_ISOLATED=1 -e PHASE6_MODE=live \
+  -e PHASE6_REQUIRED_MODEL=openai/gpt-oss-120b \
+  -e PHASE6_REPORT=/tmp/twiggy-phase6-live.json app node --import tsx evals/accuracy/run.ts
+
+docker compose -f compose.eval.yaml -f compose.phase1-live.yaml cp \
+  app:/tmp/twiggy-phase6-live.json "$HOME/Downloads/twiggy-phase6-live.json"
+```
+
+The exclusive-model gate rejects unexpected models and requires successful observed inference. Export the JSON even if the runner exits nonzero; provider cooldown can stop a run with unrun turns. Review the raw responses privately before publication. The automated gate is separate from human review and the stricter full-release target.
+
+For a provider-free diagnostic with the verified dialogue engine (not the legacy offline agent):
+
+```bash
+docker compose -f compose.eval.yaml -f compose.phase6-verified.yaml up -d --build --wait
+docker compose -f compose.eval.yaml -f compose.phase6-verified.yaml exec -T \
+  -e PHASE6_ISOLATED=1 app node --import tsx evals/accuracy/run.ts
+```
+
+**Original commerce and intent suites:** use an isolated database; the following stack exposes the app at `http://localhost:3002` and intentionally fixes catalogue time for repeatability. Never run destructive seed tests against production data.
 
 ```bash
 docker compose -f compose.eval.yaml up --build -d --wait
@@ -382,9 +468,15 @@ The above maps evidence to the rubric; it is not a claimed judging score.
 | Google sign-in | Config endpoint reported enabled; interactive OAuth sign-in remains to be confirmed. |
 | Razorpay test checkout | Implemented and previously demonstrated locally; separate hosted interactive test-payment verification is pending. No live payment keys. |
 
-The feature status distinguishes implemented code, automated smoke evidence and interactive tests rather than claiming all paths or hidden tasks are certified.
+The feature status distinguishes implemented code, automated smoke evidence and interactive tests rather than claiming all paths or hidden tasks are certified. The 26 Dec local Phase 6.1 run provides new evidence for multi-turn group requirements, explicit budget/ETA edits, Hindi/Kannada inputs, meal revisions and confirmation boundaries; Hinglish comparative refinement still has one known regression failure.
 
 ## Deployment
+
+### Release-candidate verification · 26 December 2026
+
+The owner reported a successful Docker rebuild, all eight new conversation-routing regression tests passing, and completion of the disposable offline release gates. A separate local real-SDK smoke passed readiness, unauthenticated rejection, catalogue/schema checks, unchanged cart, simulated checkout, invalid/replayed/foreign confirmation rejection, tracking, isolation and live LLM provider usage. Publication guard and Gitleaks reachable-history and staged-code scans reported no findings for the reliability code (11 history commits at scan time). These are scoped checks, not proof that no vulnerabilities or credentials exist.
+
+The Phase 6.1 model benchmark was run locally, not against public Render. The hosted evidence below predates the reliability candidate; after merging, check the latest main-branch CI and intended commit in Render, then rerun the public smoke commands. Do not treat a green previous deployment as verification of a new one.
 
 ### Hosted release · verified 25 December 2026
 
@@ -468,9 +560,9 @@ This project was developed with AI assistance, and the application itself uses a
 | Development use (ChatGPT) | Representative assistance | Validation / evidence |
 | --- | --- | --- |
 | Design and implementation support | Discussed the architecture, MCP constraints and hybrid agent; prepared targeted code/documentation patches and test improvements. | [Architecture](ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [implementation history](docs/IMPLEMENTATION-HISTORY.md). |
-| Reliability and safety | Assisted investigation of agent failures, constrained retrieval, consent boundaries, regression cases and safe recovery. | [Reliability notes](docs/LIVE-AGENT-RELIABILITY.md), [recorded evaluation](evals/results/hybrid-live-2026-12-25.json), [validation history](VALIDATION.md). |
+| Reliability and safety | Assisted investigation of agent failures, constrained retrieval, reference memory, semantic refinement, typed group clarification, meal revisions, provider quota handling, consent boundaries and regression cases. | [Reliability notes](docs/LIVE-AGENT-RELIABILITY.md), [recorded evaluation](evals/results/hybrid-live-2026-12-25.json), [validation history](VALIDATION.md). |
 | Deployment and debugging | Guided Neon/Render setup, diagnosed Docker startup and helped prepare the startup-script fix; owner applied and deployed it. | [Production startup fix](https://github.com/itsAcchu/twiggy-genie/commit/82e18e85e8525c563062d96f5007fd93d08feecf), release-smoke logs reported above. |
-| Documentation and submission preparation | Helped organize screenshots, README, architecture, reproducible commands, feature status and limitations. | Public repository documentation and successful CI. |
+| Documentation and submission preparation | Helped organize screenshots, README, architecture, reproducible commands, feature status and limitations; separated the live automated score, review cases and whole-suite lower bound. | Public repository documentation, recorded CI and owner-reported local evaluation output. |
 
 The project owner applies changes, runs tests, controls deployment and is responsible for reviewing the generated material. Private prompts containing credentials and personal data are not published. The runtime model is not the development assistant: Genie uses the configured Groq model for contextual planning/narration, optionally uses Inworld for speech, and invokes typed MCP tools. The application records runtime tool counts, latency and provider usage where available. See [Evaluation](#evaluation) for measured results and qualifications; model inference is not authoritative for price, allergies, consent or order placement.
 
