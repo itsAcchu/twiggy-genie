@@ -1,11 +1,13 @@
 import {type MealRevision} from './meal-planner';
 import {planEdit,runMealPlan,type PlanOutcome} from './intelligence';
 import {localCopy} from './constraint-refinement';
+import {referenceComparison} from './remembered-selection';
+import {comparisonIntent} from './dish-comparison';
 import type {MealCourse,MealPlan,MealRequest} from '../../../packages/guide/assistant';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 
 type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
-type Followup={kind:'edit'|'locked_main'|'locked_dessert'|'filling'|'explain'|'quote'|'compare'|'drop';request:MealRequest;limit?:number;planIndex?:number};
+type Followup={kind:'edit'|'locked_main'|'locked_dessert'|'filling'|'explain'|'quote'|'compare'|'drop'|'recommend';request:MealRequest;limit?:number;planIndex?:number;goal?:'eta'|'price'};
 
 // Consume the whole read-only edit. Never turn a compound order request into
 // a meal quote. In particular, "keep the other courses" is not a general search.
@@ -14,6 +16,21 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
  const edit=planEdit(message,prior);
  if(edit)return {kind:'edit',request:edit};
  let t=message.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/,?\s+please$/,'').replace(/^(?:please|can you|could you)\s+/,'');
+ // Explicit course removal is a meal edit even when the last quote was empty.
+ // Consume the entire request; any restated counts must match the retained courses.
+ const removal=t.match(/^(?:remove|drop|skip) (?:the )?(starter|appeti[sz]er|main(?: course)?|dessert)(?:,? (?:but )?keep (?:the )?(?:(one|two|three|four|five|six|[1-6]) (starters?|main(?: courses?)?s?|desserts?)(?: and (one|two|three|four|five|six|[1-6]) (starters?|main(?: courses?)?s?|desserts?))?|(?:all )?(?:the )?(?:other|remaining) courses)(?: within (?:my|the) (?:original |current )?budget)?)?$/);
+ if(removal){
+  const course=(label:string):MealCourse=>/^main/.test(label)?'main':/^dessert/.test(label)?'dessert':'starter';
+  const removed=course(removal[1]),courses=prior.courses.filter(c=>c!==removed);
+  if(!prior.courses.includes(removed)||!courses.length)return null;
+  const quantities={...prior.course_quantities};delete quantities[removed];
+  const stated=[ [removal[2],removal[3]], [removal[4],removal[5]] ].filter(([n])=>n);
+  const count=(n:string)=>Number(n)||['','one','two','three','four','five','six'].indexOf(n);
+  if(stated.length&&(stated.length!==courses.length||new Set(stated.map(([,label])=>course(label))).size!==courses.length||stated.some(([n,label])=>!courses.includes(course(label))||count(n)!==(quantities[course(label)]??prior.people))))return null;
+  const request={...prior,courses,course_quantities:quantities};
+  if(!courses.includes('main'))delete request.spice_level;
+  return {kind:'edit',request};
+ }
  const selection=t.match(/^(.*) in meal plan ([1-3])$/);
  const planIndex=selection?Number(selection[2])-1:undefined;
  if(selection)t=selection[1];
@@ -22,6 +39,7 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
  if(prior.courses.includes('dessert')&&/^(?:switch|swap|replace|change) (?:just|only) (?:the )?(?:dessert|sweet course) (?:to|for|with) (?:a )?(?:cheaper|lower[ -]priced|less expensive) (?:one|option|dessert)$/.test(t))
   return {kind:'locked_dessert',planIndex,request:prior};
  if(selection)return null;
+ if(referenceComparison(message))return {kind:'recommend',request:prior,goal:comparisonIntent(message)==='eta'?'eta':'price'};
  if(/^(?:revise|turn|make) (?:that|it|the (?:meal|plan)) (?:into |a )*(?:more substantial|more filling) (?:dinner|lunch|meal)$/.test(t))return {kind:'filling',request:prior};
  if(/^(?:walk me through|explain|tell me) how you (?:balanced|weighed|compared) (?:the )?(?:delivered bill|total price|cost|price) (?:against|and|with|versus) (?:the )?(?:wait|delivery time|eta)$/.test(t))return {kind:'explain',request:prior};
  if(/^(?:let me see|show(?: me)?|give me) (?:the )?(?:itemi[sz]ed|detailed) (?:meal|plan) (?:total|bill|cost)(?: before (?:any order|ordering|checkout))?$/.test(t))return {kind:'quote',request:prior};
@@ -90,6 +108,13 @@ export async function followMeal(f:Followup,priorPlans:MealPlan[]|undefined,call
   return done({...outcome,plans,text:copy('These refreshed bundles change only the requested course and retain the other dishes and quantities. Nothing was added.','इन ताज़ा योजनाओं में केवल मांगा गया कोर्स बदला है। बाकी व्यंजन और मात्रा समान हैं। कुछ नहीं जोड़ा।','ಈ ಹೊಸ ಯೋಜನೆಗಳಲ್ಲಿ ಕೋರಿದ ಕೋರ್ಸ್ ಮಾತ್ರ ಬದಲಾಗಿದೆ. ಇತರ ತಿನಿಸುಗಳು ಮತ್ತು ಪ್ರಮಾಣ ಒಂದೇ. ಏನೂ ಸೇರಿಸಿಲ್ಲ.')+'\n\n'+plans.map(p=>quote(p,lang)).join('\n\n')});
  }
  if(f.kind==='filling')return done({...outcome,text:copy('The menu does not verify portion size or how filling a dish is. I checked the requested quantities with the same restrictions.','कैटलॉग मात्रा या पेट भरने की पुष्टि नहीं करता। समान सीमाओं में मांगी गई मात्रा जांची।','ಕ್ಯಾಟಲಾಗ್ ಭಾಗದ ಗಾತ್ರ ಅಥವಾ ಹೊಟ್ಟೆ ತುಂಬುವುದನ್ನು ದೃಢಪಡಿಸುವುದಿಲ್ಲ. ಅದೇ ಮಿತಿಯಲ್ಲಿ ಕೋರಿದ ಪ್ರಮಾಣವನ್ನು ಪರಿಶೀಲಿಸಿದೆ.')+'\n\n'+outcome.text});
+ if(f.kind==='recommend'&&outcome.plans?.length){
+  // Value is grounded in complete delivered cost, not guessed nutrition or
+  // a single dish. Only compare the bundles returned by this fresh quote.
+  const fastest=f.goal==='eta';
+  const best=[...outcome.plans].sort((a,b)=>fastest?(a.eta_minutes-b.eta_minutes||a.total-b.total):(a.total-b.total||a.eta_minutes-b.eta_minutes))[0];
+  return done({...outcome,plans:[best],text:(fastest?copy('For your complete requested meal, I recommend the fastest estimated delivery among the verified bundles. Nothing was added.','पूरे भोजन के लिए सबसे तेज अनुमानित डिलीवरी वाला सत्यापित संयोजन सुझाता हूँ। कुछ नहीं जोड़ा।','ಪೂರ್ಣ ಊಟಕ್ಕೆ ಪರಿಶೀಲಿತ ಆಯ್ಕೆಗಳಲ್ಲಿ ಅತಿ ವೇಗದ ವಿತರಣೆಯ ಯೋಜನೆ ಸಲಹೆ. ಏನೂ ಸೇರಿಸಿಲ್ಲ.'):copy('For your complete requested meal, I recommend the lowest delivered total among the verified bundles (ETA breaks price ties). Nothing was added.','पूरे मांगे गए भोजन के लिए सत्यापित संयोजनों में सबसे कम डिलीवरी सहित कीमत की सलाह है। कुछ नहीं जोड़ा।','ಕೋರಿದ ಪೂರ್ಣ ಊಟಕ್ಕೆ ಪರಿಶೀಲಿತ ಆಯ್ಕೆಗಳಲ್ಲಿ ಅತಿ ಕಡಿಮೆ ವಿತರಣೆ ಸೇರಿಸಿದ ಬೆಲೆಯ ಯೋಜನೆ ಸಲಹೆ. ಏನೂ ಸೇರಿಸಿಲ್ಲ.'))+'\n\n'+quote(best,lang)});
+ }
  if(['quote','explain','compare'].includes(f.kind)&&outcome.plans?.length){
   const plans=f.kind==='compare'?outcome.plans.slice(0,2):outcome.plans;
   return done({...outcome,plans,text:copy('Refreshed meal quotes (not cart totals). The optimizer compares complete single-restaurant bundles; delivery is charged once and the ETA is the longest course estimate.','ताज़ा भोजन कीमतें (कार्ट का कुल नहीं)। एक रेस्तरां के पूरे संयोजन की तुलना, एक डिलीवरी शुल्क और सबसे लंबा अनुमानित समय।','ಹೊಸ ಊಟದ ಬೆಲೆಗಳು (ಕಾರ್ಟ್ ಒಟ್ಟು ಅಲ್ಲ). ಒಂದೇ ರೆಸ್ಟೋರೆಂಟ್‌ನ ಪೂರ್ಣ ಸಂಯೋಜನೆ, ಒಂದು ವಿತರಣಾ ಶುಲ್ಕ ಮತ್ತು ಅತಿ ದೀರ್ಘ ಅಂದಾಜು.')+'\n\n'+plans.map(p=>quote(p,lang)).join('\n\n')+'\n\n'+outcome.text});

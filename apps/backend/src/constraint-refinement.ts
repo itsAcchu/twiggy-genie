@@ -7,7 +7,7 @@ import {romanHindi} from '../../../packages/guide/hinglish';
 const clean=(s:string)=>s.normalize('NFKC').toLowerCase().trim().replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');
 export const localCopy=(lang:GenieLanguage,en:string,hi:string,kn:string)=>lang==='en'?en:lang==='hi'?hi:lang==='kn'?kn:romanHindi(hi);
 export function budgetEdit(message:string):number|undefined{
- const t=clean(message);
+ const t=clean(message).replace(/[.;,]\s*(?:keep|leave) (?:all )?other (?:restrictions|constraints|requirements) unchanged$/,"");
  const m=t.match(/^(?:(?:actually|please|now|instead)[, ]+)*(?:(?:my |the |chat )?budget (?:is|should be|must be)|(?:reduce|lower|decrease|increase|raise|change|set|adjust|update|revise) (?:my |the |chat |search )?budget (?:to|at)|i can (?:only )?spend)\s*(?:only |just )?(?:₹\s*|rs\.?\s*|inr\s*)?(\d[\d,]*(?:\.\d{1,2})?)(?:\s*(?:rupees?|rs\.?|inr|₹))?(?: including delivery)?$/);
  if(!m)return;
  const v=Number(m[1].replaceAll(',',''));return Number.isFinite(v)&&v>0&&v<=100000?v:undefined;
@@ -60,4 +60,12 @@ export function validSearchReceipt(value:unknown,args:Record<string,unknown>,pro
   if(args.spice_level&&d.spice_level!==args.spice_level&&!(args.spice_level==='hot'&&d.spice_level==='extra_hot'))return false;
   try{checkDish(profile,{diet:d.diet,jainFriendly:d.jain_friendly,allergens:d.allergens,allergenDataComplete:d.allergen_data_complete,isAvailable:true},args.diet as Diet|undefined,Array.isArray(args.exclude_allergens)?args.exclude_allergens as string[]:[]);return true}catch{return false}
  });
+}
+
+// Chat-level changes do not change the independently enforced account limit.
+export function budgetEditNote(requested:number,accountCap:number,lang:GenieLanguage){
+ const effective=Math.min(requested,accountCap);
+ return requested>accountCap
+  ?localCopy(lang,`Requested chat budget: ₹${requested}. Your saved account limit is ₹${accountCap}, so I can only use ₹${effective} including delivery. To increase that limit, update Preferences. Other restrictions are unchanged.`,`चैट बजट ₹${requested} है, लेकिन खाते की सीमा ₹${accountCap} है। डिलीवरी सहित ₹${effective} तक ही खोजूँगा। बाकी प्रतिबंध नहीं बदले।`,`ಚಾಟ್ ಬಜೆಟ್ ₹${requested}, ಆದರೆ ಖಾತೆ ಮಿತಿ ₹${accountCap}. ವಿತರಣೆ ಸೇರಿ ₹${effective} ಒಳಗೆ ಹುಡುಕುತ್ತೇನೆ. ಇತರ ನಿರ್ಬಂಧಗಳು ಬದಲಾಗಿಲ್ಲ.`)
+  :localCopy(lang,`Chat budget updated to ₹${effective} including delivery. Other restrictions are unchanged.`,`डिलीवरी सहित चैट बजट ₹${effective} कर दिया गया। बाकी प्रतिबंध नहीं बदले।`,`ವಿತರಣೆ ಸೇರಿ ಚಾಟ್ ಬಜೆಟ್ ₹${effective}. ಇತರ ನಿರ್ಬಂಧಗಳು ಬದಲಾಗಿಲ್ಲ.`);
 }

@@ -6,20 +6,31 @@ import type {GenieSuggestion} from '../../../packages/guide/assistant';
 import {focusedOption,recommendedOption} from './dialogue-router';
 const clean=(s:string)=>s.normalize('NFKC').toLowerCase().trim().replace(/[.!]+$/,'').replace(/\s+/g,' ');
 const base=(s:string)=>clean(s).replace(/\s*\((regular|large|combo|special)\)$/,'');
-type Resolved={kind:'matched';option:GenieSuggestion;historical:boolean;relativeReference:boolean}|{kind:'clarify';options:GenieSuggestion[]};
+type Resolved={kind:'matched';option:GenieSuggestion;historical:boolean;relativeReference:boolean;confirmQuote?:boolean;reviewOnly?:boolean}|{kind:'clarify';options:GenieSuggestion[]};
 const key=(d:GenieSuggestion)=>d.dish_id+':'+(d.quantity??1);
 const unique=(ds:GenieSuggestion[])=>{const seen=new Set<string>();return ds.filter(d=>{const id=key(d);if(seen.has(id))return false;seen.add(id);return true})};
 const exact=(target:string,ds:GenieSuggestion[])=>{
  const names=unique(ds.filter(d=>clean(d.name)===target));
  return names.length?names:unique(ds.filter(d=>base(d.name)===target));
 };
+const ordinalWords=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+function ordinal(t:string){
+ const m=/^(?:the )?(?:(\d{1,2})(?:st|nd|rd|th)(?: (?:one|item|dish|option))?|(?:option|item|dish) (\d{1,2})|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?: (?:one|item|dish|option))?)$/.exec(t);
+ if(!m)return;
+ const index=Number(m[1]??m[2])||ordinalWords.indexOf(t.replace(/^the /,'').split(' ')[0])+1;
+ return index>=1&&index<=30?index-1:undefined;
+}
+function answerPrice(t:string){
+ const m=/^(?:the )?(?:₹\s*)?(\d{1,6}(?:\.\d{1,2})?) (?:item|dish|option|one)$/.exec(t)??/^(?:the )?₹\s*(\d{1,6}(?:\.\d{1,2})?)$/.exec(t);
+ return m?Math.round(Number(m[1])*100):undefined;
+}
 export function rememberedSelection(message:string,memory:ConstraintMemory,profileKey:string,now=Date.now()):Resolved|undefined{
  const t=clean(message);
  if(/[?]/.test(t)||/\b(?:if|unless|whether|maybe|should|not|never|don't|dont|instead of|or|and|then|also|confirm|checkout|pay|cancel|remove|replace|place|two|three|both|all|each)\b/i.test(t))return;
  const prefix='(?:(?:ok(?:ay)?|sure|yes)[, ]+)?(?:(?:please|can you|could you|would you) )?';
  const target=(new RegExp('^'+prefix+'add (?:to (?:(?:my|the) )?(?:cart|basket) )?(.+?)(?: (?:to|into) (?:(?:my|the) )?(?:cart|basket))?(?: please)?$').exec(t)?.[1]
   ??new RegExp('^'+prefix+'put (.+?) (?:in|into) (?:my|the) (?:cart|basket)(?: please)?$').exec(t)?.[1])?.replace(/^the /,'');
- if(!target||/^dish [a-z0-9_-]+$/i.test(target)||/^(?:first|second|third|fourth|fifth|sixth|option \d+|\d+)(?: one| dish| option)?$/.test(target))return;
+ if(/^dish [a-z0-9_-]+$/i.test(target??''))return;
  const active=activeOptions(memory,now,profileKey)??[];
  const presentation=presentedOptions(memory,profileKey,now);
  const displayed=presentation?.options??active;
@@ -32,8 +43,31 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
  const matched=(items:GenieSuggestion[],relativeReference=false):Resolved=>{
   const ds=unique(items);
   if(ds.length!==1)return {kind:'clarify',options:ds.length?ds:displayed};
-  return {kind:'matched',option:ds[0],historical:!active.some(d=>key(d)===key(ds[0])),relativeReference};
+  return {kind:'matched',option:ds[0],historical:!active.some(d=>key(d)===key(ds[0])),relativeReference,...(presentation?.winnerId===ds[0].dish_id?{confirmQuote:true}:{})};
  };
+ // An explicit add ambiguity is an answer slot, not a new inference turn.
+ // Bare amounts only select an item while that exact same-profile slot is live.
+ const pendingAdd=memory.pendingAdd;
+ if(pendingAdd?.profileKey===profileKey&&pendingAdd.expiresAt>now){
+  const price=answerPrice(target??t);
+  const choice=target?undefined:ordinal(t);
+  if(price!==undefined||choice!==undefined){
+   const matches=price!==undefined?pendingAdd.options.filter(d=>Math.round(d.total_price*100)===price):pendingAdd.options.slice(choice!,choice!+1);
+   const ds=unique(matches);
+   if(ds.length!==1)return {kind:'clarify',options:pendingAdd.options};
+   const result=matched(ds);return result.kind==='matched'?{...result,confirmQuote:true}:result;
+  }
+ }
+ // Ordinals identify the displayed list, not historical search batches. A
+ // standalone choose/select is read-only; an explicit add is a cart action.
+ const reviewTarget=new RegExp('^'+prefix+'(?:choose|select) (.+)$').exec(t)?.[1];
+ const index=ordinal(target??reviewTarget??'');
+ if(index!==undefined&&!ambiguousReview){
+  const option=displayed[index];
+  if(!option)return {kind:'clarify',options:[]};
+  const result=matched([option]);return result.kind==='matched'?{...result,confirmQuote:true,reviewOnly:!target}:result;
+ }
+ if(!target||/^(?:first|second|third|fourth|fifth|sixth|option \d+|\d+)(?: one| dish| option)?$/.test(target))return;
  if(/^(?:it|that|this)(?: one| dish| item| option)?$/.test(target)){
   if(ambiguousReview)return {kind:'clarify',options:displayed};
   const one=focusedOption(memory,profileKey,now)??recommendation??(!presentation?recommendedOption(memory,profileKey,now):undefined);
@@ -71,6 +105,6 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
 
 export function referenceComparison(message:string){
  const t=message.trim().toLowerCase().replace(/[.!?]+$/,'').trim();
- if(/^(?:which (?:one|dish|option) (?:offers|gives|has|is) (?:the )?best value(?: for money)?|which (?:one|dish|option) (?:is|would be) (?:better value|cheaper|faster)|which (?:one|dish|option) would you (?:personally )?(?:recommend|pick|choose))(?: and why)?$/.test(t))return true;
+ if(/^(?:(?:please )?(?:choose|pick|recommend) one|which (?:one|dish|option|food) (?:offers|gives|has|is) (?:the )?(?:best value(?: for money)?|value for money)|which (?:one|dish|option|food) (?:is|would be) (?:better value|cheaper|faster)|which (?:one|dish|option|food) would you (?:personally )?(?:recommend|pick|choose))(?: and why)?$/.test(t))return true;
  return false;
 }
