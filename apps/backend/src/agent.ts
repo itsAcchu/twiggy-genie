@@ -1,7 +1,7 @@
 import {dishQuoteCeiling} from './cart-quote';
 import {selectedDishAttribute,selectedAttributeOption,replacementSearchConstraints} from './cart-reliability';
 import {normalizeActionLanguage,contextualIntent,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
-import {parseCartQuantityEdit,executeCartQuantityEdit} from './cart-quantity';
+import {parseCartQuantityEdit,executeCartQuantityEdit,cartArithmeticRequest,readCartArithmetic} from './cart-quantity';
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
 import {semanticRefinement,applySemanticRefinement} from './semantic-refinement';
@@ -358,6 +358,23 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(cartReadRequest(message)&&(!/estimated delivery time/i.test(message)||c.pendingConfirmationId)){
    setRoute('verified_cart_read');
    const outcome=await readCart(call,lang);await complete({...outcome,replyFacts:{...outcome.replyFacts,transparentRead:true},preservePreview:true,verifiedFallback:true},false,false);return;
+  }
+  const arithmetic=cartArithmeticRequest(message);
+  if(arithmetic){
+   setRoute(arithmetic.kind==='balance'?'verified_cart_balance':'verified_portion_quote');
+   execution.resolve({action:'cart'});
+   const result=await readCartArithmetic(arithmetic,call,Math.min(user.budgetPaise,Math.round((hard.max_price??Infinity)*100)));
+   let text:string;
+   if(result.kind==='balance'){
+    const b=result.budgetPaise/100,t=result.totalPaise/100,r=result.remainingPaise/100;
+    text=localCopy(lang,`Active budget: ₹${b}. Cart including delivery: ₹${t}. Remaining budget: **₹${r}**.`,`बजट: ₹${b}। डिलीवरी सहित कार्ट: ₹${t}। बाकी बजट: ₹${r}।`,`ಬಜೆಟ್: ₹${b}. ವಿತರಣೆ ಸೇರಿದಂತೆ ಕಾರ್ಟ್: ₹${t}. ಉಳಿದ ಬಜೆಟ್: ₹${r}.`);
+   }else if(result.kind==='hypothetical'){
+    const {item,quantity,totalPaise,budgetPaise,deliveryPaise}=result;
+    const total=totalPaise/100,budget=budgetPaise/100,fee=deliveryPaise/100,subtotal=(totalPaise-deliveryPaise)/100;
+    const diff=Math.abs(budgetPaise-totalPaise)/100;
+    text=localCopy(lang,`${quantity} × ${item.name} would cost ₹${subtotal} + ₹${fee} delivery = **₹${total}**. ${totalPaise>budgetPaise?`That exceeds your ₹${budget} budget by ₹${diff}.`:`That fits your ₹${budget} budget, leaving ₹${diff}.`} Your cart is unchanged.`,`${quantity} × ${item.name}: डिलीवरी सहित ₹${total}। बजट ₹${budget}। कार्ट नहीं बदला।`,`${quantity} × ${item.name}: ವಿತರಣೆ ಸೇರಿದಂತೆ ₹${total}. ಬಜೆಟ್ ₹${budget}. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.`);
+   }else text=result.kind==='empty'?tr(lang,'Your cart is empty. Choose a dish first.'):result.kind==='ambiguous'?tr(lang,'Which cart item should I quote for that quantity?'):tr(lang,'I could not read your cart. Please try again.');
+   await complete({text,actions:['cart'],preservePreview:true,verifiedFallback:true,replyFacts:{transparentRead:true}},false,false,true);return;
   }
   const attribute=verified?selectedDishAttribute(message):undefined;
   if(attribute){

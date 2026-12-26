@@ -22,6 +22,8 @@ export function parseCartQuantityEdit(raw:string):CartQuantityEdit|undefined{
  const suffix=(g?.[2]??n![3]).trim();
  // Keep existing simple generic requests on their original verified route.
  if(!suffix)return name&&!alternatives?{quantity,name,alternatives:false}:undefined;
+ // An explicit restoration is an absolute change, not a replay or checkout.
+ if(g&&/^again$/i.test(suffix)&&!alternatives)return {quantity,alternatives:false};
  // The actual user example has "without exceeding my ₹300 budget" without
  // an extra comparison keyword. Handle that form explicitly.
  const explicit=suffix.match(/^without exceeding (?:my\s+)?₹\s*(\d+(?:\.\d{1,2})?)(?:\s+budget)?(?:,?\s+including delivery)?$/i);
@@ -72,4 +74,30 @@ export async function executeCartQuantityEdit(edit:CartQuantityEdit,call:Call,ac
  if(!updated||updated.cart_id!==cart.cart_id||updated.version<=cart.version||paise(updated.total)>budgetPaise||updated.items.length!==cart.items.length||
   cart.items.some(i=>!updated.items.some(j=>j.cart_item_id===i.cart_item_id&&j.dish_id===i.dish_id&&j.quantity===(i.cart_item_id===item.cart_item_id?edit.quantity:i.quantity))))return {kind:'failed'};
  return {kind:'updated',cart:updated,item:updated.items.find(i=>i.cart_item_id===item.cart_item_id)!};
+}
+
+// Read-only cart arithmetic. Accept only complete, bounded questions; a
+// hypothetical never authorizes an update, even if the proposed total fits.
+export type CartArithmeticRequest={kind:'balance'}|{kind:'hypothetical';quantity:number};
+export function cartArithmeticRequest(raw:string):CartArithmeticRequest|undefined{
+ const t=raw.normalize('NFKC').trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim();
+ if(/^(?:how much (?:money|budget) (?:do i have left|is left|remains|have i got left)|how much (?:can i still spend|is left in (?:my|the) budget)|what(?:'s| is) (?:my|the) remaining budget|what(?:'s| is) left in (?:my|the) budget)$/i.test(t))return {kind:'balance'};
+ const m=new RegExp('^(?:what if i (?:make|change) (?:it|that|this)(?: to)?|suppose i make (?:it|that|this)|how much would it cost if i make (?:it|that|this)) '+count+'(?: (?:portions?|servings?))?$','i').exec(t);
+ if(!m)return;
+ const quantity=counts[m[1].toLowerCase()]??Number(m[1]);
+ if(Number.isInteger(quantity)&&quantity>=1&&quantity<=100)return {kind:'hypothetical',quantity};
+}
+export type CartArithmeticResult=
+ |{kind:'unreadable'|'empty'|'ambiguous'}
+ |{kind:'balance';budgetPaise:number;totalPaise:number;remainingPaise:number}
+ |{kind:'hypothetical';item:Item;quantity:number;totalPaise:number;budgetPaise:number;deliveryPaise:number};
+export async function readCartArithmetic(request:CartArithmeticRequest,call:Call,activeBudgetPaise:number):Promise<CartArithmeticResult>{
+ const cart=receipt(await call('view_cart',{}));
+ if(!cart||!Number.isSafeInteger(activeBudgetPaise)||activeBudgetPaise<=0)return {kind:'unreadable'};
+ const totalPaise=paise(cart.total),budgetPaise=Math.min(paise(cart.budget),activeBudgetPaise);
+ if(request.kind==='balance')return {kind:'balance',budgetPaise,totalPaise,remainingPaise:Math.max(0,budgetPaise-totalPaise)};
+ if(!cart.items.length)return {kind:'empty'};
+ if(cart.items.length!==1)return {kind:'ambiguous'};
+ const item=cart.items[0],deliveryPaise=paise(cart.delivery_fee);
+ return {kind:'hypothetical',item,quantity:request.quantity,totalPaise:paise(item.price)*request.quantity+deliveryPaise,budgetPaise,deliveryPaise};
 }
