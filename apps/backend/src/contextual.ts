@@ -1,4 +1,6 @@
 import {contextualIntent} from './action-language';
+import {baseDish} from './conversation-goal';
+import {maxSeenDishes} from './search-compiler';
 import {catalogueNow} from './policy';
 import {closureText} from './availability';
 import {User} from '@prisma/client';
@@ -29,7 +31,35 @@ export function contextPattern(period:string,weather:Weather|null){
  if(weather&&weather.temp>=32)return /lassi|juice|salad|curd|raita|ice cream|buttermilk/i;
  return period==='breakfast'?/dosa|idli|vada|poha|upma|paratha/i:period==='snack'?/samosa|pakora|chaat|sandwich|roll|vada/i:period==='late-night'?/sandwich|soup|idli|rice/i:/biryani|rice|thali|dal|curry|roti|pulao/i;
 }
-export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome|null>{
+// A surprise is a fresh read-only search. Resolve shown names against the
+// whole local catalogue before the MCP page limit, including portion variants.
+// Meal-period and order-history ranking are preferences, not eligibility rules.
+export async function surpriseDiscovery(shownNames:readonly string[],orderedNames:readonly string[],catalogue:readonly {id:string;name:string}[],period:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome>{
+ const shown=new Set(shownNames.map(baseDish)),ordered=new Set(orderedNames.map(baseDish));
+ const excluded=[...new Set(catalogue.filter(d=>shown.has(baseDish(d.name))).map(d=>d.id))];
+ if(excluded.length>maxSeenDishes)return {text:local(lang,['Too many recently shown dish variants to verify a fresh search. Please start a new chat.','नए विकल्प सत्यापित करने के लिए हाल के व्यंजनों की संख्या बहुत अधिक है। कृपया नई चैट शुरू करें।','ಹೊಸ ಆಯ್ಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಇತ್ತೀಚಿನ ತಿನಿಸುಗಳ ಸಂಖ್ಯೆ ತುಂಬಾ ಹೆಚ್ಚಾಗಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ ಚಾಟ್ ಆರಂಭಿಸಿ.','Naye options verify karne ke liye bahut recent variants hain. Nayi chat shuru karein.']),verifiedFallback:true};
+ const pattern=contextPattern(period,null);
+ let filtered=false;
+ const result=await runDiscovery('Find food',async(name,args)=>{
+  const data=await call(name,args);
+  if(!Array.isArray(data?.results))return data;
+  const rows=data.results.filter((r:any)=>typeof r.dish?.name==='string'&&!shown.has(baseDish(r.dish.name)));
+  // A renamed or stale catalogue row must not reintroduce a seen dish.
+  filtered=rows.length!==data.results.length;
+  return {...data,results:rows.sort((a:any,b:any)=>
+   Number(ordered.has(baseDish(a.dish.name)))-Number(ordered.has(baseDish(b.dish.name)))||
+   Number(pattern.test(b.dish.name))-Number(pattern.test(a.dish.name)))};
+ },lang,{limit:30},{exclude:new Set(excluded)});
+ if(result.suggestions?.length){
+  const note=shown.size
+   ?local(lang,['Here are different dishes from your recent chat suggestions.','आपकी हाल की चैट के विकल्पों से अलग व्यंजन ये हैं।','ಇತ್ತೀಚಿನ ಚಾಟ್ ಸಲಹೆಗಳಿಗಿಂತ ವಿಭಿನ್ನ ತಿನಿಸುಗಳು ಇಲ್ಲಿವೆ.','Ye aapki recent chat suggestions se alag dishes hain.'])
+   :local(lang,['Here are some options to try.','आजमाने के लिए कुछ विकल्प ये हैं।','ಪ್ರಯತ್ನಿಸಲು ಕೆಲವು ಆಯ್ಕೆಗಳು ಇಲ್ಲಿವೆ.','Ye kuch options try kar sakte hain.']);
+  return {...result,text:note+'\n\n'+result.text,verifiedFallback:true};
+ }
+ if(shown.size&&!filtered&&result.noMatches)return {...result,text:local(lang,['I found no different available dishes within your current restrictions. I have not repeated the recent suggestions or changed your cart.','वर्तमान सीमाओं में कोई अलग उपलब्ध व्यंजन नहीं मिला। हाल के विकल्प दोहराए नहीं गए और कार्ट नहीं बदला।','ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ವಿಭಿನ್ನ ಲಭ್ಯ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ. ಇತ್ತೀಚಿನ ಸಲಹೆಗಳನ್ನು ಪುನರಾವರ್ತಿಸಿಲ್ಲ ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.','Current restrictions mein koi alag available dish nahi mili. Recent suggestions repeat nahi kiye aur cart nahi badla.']),verifiedFallback:true};
+ return {...result,verifiedFallback:true};
+}
+export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage,shownNames:readonly string[]=[]):Promise<AssistantOutcome|null>{
  const intent=contextualIntent(message);
  if(!intent)return null;
  const usual=intent==='usual',weather=intent==='weather',surprise=intent==='surprise';
@@ -59,10 +89,13 @@ export async function contextual(user:User,message:string,call:Call,lang:GenieLa
    :local(lang,['These dishes are labelled mild. The catalogue does not verify how filling a portion is.','इन व्यंजनों का मसाला स्तर हल्का है। एक हिस्सा कितना पेट भरेगा, यह कैटलॉग सत्यापित नहीं करता।','ಇವು ಸೌಮ್ಯ ಖಾರದ ತಿನಿಸುಗಳು. ಒಂದು ಭಾಗ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ಕ್ಯಾಟಲಾಗ್ ದೃಢಪಡಿಸುವುದಿಲ್ಲ.','Ye dishes mild listed hain. Ek portion kitna filling hai, catalogue verify nahi karta.']);
   return {...result,text:(result.suggestions?.length?note+'\n\n':'')+result.text,verifiedFallback:true};
  }
+ if(surprise){
+  const recent=await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:10,include:{items:true}});
+  const catalogue=shownNames.length?await db.dish.findMany({where:{restaurant:{city:user.city}},select:{id:true,name:true}}):[];
+  return surpriseDiscovery(shownNames,recent.flatMap(o=>o.items.map(i=>i.name)),catalogue,mealPeriod(catalogueNow()),call,lang);
+ }
  const w=weather?await cityWeather(user.city):null,period=mealPeriod(catalogueNow()),pattern=contextPattern(period,w);
- const recent=surprise?await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:10,include:{items:true}}):[];
- const pastNames=new Set(recent.flatMap(order=>order.items.map(item=>item.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,''))));
- let matched=false;const result=await runDiscovery('Find food',async(n,a)=>{const data=await call(n,{...a,limit:30});if(!Array.isArray(data?.results))return data;const rows=data.results,preferred=rows.filter((x:any)=>pattern.test(x.dish?.name??''));matched=preferred.length>0;return {...data,results:surprise?[...(matched?preferred:rows)].sort((a,b)=>Number(pattern.test(b.dish?.name??''))-Number(pattern.test(a.dish?.name??''))||Number(pastNames.has((a.dish?.name??'').toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'')))-Number(pastNames.has((b.dish?.name??'').toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'')))):matched?preferred:rows}},lang);
+ let matched=false;const result=await runDiscovery('Find food',async(n,a)=>{const data=await call(n,{...a,limit:30});if(!Array.isArray(data?.results))return data;const rows=data.results,preferred=rows.filter((x:any)=>pattern.test(x.dish?.name??''));matched=preferred.length>0;return {...data,results:matched?preferred:rows}},lang);
  const context=weather?(w?local(lang,[`Open-Meteo city weather estimate: ${w.temp}°C (${w.rain?'precipitation':'no precipitation'}). `,`Open-Meteo शहर का मौसम अनुमान: ${w.temp}°C (${w.rain?'वर्षा':'वर्षा नहीं'})। `,`Open-Meteo ನಗರದ ಹವಾಮಾನ ಅಂದಾಜು: ${w.temp}°C (${w.rain?'ಮಳೆ':'ಮಳೆ ಇಲ್ಲ'}). `,`Open-Meteo city weather estimate: ${w.temp}°C (${w.rain?'baarish':'baarish nahi'}). `]):local(lang,['Live weather unavailable; using local time instead. ','लाइव मौसम उपलब्ध नहीं है; स्थानीय समय के आधार पर सुझाव हैं। ','ನೇರ ಹವಾಮಾನ ಲಭ್ಯವಿಲ್ಲ; ಸ್ಥಳೀಯ ಸಮಯವನ್ನು ಬಳಸುತ್ತಿದ್ದೇನೆ. ','Live weather abhi available nahi hai; local time ke hisaab se suggestions hain. '])):'';
  const p=periods[period]??periods.dinner;
  const theme=matched?local(lang,[`Suggested for ${p[0]} (India time). `,`भारत के समय के अनुसार ${p[1]} का सुझाव। `,`ಭಾರತೀಯ ಸಮಯದ ಪ್ರಕಾರ ${p[2]}ದ ಸಲಹೆ. `,`India time ke hisaab se ${p[0]} ka suggestion. `]):local(lang,['No matching themed dish; here are available alternatives. ','इस समय के लिए खास व्यंजन नहीं मिला; ये उपलब्ध विकल्प हैं। ','ಈ ಸಮಯಕ್ಕೆ ವಿಶೇಷ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ; ಇವು ಲಭ್ಯ ಆಯ್ಕೆಗಳು. ','Is time ke liye khaas dish nahi mili; ye available alternatives hain. ']);

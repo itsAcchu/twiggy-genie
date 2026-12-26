@@ -199,6 +199,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  // Reuse only a versioned, unexpired batch. Legacy conversations need a fresh search.
  const profileKey=sha(JSON.stringify([user.id,user.city,user.diet,normalizeAllergens(user.allergens),user.budgetPaise,user.latitude,user.longitude,user.address]));
  const priorState=readState(c.constraintMemory,[], '');
+ // Suggestions from this account's retained chat transcript and verified
+ // reference batches are read-only novelty hints, never purchase receipts.
+ const shownNames=()=>[...new Set([
+  ...safeHistory.filter(m=>m.role==='assistant').flatMap(m=>Array.isArray(m.suggestions)?m.suggestions.map(d=>d?.name):[]),
+  ...referenceBatches(priorState.memory,profileKey).flatMap(batch=>batch.map(d=>d.name)),
+ ].filter((name):name is string=>typeof name==='string'&&name.trim().length>0))];
+
  const priorOptions=activeOptions(verified?priorState.memory:remembered.memory,Date.now(),profileKey);
  const earlier=historicalOptions(remembered.memory,Date.now(),profileKey);
  const decision=pendingDecision(remembered.memory,profileKey);
@@ -717,7 +724,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(verified&&contextualIntent(message)&&!remembered.memory.preferences.browse_city&&!c.pendingConfirmationId){
    execution.resolve({action:'context'});setRoute('verified_contextual');
    remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
-   const outcome=await contextual(user,message,call,lang);
+   const outcome=await contextual(user,message,call,lang,contextualIntent(message)==='surprise'?shownNames():[]);
    if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
   }
   // Resolve explicit natural-language references before asking a provider.
@@ -1422,7 +1429,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      await complete({...outcome,verifiedFallback:true});return;
     }
     case 'meal_select':{const choice=planChoice(message);await complete(choice?await chooseMeal(history.at(-1)?.plans?.[Number(choice)-1],call,lang):clarifyPlan(lang));return}
-    case 'context':{const phrases={usual:'my usual',weather:'weather recommendations',time:'meal for this time',surprise:'surprise me'};await complete(await contextual(user,phrases[plan.context??'time'],call,lang)??{text:'Ask what meal or preference the user wants.'});return}
+    case 'context':{const phrases={usual:'my usual',weather:'weather recommendations',time:'meal for this time',surprise:'surprise me'};await complete(await contextual(user,phrases[plan.context??'time'],call,lang,plan.context==='surprise'?shownNames():[])??{text:'Ask what meal or preference the user wants.'});return}
     case 'help':{const help=guideReply(message,lang);await complete(help?{...help,verifiedFallback:true}:{text:'Explain relevant supported app functionality without inventing features.'});return}
     case 'clarify':if(remembered.memory.searching&&plan.clarify_field){offerDecision(remembered.memory,profileKey,plan.clarify_field);await complete({text:'A search clarification is needed. A validated question follows.',verifiedFallback:true},false,false);return}
     case 'answer':
@@ -1503,7 +1510,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    invalidateOptions();
    await complete(await addChoice(verified.dish_id,call,lang,verified.quantity??1,remembered.memory.preferences.spice_level));return;
   }
-  const context=await contextual(user,message,call,lang);if(context){invalidateOptions();setRoute('contextual_memory');await complete(context);return}
+  const context=await contextual(user,message,call,lang,contextualIntent(message)==='surprise'?shownNames():[]);if(context){invalidateOptions();setRoute('contextual_memory');await complete(context);return}
   if(isDiscovery(message)){invalidateOptions();remembered.memory.searching=true;setRoute('discovery');const args=discoveryArgs(message);await complete(await runDiscovery(message,call,lang,args?{...args,...hard}:undefined));return}
   const simple=await runSimpleOrder(message,safeHistory.filter(m=>m.role==='user').map(m=>normalizeInput(m.content).text).at(-1),call,lang,hard)??await runCatalogRequest(message,call,lang);
   if(simple){invalidateOptions();remembered.memory.searching=false;if(simple.preview?.items?.length===1)remembered.memory.preferences.spice_level=simple.preview.items[0].spice_level;
