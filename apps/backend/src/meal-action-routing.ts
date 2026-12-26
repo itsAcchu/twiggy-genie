@@ -1,3 +1,5 @@
+import {mealAcknowledgement,mealPreservation} from './action-language';
+import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 // A single read-only meal action contract, before generic discovery/recall
 // and provider inference. The model cannot supply new fields to these routes.
 import {activeMealTurn,cartReadRequest,memoryRecallRequest,mealRefreshIntent,explicitMealRefresh} from './conversation-routing';
@@ -15,7 +17,7 @@ export type MealAction=
  |{kind:'refresh'|'new';request:MealRequest;origin?:MealRequest}
  |{kind:'followup';followup:Followup;origin?:MealRequest;plans?:MealPlan[]}
  |{kind:'limits';request:MealRequest;origin?:MealRequest;budget?:number;eta?:number}
- |{kind:'missing';reason:'request'|'original'|'ambiguous';context?:Context};
+ |{kind:'missing';reason:'request'|'original'|'ambiguous'|'choice';context?:Context};
 const valid=(value:unknown)=>{
  const parsed=mealRequestSchema.safeParse(value);
  return parsed.success&&validMealShape(parsed.data)&&(!parsed.data.spice_level||parsed.data.courses.includes('main'))?parsed.data:undefined;
@@ -36,7 +38,7 @@ export function mealContext(history:readonly Turn[]):Context|undefined{
     const saved=valid(response.mealOrigin);
     if(saved){origin=saved;break}
     if(isPlanIntent(user.content)&&parsePlan(user.content)){origin=valid(response.mealRequest);break}
-   }else if(!(cartReadRequest(user.content)||memoryRecallRequest(user.content)||mealRefreshIntent(user.content)))break;
+   }else if(!(cartReadRequest(user.content)||memoryRecallRequest(user.content)||mealRefreshIntent(user.content)||mealAcknowledgement(user.content)))break;
   }
  }
  // A failed refresh may recover a request but must not recover old quote
@@ -56,15 +58,27 @@ export function resolveMealAction(message:string,history:readonly Turn[]):MealAc
   const restored={...request,...(context.request.spice_level&&request.courses.includes('main')?{spice_level:context.request.spice_level}:{})};
   return {kind:'refresh',request:restored,origin:context.origin};
  }
- if(explicitMealRefresh(message))return {kind:'missing',reason:'ambiguous',context};
+ if(explicitMealRefresh(message)){
+  // A complete restatement is an explicit new quote, not a vague retry.
+  const restated=normalizeMealPhrases(message.replace(/^(?:please )?(?:recalculate|recompute|replan|re-plan|refresh) (?:my |the |our )?/i,'Plan a ')
+   .replace(/\b(\d+|one|two|three|four|five|six) (vegetarian|veg|jain|eggetarian) (main(?:[ -]courses?)?s?|starters?|desserts?)/gi,'$2 $1 $3'));
+  const full=/\bfor (?:\d+|one|two|three|four|five|six)\b/i.test(restated)&&explicitCourseCounts(restated)?parsePlan(restated):null;
+  if(full)return {kind:'refresh',request:full,origin:context?.origin??full};
+  return {kind:'missing',reason:'ambiguous',context};
+ }
  const full=parsePlan(message);
  if(full)return {kind:'new',request:full,origin:full};
  if(!context)return null;
+ if(mealAcknowledgement(message))return {kind:'missing',reason:'choice',context};
  const budget=budgetEdit(message)??contextualBudgetEdit(message);
  const eta=deliveryEdit(message);
  if(budget!==undefined||eta!==undefined)return {kind:'limits',request:context.request,origin:context.origin,budget,eta};
- const followup=mealFollowup(message,context.request);
- return followup?{kind:'followup',followup,origin:context.origin,plans:context.plans}:null;
+ const followup=mealFollowup(mealPreservation(message).action,context.request);
+ if(followup)return {kind:'followup',followup,origin:context.origin,plans:context.plans};
+ // A stale or impossible single-course removal is a clarification, not a
+ // cart mutation or provider request. Keep the last verified meal shape.
+ if(/^(?:please )?(?:remove|drop|skip) (?:the )?(?:starter|appeti[sz]er|main(?: course)?|dessert)[.!]*$/i.test(message.trim()))return {kind:'missing',reason:'ambiguous',context};
+ return null;
 }
 type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
 // Only plan_meal is permitted, even if a helper were changed later. Transport

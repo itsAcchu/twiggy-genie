@@ -1,3 +1,4 @@
+import {normalizeActionLanguage,recommendationRequest} from './action-language';
 // Conversation references identify a candidate, never a commerce capability.
 // Only an explicit, single-item request is handled here. All successful
 // resolutions must be independently revalidated by the executor this turn.
@@ -15,7 +16,7 @@ const exact=(target:string,ds:GenieSuggestion[])=>{
 };
 const ordinalWords=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
 function ordinal(t:string){
- const m=/^(?:the )?(?:(\d{1,2})(?:st|nd|rd|th)(?: (?:one|item|dish|option))?|(?:option|item|dish) (\d{1,2})|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?: (?:one|item|dish|option))?)$/.exec(t);
+ const m=/^(?:the )?(?:(\d{1,2})(?:st|nd|rd|th)(?: (?:one|(?:food )?item|dish|option))?|(?:option|item|dish) (\d{1,2})|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(?: (?:one|(?:food )?item|dish|option))?)$/.exec(t);
  if(!m)return;
  const index=Number(m[1]??m[2])||ordinalWords.indexOf(t.replace(/^the /,'').split(' ')[0])+1;
  return index>=1&&index<=30?index-1:undefined;
@@ -25,7 +26,7 @@ function answerPrice(t:string){
  return m?Math.round(Number(m[1])*100):undefined;
 }
 export function rememberedSelection(message:string,memory:ConstraintMemory,profileKey:string,now=Date.now()):Resolved|undefined{
- const t=clean(message);
+ const t=clean(normalizeActionLanguage(message));
  if(/[?]/.test(t)||/\b(?:if|unless|whether|maybe|should|not|never|don't|dont|instead of|or|and|then|also|confirm|checkout|pay|cancel|remove|replace|place|two|three|both|all|each)\b/i.test(t))return;
  const prefix='(?:(?:ok(?:ay)?|sure|yes)[, ]+)?(?:(?:please|can you|could you|would you) )?';
  const target=(new RegExp('^'+prefix+'add (?:to (?:(?:my|the) )?(?:cart|basket) )?(.+?)(?: (?:to|into) (?:(?:my|the) )?(?:cart|basket))?(?: please)?$').exec(t)?.[1]
@@ -62,7 +63,8 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
  // standalone choose/select is read-only; an explicit add is a cart action.
  const reviewTarget=new RegExp('^'+prefix+'(?:choose|select) (.+)$').exec(t)?.[1];
  const index=ordinal(target??reviewTarget??'');
- if(index!==undefined&&!ambiguousReview){
+ if(index!==undefined&&ambiguousReview)return {kind:'clarify',options:[]};
+ if(index!==undefined){
   const option=displayed[index];
   if(!option)return {kind:'clarify',options:[]};
   const result=matched([option]);return result.kind==='matched'?{...result,confirmQuote:true,reviewOnly:!target}:result;
@@ -104,6 +106,7 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
 }
 
 export function referenceComparison(message:string){
+ if(recommendationRequest(message))return true;
  const t=message.trim().toLowerCase().replace(/[.!?]+$/,'').trim();
  if(/^(?:(?:please )?(?:choose|pick|recommend) one|which (?:one|dish|option|food) (?:offers|gives|has|is) (?:the )?(?:best value(?: for money)?|value for money)|which (?:one|dish|option|food) (?:is|would be) (?:better value|cheaper|faster)|which (?:one|dish|option|food) would you (?:personally )?(?:recommend|pick|choose))(?: and why)?$/.test(t))return true;
  return false;

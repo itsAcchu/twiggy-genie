@@ -1,3 +1,4 @@
+import {mealAcknowledgement} from './action-language';
 // Verified dialogue is independent of provider availability. The opt-in is
 // restricted to credential-free test mode; production selection is unchanged.
 export function verifiedRoutingEnabled(live:boolean,env:NodeJS.ProcessEnv):boolean{
@@ -48,6 +49,6 @@ export function activeMealTurn<T extends {role:'user'|'assistant';content:string
   const response=history[i],request=history[i-1];
   if(response.role!=='assistant'||response.addressTurn||request?.addressTurn)return;
   if(response.mealRequest)return response;
-  if(request?.role!=='user'||!(cartReadRequest(request.content)||memoryRecallRequest(request.content)||recoverRefresh&&mealRefreshIntent(request.content)))return;
+  if(request?.role!=='user'||!(cartReadRequest(request.content)||memoryRecallRequest(request.content)||recoverRefresh&&(mealRefreshIntent(request.content)||mealAcknowledgement(request.content))))return;
  }
 }

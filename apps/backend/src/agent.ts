@@ -1,3 +1,4 @@
+import {normalizeActionLanguage,contextualIntent,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
 import {parseCartQuantityEdit,executeCartQuantityEdit} from './cart-quantity';
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
@@ -185,13 +186,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  const connect=()=>connected??=(client.connect(transport));
  let mutationSucceeded=false,cartRead=false;
  const parsed=normalizeInput(input.message);
- const normalized=normalizeMealPhrases(parsed.text);
+ const normalized=normalizeMealPhrases(normalizeActionLanguage(parsed.text));
  // Rejected requests are persisted for display/audit, but not fed back into
  // model history or meal constraints. Their paired responses are excluded too.
  const safeHistory=history.filter((m,i)=>{if(m.addressTurn)return false;const source=m.role==='user'?m:history[i-1];return !source||source.role!=='user'||!(securityIntent(source.content)||securityIntent(normalizeInput(source.content).text))});
  const routedMeal=mealRoutingEnabled(verified,process.env)?resolveMealAction(normalized,history):null;
  const readState=verified||routedMeal?liveConstraints:rememberConstraints;
- const remembered=readState(c.constraintMemory,safeHistory.filter(m=>m.role==='user').map(m=>normalizeMealPhrases(normalizeInput(m.content).text)),normalized);
+ const remembered=readState(c.constraintMemory,safeHistory.filter(m=>m.role==='user').map(m=>normalizeMealPhrases(normalizeInput(m.content).text)),normalized+(routedMeal?.kind==='followup'?mealPreservation(normalized).constraints:''));
  let hard=remembered.hard;
  // Reuse only a versioned, unexpired batch. Legacy conversations need a fresh search.
  const profileKey=sha(JSON.stringify([user.id,user.city,user.diet,normalizeAllergens(user.allergens),user.budgetPaise,user.latitude,user.longitude,user.address]));
@@ -476,7 +477,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});
    await complete(await previewCart(call,lang),false,false);return;
   }
-  const mealAction=routedMeal;
+  const mealAction=routedMeal?.kind==='missing'&&routedMeal.reason==='choice'&&c.pendingConfirmationId?null:routedMeal;
   if(mealAction){
    // No read-only meal route may consume checkout authority, foreign-city
    // browsing, or an unrecognized allergen. Do not reuse an old quote.
@@ -490,7 +491,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
    if(mealAction.kind==='missing'){
     execution.resolve({action:'clarify'});setRoute('verified_meal_context_missing');
-    await complete({text:localCopy(lang,mealAction.reason==='ambiguous'?'I can recalculate the saved meal or apply a specific change, but I cannot safely interpret all parts of that request together. Tell me which course, quantity or limit to change, or ask me to recalculate unchanged. Nothing was added.':mealAction.reason==='original'?'The original course request is no longer available in this conversation. Please restate the people and courses; your current restrictions remain.':'I need the meal you want to recalculate. Tell me the people and courses; your current restrictions remain.','मूल भोजन की जानकारी उपलब्ध नहीं है। लोग और कोर्स फिर से बताएं; मौजूदा सीमाएँ बनी रहेंगी।','ಹಿಂದಿನ ಊಟದ ಕೋರಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ಜನರ ಸಂಖ್ಯೆ ಮತ್ತು ಕೋರ್ಸ್‌ಗಳನ್ನು ಮತ್ತೆ ತಿಳಿಸಿ; ಪ್ರಸ್ತುತ ಮಿತಿಗಳು ಉಳಿಯುತ್ತವೆ.'),...(mealAction.context?{mealRequest:mealAction.context.request,mealOrigin:mealAction.context.origin}:{}),verifiedFallback:true},false,false,true);return;
+    await complete({text:localCopy(lang,mealAction.reason==='choice'?'Would you prefer fewer courses or fewer portions? Tell me which course to remove or how many portions to keep. Your budget and dietary restrictions remain unchanged. Nothing was added.':mealAction.reason==='ambiguous'?'I can recalculate the saved meal or apply a specific change, but I cannot safely interpret all parts of that request together. Tell me which course, quantity or limit to change, or ask me to recalculate unchanged. Nothing was added.':mealAction.reason==='original'?'The original course request is no longer available in this conversation. Please restate the people and courses; your current restrictions remain.':'I need the meal you want to recalculate. Tell me the people and courses; your current restrictions remain.','मूल भोजन की जानकारी उपलब्ध नहीं है। लोग और कोर्स फिर से बताएं; मौजूदा सीमाएँ बनी रहेंगी।','ಹಿಂದಿನ ಊಟದ ಕೋರಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ಜನರ ಸಂಖ್ಯೆ ಮತ್ತು ಕೋರ್ಸ್‌ಗಳನ್ನು ಮತ್ತೆ ತಿಳಿಸಿ; ಪ್ರಸ್ತುತ ಮಿತಿಗಳು ಉಳಿಯುತ್ತವೆ.'),...(mealAction.context?{mealRequest:mealAction.context.request,mealOrigin:mealAction.context.origin}:{}),verifiedFallback:true},false,false,true);return;
    }
    if(mealAction.kind==='limits'){
     if(mealAction.budget!==undefined)applyBudgetEdit(remembered.memory,mealAction.budget);
@@ -678,6 +679,12 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   if(verified&&unsupportedExclusion(message)){await complete(exclusionReply(lang),false,false);return}
   if(verified&&unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return}
+  if(verified&&contextualIntent(message)&&!remembered.memory.preferences.browse_city&&!c.pendingConfirmationId){
+   execution.resolve({action:'context'});setRoute('verified_contextual');
+   remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+   const outcome=await contextual(user,message,call,lang);
+   if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
+  }
   // Resolve explicit natural-language references before asking a provider.
   // Historical references do not reactivate a card or confer write authority.
   if(reference){
@@ -796,6 +803,11 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     if(!outcome.suggestions?.length){remembered.memory.presentation=null;remembered.memory.lastRecommendation=null;remembered.memory.recommendation=null}
     const note=historical&&outcome.suggestions?.length?localCopy(lang,'These are rechecked earlier options, not new cheaper results. If you choose one, I will verify it again before adding.','ये पहले के दोबारा जाँचे गए विकल्प हैं, नए सस्ते परिणाम नहीं। चुनने पर जोड़ने से पहले फिर जाँचूँगा।','ಇವು ಮತ್ತೆ ಪರಿಶೀಲಿಸಿದ ಹಿಂದಿನ ಆಯ್ಕೆಗಳು, ಹೊಸ ಕಡಿಮೆ ಬೆಲೆಯ ಫಲಿತಾಂಶಗಳಲ್ಲ. ಆರಿಸಿದರೆ ಸೇರಿಸುವ ಮೊದಲು ಮತ್ತೆ ಪರಿಶೀಲಿಸುತ್ತೇನೆ.')+'\n\n':'';
     await complete({...outcome,text:note+outcome.text,comparedDishes:outcome.suggestions,suggestions:historical?outcome.suggestions:undefined,replyFacts:winner?{recommendedDish:winner}:undefined,verifiedFallback:true,preservePreview:true},historical,false,true);return;
+   }
+   if(/^(?:which (?:food|meal|dish) (?:is|would be) (?:good|best|right) for me)[.?!]*$/i.test(message)){
+    execution.resolve({action:'context'});setRoute('verified_contextual');
+    const outcome=await contextual(user,'what should i eat right now',call,lang);
+    if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
    }
    await complete({text:tr(lang,'I need current verified options to make a recommendation. Tell me what food you want, and I will search within your restrictions.'),verifiedFallback:true},false,false);return;
   }
@@ -1019,6 +1031,25 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    if(!fresh){invalidateOptions();await complete(staleChoice(lang));return}
    setRoute('verified_current_selection');invalidateOptions();await complete(await addChoice(fresh.dish_id,call,lang,fresh.quantity??1,remembered.memory.preferences.spice_level),false,false);return;
   }
+  const directName=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?explicitNamedAdd(message):undefined;
+  if(directName){
+   execution.resolve({action:'select'});setRoute('verified_named_selection');
+   const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
+   delete args.query;delete args.browse_city;delete args.menu_only;
+   const outcome=await runDiscovery('Find food',async(name,a)=>{
+    const receipt=await call(name,{...a,limit:30});
+    return exactNamedReceipt(directName,receipt);
+   },lang,{...args,query:directName,dish_name_only:true,quantity:1},{count:6});
+   const options=outcome.suggestions??[];
+   if(options.length===1&&outcome.replyFacts?.listing&&(outcome.replyFacts.listing as {matching?:number}).matching===1){
+    invalidateOptions();await complete(await addChoice(options[0].dish_id,call,lang,1,remembered.memory.preferences.spice_level),false,false);return;
+   }
+   if(options.length){
+    setOptions(remembered.memory,options,profileKey);remembered.memory.pendingAdd={options,profileKey,expiresAt:Date.now()+5*60_000};memoryToSave=remembered.memory as Prisma.InputJsonValue;
+    await complete({...outcome,text:tr(lang,'Choose the exact dish by its option number or displayed price. Your cart is unchanged.')+'\n\n'+options.map((d,i)=>(i+1)+'. '+d.name+' — '+d.restaurant_name+' · ₹'+d.total_price).join('\n'),verifiedFallback:true},false,false,true);return;
+   }
+   await complete({...outcome,verifiedFallback:true},false,false);return;
+  }
   const namedDish=verified&&c.pendingConfirmationId?namedSelectionTarget(message):undefined;
   if(namedDish){
    const cart=await call('view_cart',{});
@@ -1221,7 +1252,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      plan={action:'recommend',goal};
     }else{
      await complete({text:tr(lang,reason==='rate_limited'
-      ?'I could not finish that request because Genie’s AI service is busy. Please try again shortly.'
+      ?'I could not finish that request because Genie’s AI service is busy. Your cart is unchanged. You can still search a specific dish, review your cart, or recalculate a saved meal. Please try again shortly.'
       :'I could not finish that request. Please try again.'),preservePreview:true},false,false);return;
     }
    }

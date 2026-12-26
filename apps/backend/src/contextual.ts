@@ -1,3 +1,4 @@
+import {contextualIntent} from './action-language';
 import {catalogueNow} from './policy';
 import {closureText} from './availability';
 import {User} from '@prisma/client';
@@ -29,11 +30,9 @@ export function contextPattern(period:string,weather:Weather|null){
  return period==='breakfast'?/dosa|idli|vada|poha|upma|paratha/i:period==='snack'?/samosa|pakora|chaat|sandwich|roll|vada/i:period==='late-night'?/sandwich|soup|idli|rice/i:/biryani|rice|thali|dal|curry|roti|pulao/i;
 }
 export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage):Promise<AssistantOutcome|null>{
- const usual=/^(?:my usual|find my usual|recommend my usual|what do i usually order|what is my usual order|what's my usual order|what is my usual|what do i order most often|suggest my usual|my favourite food|my favorite food)[.!?]*$/i.test(message);
- const weather=/^(?:suggest food for (?:this |the )?weather|what should i eat in this weather|weather recommendations)[.!?]*$/i.test(message);
- const time=/^(?:suggest food for (?:this time|right now)|what should i eat (?:now|right now)|meal for this time)[.!?]*$/i.test(message);
- const surprise=/^(?:surprise me|i(?: am|'m) hungry[, .!]+surprise me|find something for me)[.!?]*$/i.test(message);
- if(!usual&&!weather&&!time&&!surprise)return null;
+ const intent=contextualIntent(message);
+ if(!intent)return null;
+ const usual=intent==='usual',weather=intent==='weather',surprise=intent==='surprise';
  if(usual){
   const past=await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:30,include:{items:true}});
   const frequency=new Map<string,{name:string;count:number;restaurantId:string;restaurantName:string;portions:number}>();for(const order of past)for(const item of order.items){const f=frequency.get(item.dishId);frequency.set(item.dishId,{name:item.name,count:(f?.count??0)+1,restaurantId:order.restaurantId,restaurantName:order.restaurantName,portions:(f?.portions??0)+item.quantity})}

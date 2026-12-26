@@ -76,7 +76,7 @@ export function pendingReviewMutation(message:string,memory:ConstraintMemory,pro
  return /^(?:(?:yes|yeah|yep|sure)[, ]+)?(?:(?:please|can you|could you|would you) )?(?:add|order|choose|select|get me) (?:the )?(?:(?:first|second|third|fourth|fifth|sixth)(?: one| option| dish)?|(?:option )?(?:[1-9]|[12]\d|30)|it|this(?: one| dish)?)(?: to (?:my|the) cart)?(?: please)?[.!]*$/i.test(normalizeSelection(message));
 }
 export function namedSelectionTarget(message:string){
- const normalized=normalizeSelection(message);
+ const normalized=normalizeSelection(message).replace(/^(please )?add to (?:(?:my|the) )?(?:cart|basket) /i,'$1add ');
  const target=/^(?:please )?add (?:the )?([\p{L}][\p{L} -]{5,})(?: to (?:my|the) cart)?[.!]*$/iu.exec(normalized)?.[1]?.toLowerCase();
  return target&&!/\b(?:and|then|or|not|never|some)\b/i.test(target)?target:undefined;
 }

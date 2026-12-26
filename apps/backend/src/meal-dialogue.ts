@@ -16,6 +16,10 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
  const edit=planEdit(message,prior);
  if(edit)return {kind:'edit',request:edit};
  let t=message.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/,?\s+please$/,'').replace(/^(?:please|can you|could you)\s+/,'');
+ // Normalize only complete, constraint-preserving course edits. Named
+ // restrictions are not stripped here: the dispatcher must enforce them.
+ t=t.replace(/(?:,? (?:but|and) keep everything else unchanged)$/,' but keep all other courses');
+ t=t.replace(/^(keep (?:the )?(?:one|two|three|four|five|six|[1-6]) (?:starters?|main(?: courses?)?s?|desserts?)(?: and (?:one|two|three|four|five|six|[1-6]) (?:starters?|main(?: courses?)?s?|desserts?))?) and (remove|drop|skip) (?:the )?(starter|main(?: course)?|dessert)$/,'$2 the $3 but $1');
  // Explicit course removal is a meal edit even when the last quote was empty.
  // Consume the entire request; any restated counts must match the retained courses.
  const removal=t.match(/^(?:remove|drop|skip) (?:the )?(starter|appeti[sz]er|main(?: course)?|dessert)(?:,? (?:but )?keep (?:the )?(?:(one|two|three|four|five|six|[1-6]) (starters?|main(?: courses?)?s?|desserts?)(?: and (one|two|three|four|five|six|[1-6]) (starters?|main(?: courses?)?s?|desserts?))?|(?:all )?(?:the )?(?:other|remaining) courses)(?: within (?:my|the) (?:original |current )?budget)?)?$/);
