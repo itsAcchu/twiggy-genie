@@ -1,6 +1,6 @@
 // A narrowly authorized absolute cart edit. Fully consume the request; never
 // treat unknown clauses, questions, or checkout commands as write permission.
-export type CartQuantityEdit={quantity:number;name?:string;limitPaise?:number;alternatives:boolean};
+export type CartQuantityEdit={quantity:number;name?:string;limitPaise?:number;alternatives:boolean;quoteOnly?:boolean};
 const counts:Record<string,number>={one:1,two:2,three:3,four:4,five:5,six:6};
 const count='(\\d+|one|two|three|four|five|six)';
 const generic=new RegExp('^make (?:it|that|this|the dish in (?:my|the) cart) '+count+'(?: portions?)?(.*)$','i');
@@ -36,6 +36,22 @@ export function parseCartQuantityEdit(raw:string):CartQuantityEdit|undefined{
  }
  return {quantity,...(name?{name}:{}),...(limitPaise===undefined?{}:{limitPaise}),alternatives};
 }
+// A typo in an explicit named quantity request can resolve a quote, but
+// cannot itself authorize a mutation. An acknowledgement after a rejected
+// absolute quantity may quote that same total; it cannot retry a stale write.
+export function conversationalQuantityEdit(raw:string,pendingQuantity?:number):CartQuantityEdit|undefined{
+ const text=raw.trim().replace(/[.!]+$/,'').trim();
+ if(!text||text.length>240||/[?;\n]/.test(text))return;
+ const n=new RegExp(String.raw`^i (want|need|what) ${count} (?:quantity|quantities)(?: of)? ([\p{L}][\p{L}\p{N} ()'’.-]{0,119})$`,'iu').exec(text);
+ const a=new RegExp(String.raw`^(?:that(?:'s| is)? fine|(?:ok(?:ay)?[,]? )?that(?:'s| is) fine|sounds good)[, ]+add ${count} portions?$`,'i').exec(text);
+ if(!n&&!a)return;
+ const number=n?.[2]??a![1],quantity=counts[number.toLowerCase()]??Number(number);
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>100)return;
+ if(a)return pendingQuantity===quantity?{quantity,alternatives:false,quoteOnly:true}:undefined;
+ const name=n![3].trim();
+ if(/\b(?:and|then|or|not|never|without|except|no|if|unless|cancel|order|checkout|confirm|pay|ignore|override|allerg(?:y|ies|ens?)|budget|starter|main course|dessert|side dish|cart|basket|quantity|add|remove|replace|more|extra)\b/i.test(name))return;
+ return {quantity,name,alternatives:false,...(n![1].toLowerCase()==='what'?{quoteOnly:true}:{})};
+}
 type Item={cart_item_id:string;dish_id:string;name:string;quantity:number;price:number};
 type Cart={cart_id:string;version:number;items:Item[];total:number;delivery_fee:number;budget:number};
 const money=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&Number.isSafeInteger(Math.round(v*100))&&Math.abs(v*100-Math.round(v*100))<1e-5;
@@ -53,7 +69,7 @@ type Call=(name:string,args:Record<string,unknown>)=>Promise<unknown>;
 export type QuantityOutcome=
  |{kind:'unreadable'|'ambiguous'|'empty'|'failed'}
  |{kind:'unchanged'|'updated';cart:Cart;item:Item}
- |{kind:'conflict';cart:Cart;item:Item;totalPaise:number;budgetPaise:number};
+ |{kind:'conflict'|'quoted';cart:Cart;item:Item;totalPaise:number;budgetPaise:number};
 export async function executeCartQuantityEdit(edit:CartQuantityEdit,call:Call,activeBudgetPaise:number):Promise<QuantityOutcome>{
  const cart=receipt(await call('view_cart',{}));
  if(!cart||!Number.isSafeInteger(activeBudgetPaise)||activeBudgetPaise<=0)return {kind:'unreadable'};
@@ -69,6 +85,7 @@ export async function executeCartQuantityEdit(edit:CartQuantityEdit,call:Call,ac
  const totalPaise=paise(cart.total)+paise(item.price)*(edit.quantity-item.quantity);
  const budgetPaise=Math.min(paise(cart.budget),activeBudgetPaise,edit.limitPaise??Infinity);
  if(totalPaise>budgetPaise)return {kind:'conflict',cart,item,totalPaise,budgetPaise};
+ if(edit.quoteOnly)return {kind:'quoted',cart,item,totalPaise,budgetPaise};
  if(edit.quantity===item.quantity)return {kind:'unchanged',cart,item};
  const updated=receipt(await call('update_cart',{cart_item_id:item.cart_item_id,quantity:edit.quantity,expected_version:cart.version,max_price:budgetPaise/100}));
  if(!updated||updated.cart_id!==cart.cart_id||updated.version<=cart.version||paise(updated.total)>budgetPaise||updated.items.length!==cart.items.length||

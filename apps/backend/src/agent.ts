@@ -1,7 +1,7 @@
 import {dishQuoteCeiling} from './cart-quote';
 import {selectedDishAttribute,selectedAttributeOption,replacementSearchConstraints} from './cart-reliability';
-import {normalizeActionLanguage,contextualIntent,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
-import {parseCartQuantityEdit,executeCartQuantityEdit,cartArithmeticRequest,readCartArithmetic} from './cart-quantity';
+import {normalizeActionLanguage,contextualIntent,contextualMealHints,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
+import {parseCartQuantityEdit,conversationalQuantityEdit,executeCartQuantityEdit,cartArithmeticRequest,readCartArithmetic} from './cart-quantity';
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
 import {semanticRefinement,applySemanticRefinement} from './semantic-refinement';
@@ -350,7 +350,8 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  }
  try{
   const message=normalized.trim();
-  const reference=verified&&!remembered.memory.preferences.browse_city?(rememberedSelection(input.message,priorState.memory,profileKey)??rememberedSelection(message,priorState.memory,profileKey)):undefined;
+  const casualQuantity=verified&&!remembered.memory.preferences.browse_city?conversationalQuantityEdit(input.message,priorState.memory.pendingAlternative?priorState.memory.preferences.quantity:undefined):undefined;
+  const reference=verified&&!casualQuantity&&!remembered.memory.preferences.browse_city?(rememberedSelection(input.message,priorState.memory,profileKey)??rememberedSelection(message,priorState.memory,profileKey)):undefined;
   const recommends=verified&&!remembered.memory.preferences.browse_city&&referenceComparison(message);
   const cityRequest=requestedBrowseCity(message);
   const shortDish=remembered.memory.searching?entityQuery(message.match(/^([\p{L}][\p{L} -]{2,35}) (?:there|available)\s*[.!?]*$/iu)?.[1]):undefined;
@@ -736,7 +737,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const intent=contextualIntent(message);
    const preferences=remembered.memory.preferences;
    if(intent==='mild')preferences.spice_level='mild';
-   const outcome=await contextual(user,message,call,lang,intent==='surprise'?shownNames():[],{spice_level:preferences.spice_level,dish_diet:preferences.dish_diet});
+   // A value request ranks within the existing budget; it does not invent a
+   // cheaper-than-previous ceiling. Preserve genuinely explicit relative limits.
+   const hints=contextualMealHints(message,safeHistory.filter(turn=>turn.role==='user').map(turn=>normalizeInput(turn.content).text));
+   const max_price=preferences.cheaperThan===undefined?undefined:Math.round(preferences.cheaperThan*100-1)/100;
+   const max_eta_minutes=preferences.fasterThan===undefined?undefined:Math.max(1,preferences.fasterThan-1);
+   if(max_price!==undefined&&max_price<=0){invalidateOptions();await complete({text:tr(lang,'No positive price meets your current cheaper-than-previous target. Your cart is unchanged.'),verifiedFallback:true},false,false);return;}
+   const outcome=await contextual(user,message,call,lang,intent==='surprise'?shownNames():[],{spice_level:preferences.spice_level,dish_diet:preferences.dish_diet,max_price,max_eta_minutes},hints);
    if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
   }
   // Resolve explicit natural-language references before asking a provider.
@@ -1061,7 +1068,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     await complete({...outcome,verifiedFallback:true},Boolean(review.historical),!why&&Boolean(outcome.reviewedDishes?.length));return;
    }
    remembered.memory.reviewChoice=null;
-   const known=explicitSearchEdit?null:knownDiscovery(message);
+   const known=explicitSearchEdit||casualQuantity?null:knownDiscovery(message);
    if(known){
     applyKnownDiscovery(remembered.memory,known);hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
     invalidateOptions();setRoute('verified_discovery');
@@ -1136,9 +1143,9 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   // A fully consumed budget-conditioned or named quantity edit is an absolute
   // cart change, not a new discovery or approval of a pending checkout.
-  const cartQuantity=verified?parseCartQuantityEdit(input.message):undefined;
+  const cartQuantity=casualQuantity??(verified?parseCartQuantityEdit(input.message):undefined);
   if(cartQuantity){
-   setRoute('verified_quantity');execution.resolve({action:'quantity'});
+   setRoute(cartQuantity.quoteOnly?'verified_portion_quote':'verified_quantity');execution.resolve({action:cartQuantity.quoteOnly?'cart':'quantity'});
    if(cartQuantity.limitPaise!==undefined){
     remembered.memory.task=mergeConstraints(remembered.memory.task,{max_price:cartQuantity.limitPaise/100});
     hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
@@ -1171,6 +1178,10 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      }
     }
     await complete({...result,actions:['cart'],verifiedFallback:true},false,false);return;
+   }
+   if(outcome.kind==='quoted'){
+    const {item,totalPaise,budgetPaise}=outcome;
+    await complete({text:localCopy(lang,`${cartQuantity.quantity} total portions of ${item.name} would cost ₹${totalPaise/100} including delivery, within your ₹${budgetPaise/100} budget. Your cart is unchanged. To set that total quantity, say “change ${item.name} to ${cartQuantity.quantity} portions”.`,`${item.name} के कुल ${cartQuantity.quantity} हिस्सों की कीमत डिलीवरी सहित ₹${totalPaise/100} होगी। कार्ट नहीं बदला। मात्रा बदलने के लिए स्पष्ट अनुरोध करें।`,`${item.name} ನ ಒಟ್ಟು ${cartQuantity.quantity} ಭಾಗಗಳಿಗೆ ವಿತರಣೆ ಸೇರಿ ₹${totalPaise/100}. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಪ್ರಮಾಣ ಬದಲಿಸಲು ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿ.`),actions:['cart'],verifiedFallback:true},false,false);return;
    }
    if(outcome.kind==='updated'||outcome.kind==='unchanged'){
     invalidateOptions();

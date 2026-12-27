@@ -1,4 +1,4 @@
-import {contextualIntent} from './action-language';
+import {contextualIntent,contextualMealHints,type ContextMealHints} from './action-language';
 import {baseDish} from './conversation-goal';
 import {maxSeenDishes,type SearchArgs} from './search-compiler';
 import {catalogueNow} from './policy';
@@ -10,7 +10,7 @@ import {romanHindi} from '../../../packages/guide/hinglish';
 import {runDiscovery,type AssistantOutcome} from './genie-assistance';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
-type ContextScope=Pick<SearchArgs,'spice_level'|'dish_diet'>;
+type ContextScope=Pick<SearchArgs,'spice_level'|'dish_diet'|'max_price'|'max_eta_minutes'>;
 const mealLike=/\b(?:biryani|rice|thali|dal|curry|khichdi|khichri|pulao|paratha|roti|naan|chole|bhature|dosa|idli|upma|poha|noodles|pasta|sandwich|roll|burger|pizza|vada|uttapam|sabzi|paneer)\b/i;
 const dessertLike=/\b(?:rasmalai|rasgulla|gulab jamun|brownie|ice cream|kulfi|halwa|kheer|cake|pastry|jalebi|laddu|ladoo|barfi|rabri|dessert|sweet|chocolate|pudding|shake|lassi|juice)\b/i;
 export function fillingRows<T extends {dish?:{name?:string}}>(rows:readonly T[]):T[]{
@@ -44,7 +44,7 @@ export function contextPattern(period:string,weather:Weather|null){
 // A surprise is a fresh read-only search. Resolve shown names against the
 // whole local catalogue before the MCP page limit, including portion variants.
 // Meal-period and order-history ranking are preferences, not eligibility rules.
-export async function surpriseDiscovery(shownNames:readonly string[],orderedNames:readonly string[],catalogue:readonly {id:string;name:string}[],period:string,call:Call,lang:GenieLanguage,scope:ContextScope={}):Promise<AssistantOutcome>{
+export async function surpriseDiscovery(shownNames:readonly string[],orderedNames:readonly string[],catalogue:readonly {id:string;name:string}[],period:string,call:Call,lang:GenieLanguage,scope:ContextScope={},hints:ContextMealHints={filling:false,affordable:false}):Promise<AssistantOutcome>{
  const shown=new Set(shownNames.map(baseDish)),ordered=new Set(orderedNames.map(baseDish));
  const excluded=[...new Set(catalogue.filter(d=>shown.has(baseDish(d.name))).map(d=>d.id))];
  if(excluded.length>maxSeenDishes)return {text:local(lang,['Too many recently shown dish variants to verify a fresh search. Please start a new chat.','नए विकल्प सत्यापित करने के लिए हाल के व्यंजनों की संख्या बहुत अधिक है। कृपया नई चैट शुरू करें।','ಹೊಸ ಆಯ್ಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಇತ್ತೀಚಿನ ತಿನಿಸುಗಳ ಸಂಖ್ಯೆ ತುಂಬಾ ಹೆಚ್ಚಾಗಿದೆ. ದಯವಿಟ್ಟು ಹೊಸ ಚಾಟ್ ಆರಂಭಿಸಿ.','Naye options verify karne ke liye bahut recent variants hain. Nayi chat shuru karein.']),verifiedFallback:true};
@@ -53,13 +53,15 @@ export async function surpriseDiscovery(shownNames:readonly string[],orderedName
  const result=await runDiscovery('Find food',async(name,args)=>{
   const data=await call(name,args);
   if(!Array.isArray(data?.results))return data;
-  const rows=data.results.filter((r:any)=>typeof r.dish?.name==='string'&&!shown.has(baseDish(r.dish.name)));
+  const fresh=data.results.filter((r:any)=>typeof r.dish?.name==='string'&&!shown.has(baseDish(r.dish.name)));
+  const rows=hints.filling?fillingRows(fresh):fresh;
   // A renamed or stale catalogue row must not reintroduce a seen dish.
-  filtered=rows.length!==data.results.length;
+  filtered=fresh.length!==data.results.length;
   return {...data,results:rows.sort((a:any,b:any)=>
    Number(ordered.has(baseDish(a.dish.name)))-Number(ordered.has(baseDish(b.dish.name)))||
-   Number(pattern.test(b.dish.name))-Number(pattern.test(a.dish.name)))};
- },lang,{...scope,limit:30},{exclude:new Set(excluded)});
+   (hints.filling?Number(mealLike.test(b.dish.name))-Number(mealLike.test(a.dish.name)):0)||
+   (hints.affordable?a.dish.total_price-b.dish.total_price:Number(pattern.test(b.dish.name))-Number(pattern.test(a.dish.name))))};
+ },lang,{...scope,limit:30,...(hints.affordable?{sort_by:'price',sort_direction:'asc'}:{})},{exclude:new Set(excluded)});
  if(result.suggestions?.length){
   const note=shown.size
    ?local(lang,['Here are different dishes from your recent chat suggestions.','आपकी हाल की चैट के विकल्पों से अलग व्यंजन ये हैं।','ಇತ್ತೀಚಿನ ಚಾಟ್ ಸಲಹೆಗಳಿಗಿಂತ ವಿಭಿನ್ನ ತಿನಿಸುಗಳು ಇಲ್ಲಿವೆ.','Ye aapki recent chat suggestions se alag dishes hain.'])
@@ -69,7 +71,7 @@ export async function surpriseDiscovery(shownNames:readonly string[],orderedName
  if(shown.size&&!filtered&&result.noMatches)return {...result,text:local(lang,['I found no different available dishes within your current restrictions. I have not repeated the recent suggestions or changed your cart.','वर्तमान सीमाओं में कोई अलग उपलब्ध व्यंजन नहीं मिला। हाल के विकल्प दोहराए नहीं गए और कार्ट नहीं बदला।','ಪ್ರಸ್ತುತ ಮಿತಿಗಳಲ್ಲಿ ವಿಭಿನ್ನ ಲಭ್ಯ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ. ಇತ್ತೀಚಿನ ಸಲಹೆಗಳನ್ನು ಪುನರಾವರ್ತಿಸಿಲ್ಲ ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.','Current restrictions mein koi alag available dish nahi mili. Recent suggestions repeat nahi kiye aur cart nahi badla.']),verifiedFallback:true};
  return {...result,verifiedFallback:true};
 }
-export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage,shownNames:readonly string[]=[],scope:ContextScope={}):Promise<AssistantOutcome|null>{
+export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage,shownNames:readonly string[]=[],scope:ContextScope={},hints:ContextMealHints=contextualMealHints(message)):Promise<AssistantOutcome|null>{
  const intent=contextualIntent(message);
  if(!intent)return null;
  const usual=intent==='usual',weather=intent==='weather',surprise=intent==='surprise';
@@ -90,7 +92,7 @@ export async function contextual(user:User,message:string,call:Call,lang:GenieLa
  // Affordability uses actual delivered price; mild is an exact catalogue
  // label. Do not infer taste, nutrition, or portion size from dish names.
  if(intent==='value'||intent==='mild'){
-  const value=intent==='value',filling=!value&&/\b(?:filling|hearty|satisfying)\b/i.test(message);
+  const value=intent==='value',filling=hints.filling;
   let onlyDesserts=false;
   const result=await runDiscovery('Find food',async(name,args)=>{
    const data=await call(name,args);
@@ -99,9 +101,9 @@ export async function contextual(user:User,message:string,call:Call,lang:GenieLa
    onlyDesserts=data.results.length>0&&!rows.length;
    return {...data,results:rows};
   },lang,{
-   ...scope,limit:30,...(value?{sort_by:'price',sort_direction:'asc'}:{spice_level:'mild'}),
+   ...scope,limit:30,...(hints.affordable?{sort_by:'price',sort_direction:'asc'}:{}),...(intent==='mild'?{spice_level:'mild'}:{}),
   });
-  if(onlyDesserts)return {text:local(lang,['I could not verify a savoury meal-like option in the checked mild shortlist. I have not recommended a dessert as a filling meal or changed your cart.','हल्के विकल्पों में उपयुक्त नमकीन भोजन की पुष्टि नहीं हुई। कार्ट नहीं बदला।','ಸೌಮ್ಯ ಆಯ್ಕೆಗಳಲ್ಲಿ ಸೂಕ್ತ ಖಾರದ ಊಟವನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.']),verifiedFallback:true};
+  if(onlyDesserts)return {text:local(lang,['I could not verify a savoury meal-like option in the checked shortlist. I have not recommended a dessert as a filling meal or changed your cart.','हल्के विकल्पों में उपयुक्त नमकीन भोजन की पुष्टि नहीं हुई। कार्ट नहीं बदला।','ಸೌಮ್ಯ ಆಯ್ಕೆಗಳಲ್ಲಿ ಸೂಕ್ತ ಖಾರದ ಊಟವನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.']),verifiedFallback:true};
 
   const note=value
    ?local(lang,['Here are lower-cost options by delivered price. Taste and portion value are not verified by the catalogue.','डिलीवरी सहित कम कीमत वाले विकल्प ये हैं। स्वाद और हिस्से के मूल्य की पुष्टि कैटलॉग नहीं करता।','ವಿತರಣೆ ಸೇರಿದ ಕಡಿಮೆ ಬೆಲೆಯ ಆಯ್ಕೆಗಳು ಇಲ್ಲಿವೆ. ರುಚಿ ಮತ್ತು ಭಾಗದ ಮೌಲ್ಯವನ್ನು ಕ್ಯಾಟಲಾಗ್ ದೃಢಪಡಿಸುವುದಿಲ್ಲ.','Delivery ke saath kam price wale options. Taste aur portion value catalogue verify nahi karta.'])
@@ -111,7 +113,7 @@ export async function contextual(user:User,message:string,call:Call,lang:GenieLa
  if(surprise){
   const recent=await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:10,include:{items:true}});
   const catalogue=shownNames.length?await db.dish.findMany({where:{restaurant:{city:user.city}},select:{id:true,name:true}}):[];
-  return surpriseDiscovery(shownNames,recent.flatMap(o=>o.items.map(i=>i.name)),catalogue,mealPeriod(catalogueNow()),call,lang,scope);
+  return surpriseDiscovery(shownNames,recent.flatMap(o=>o.items.map(i=>i.name)),catalogue,mealPeriod(catalogueNow()),call,lang,scope,hints);
  }
  const w=weather?await cityWeather(user.city):null,period=mealPeriod(catalogueNow()),pattern=contextPattern(period,w);
  let matched=false;const result=await runDiscovery('Find food',async(n,a)=>{const data=await call(n,{...a,limit:30});if(!Array.isArray(data?.results))return data;const rows=data.results,preferred=rows.filter((x:any)=>pattern.test(x.dish?.name??''));matched=preferred.length>0;return {...data,results:matched?preferred:rows}},lang,{...scope,limit:30});

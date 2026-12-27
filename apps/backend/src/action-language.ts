@@ -15,9 +15,25 @@ export function contextualIntent(message:string):ContextIntent|undefined{
  // Full utterances only. Constraints and action clauses must never be
  // stripped to make an open-ended request match.
  if(/^(?:i(?: am|'m) (?:really )?(?:hungry|starving)(?:[, ]+(?:but |and )?(?:confused about what to eat|not sure what to eat|(?:i )?(?:can't|cannot) decide what to eat|(?:i )?(?:don't|do not) know what to eat))?|(?:i(?: am|'m) )?(?:not sure|unsure|confused about) what (?:to eat|i should eat)|(?:i )?(?:can't|cannot) decide what to eat|(?:i )?(?:don't|do not) know what to eat|help me (?:choose|pick|decide on) (?:something to eat|a meal|food)|what (?:can|should) i have (?:to eat|for dinner|for lunch))$/.test(t))return 'time';
- if(/^(?:surprise me(?: with (?:something (?:different|new)|a dish|a meal))?|i(?: am|'m) hungry[, .!]+surprise me|find something for me)$/.test(t))return 'surprise';
+ if(/^(?:bro[, ]+)?i(?: am|'m|m) (?:really )?hungry(?:[, ]+but (?:idk|i don't know) what to eat)$/.test(t))return 'time';
+ if(/^(?:nah|no)[, ]+(?:show|give) me something (?:else|different|new)$/.test(t))return 'surprise';
+ if(/^(?:surprise me(?: again)?(?: with (?:something (?:different|new)|a dish|a meal))?|i(?: am|'m) hungry[, .!]+surprise me|find something for me)$/.test(t))return 'surprise';
+ if(/^(?:(?:give|find|suggest|recommend|show)(?: me)? |i (?:want|need) )?(?:something|a meal|food) (?:filling|hearty|satisfying)[, ]+(?:but |and )?(?:not too (?:costly|expensive|pricey)|affordable|budget[- ]friendly)(?: please)?$/.test(t))return 'value';
+ if(/^(?:not too spicy|not very spicy)(?: please)?$/.test(t))return 'mild';
  if(/^(?:(?:pick|find|suggest|recommend|give)(?: me)? something (?:tasty|good|delicious) that (?:won't|will not) (?:hurt my wallet|break the bank)|what(?:'s| is) (?:good|the best) value for mon(?:ey|y)(?: food)?|(?:give|find|suggest|recommend|show)(?: me)? (?:some )?(?:good )?value for mon(?:ey|y) (?:food|dishes|meals?|options?)|(?:give|find|suggest|recommend|show)(?: me)? (?:something|some food|a meal) (?:affordable|budget[- ]friendly))$/.test(t))return 'value';
  if(/^(?:(?:give|find|suggest|recommend|show)(?: me)? (?:something|a meal|food) (?:filling|hearty|satisfying)[, ]+(?:but )?(?:not too spicy|not spicy|mild|with mild spice)|(?:give|find|suggest|recommend|show)(?: me)? (?:something|a meal|food) (?:mild|not too spicy|not spicy))$/.test(t))return 'mild';
+}
+// These are ranking hints, not new budget limits or verified nutritional facts.
+export type ContextMealHints={filling:boolean;affordable:boolean};
+export function contextualMealHints(message:string,previous:readonly string[]=[]):ContextMealHints{
+ const hints={filling:false,affordable:false};
+ for(const turn of [...previous,message].reverse()){
+  const intent=contextualIntent(turn);
+  if(!intent||intent==='usual'||intent==='weather'||intent==='time')break;
+  hints.filling ||= /\b(?:filling|hearty|satisfying)\b/i.test(turn);
+  hints.affordable ||= intent==='value';
+ }
+ return hints;
 }
 export function recommendationRequest(message:string):boolean{
  const t=normalizeActionLanguage(message).toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
