@@ -1,6 +1,6 @@
 import {dishQuoteCeiling} from './cart-quote';
 import {selectedDishAttribute,selectedAttributeOption,replacementSearchConstraints} from './cart-reliability';
-import {normalizeActionLanguage,contextualIntent,contextualMealHints,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
+import {normalizeActionLanguage,contextualIntent,contextualMealHints,casualCatalogueIntent,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
 import {parseCartQuantityEdit,conversationalQuantityEdit,executeCartQuantityEdit,cartArithmeticRequest,readCartArithmetic} from './cart-quantity';
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
@@ -743,7 +743,16 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const max_price=preferences.cheaperThan===undefined?undefined:Math.round(preferences.cheaperThan*100-1)/100;
    const max_eta_minutes=preferences.fasterThan===undefined?undefined:Math.max(1,preferences.fasterThan-1);
    if(max_price!==undefined&&max_price<=0){invalidateOptions();await complete({text:tr(lang,'No positive price meets your current cheaper-than-previous target. Your cart is unchanged.'),verifiedFallback:true},false,false);return;}
-   const outcome=await contextual(user,message,call,lang,intent==='surprise'?shownNames():[],{spice_level:preferences.spice_level,dish_diet:preferences.dish_diet,max_price,max_eta_minutes},hints);
+   const catalogue=casualCatalogueIntent(message);
+   // Persist the actual new catalogue scope for follow-up pagination and
+   // reference validation. Hard limits and explicit relative targets survive.
+   if(catalogue){
+    delete preferences.query;delete preferences.dish_name_only;delete preferences.novelty_excluded;remembered.memory.searchPage=undefined;
+    if(catalogue.kind==='cuisine'){preferences.cuisine=catalogue.cuisine;delete preferences.sort_by;delete preferences.sort_direction;delete preferences.distinct_restaurants;}
+    if(catalogue.kind==='nearby'){preferences.sort_by='distance';preferences.distinct_restaurants=true;delete preferences.sort_direction;}
+    if(catalogue.kind==='meal'){preferences.sort_by='recommended';delete preferences.sort_direction;delete preferences.distinct_restaurants;}
+   }
+   const outcome=await contextual(user,message,call,lang,intent==='surprise'?shownNames():[],{spice_level:preferences.spice_level,dish_diet:preferences.dish_diet,max_price,max_eta_minutes,...(catalogue?{cuisine:preferences.cuisine,min_price:preferences.min_price}:{})},hints);
    if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
   }
   // Resolve explicit natural-language references before asking a provider.

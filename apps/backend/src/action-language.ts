@@ -6,9 +6,29 @@ export function normalizeActionLanguage(message:string):string{
   .replace(/^wich\b/i,'which')
   .replace(/^whcih\b/i,'which');
 }
-export type ContextIntent='usual'|'weather'|'time'|'surprise'|'value'|'mild';
+export type CasualCatalogueIntent=
+ |{kind:'cuisine';cuisine:string}
+ |{kind:'nearby'}
+ |{kind:'meal';period:'breakfast'|'lunch'|'dinner';maxPrice?:number};
+const casualText=(message:string)=>message.normalize('NFKC').replace(/[’‘]/g,"'").trim().toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:bro|bhai|yaar|hey|dude)[, ]+/,'').replace(/\s+please$/,'');
+// Fully consumed read-only speech acts. Recognize a supported catalogue
+// cuisine, nearby scope or meal period without treating descriptors as names.
+export function casualCatalogueIntent(message:string):CasualCatalogueIntent|undefined{
+ const t=casualText(message);
+ const cuisine=/^(?:(?:i(?: am|'m|m) (?:craving|in the mood for)|i feel like eating) (?:some |proper |authentic )?)(south indian|north indian|chinese|street food|biryani|seafood|desserts)(?: food| cuisine| dishes)?$/.exec(t);
+ if(cuisine)return {kind:'cuisine',cuisine:cuisine[1]};
+ if(/^(?:(?:any(?:thing)?|something) (?:good|nice|tasty)|(?:any|some) (?:good |nice )?(?:food|restaurants?|eateries)) (?:near|around|close to) (?:me|my (?:place|home|location|address))$/.test(t))return {kind:'nearby'};
+ const meal=/^(?:suggest|recommend|find|show)(?: me)? (?:something|a meal|food)(?: (?:nice|good|tasty|filling))? for (breakfast|lunch|dinner)(?: (?:within|under|up to) (?:₹\s*|rs\.?\s*)?(\d{1,6}(?:\.\d{1,2})?)(?: rupees?)?)?$/.exec(t);
+ if(meal){const maxPrice=meal[2]===undefined?undefined:Number(meal[2]);if(maxPrice!==undefined&&(maxPrice<=0||maxPrice>100000))return;return {kind:'meal',period:meal[1] as 'breakfast'|'lunch'|'dinner',...(maxPrice===undefined?{}:{maxPrice})};}
+}
+export type ContextIntent='usual'|'weather'|'time'|'surprise'|'value'|'mild'|CasualCatalogueIntent['kind'];
 export function contextualIntent(message:string):ContextIntent|undefined{
  const t=message.normalize('NFKC').replace(/[’‘]/g,"'").trim().toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
+ const casual=casualText(message);
+ const catalogue=casualCatalogueIntent(message);if(catalogue)return catalogue.kind;
+ if(/^(?:(?:kuch|koi) (?:acch[ha]+|achh?a|badhiy?a|mast|tasty) (?:khane|khaane) (?:ko |ke liye )?(?:batao?|suggest karo|dikhao)|find (?:acch[ha]+|achh?a|badhiy?a|mast|tasty) (?:khane|khaane) (?:ko|ke liye))$/.test(casual))return 'time';
+ if(/^(?:i(?: am|'m|m) (?:really )?(?:bored|tired|fed up) of eating (?:the same (?:thing|food|dishes)|the usual food)|i(?: am|'m|m) bored of (?:the same food|my usual food))$/.test(casual))return 'surprise';
+ if(/^(?:(?:my )?salary (?:hasn't|has not) (?:come|arrived|been credited) yet|(?:it's|it is) (?:the )?end of the month|i(?: am|'m|m) on a tight budget)[, .]+(?:suggest |show me |give me )?(?:something|food|a meal) (?:affordable|cheap|budget[- ]friendly|not too expensive)$/.test(casual))return 'value';
  if(/^(?:my usual|(?:find|show|recommend|suggest)(?: me)? my usual(?: food| dish| order)?|what (?:do i (?:usually order|order most often)|is my usual(?: order)?)|what's my usual order|my favou?rite food|what do i normally order)$/.test(t))return 'usual';
  if(/^(?:(?:suggest|recommend|find)(?: me)? (?:food|something|a meal) (?:for|in) (?:this|the|today's|current) weather|what should i eat in this weather|weather recommendations)$/.test(t))return 'weather';
  if(/^(?:(?:suggest|recommend|find)(?: me)? (?:food|something|a meal) (?:for this time|right now|now)|what should i eat(?: now| right now| today)?|meal for this time|what can i eat right now)$/.test(t))return 'time';
@@ -29,7 +49,7 @@ export function contextualMealHints(message:string,previous:readonly string[]=[]
  const hints={filling:false,affordable:false};
  for(const turn of [...previous,message].reverse()){
   const intent=contextualIntent(turn);
-  if(!intent||intent==='usual'||intent==='weather'||intent==='time')break;
+  if(!intent||intent==='usual'||intent==='weather'||intent==='time'||intent==='cuisine'||intent==='nearby'||intent==='meal')break;
   hints.filling ||= /\b(?:filling|hearty|satisfying)\b/i.test(turn);
   hints.affordable ||= intent==='value';
  }

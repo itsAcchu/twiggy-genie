@@ -1,4 +1,4 @@
-import {contextualIntent,contextualMealHints,type ContextMealHints} from './action-language';
+import {contextualIntent,contextualMealHints,casualCatalogueIntent,type ContextMealHints} from './action-language';
 import {baseDish} from './conversation-goal';
 import {maxSeenDishes,type SearchArgs} from './search-compiler';
 import {catalogueNow} from './policy';
@@ -10,7 +10,7 @@ import {romanHindi} from '../../../packages/guide/hinglish';
 import {runDiscovery,type AssistantOutcome} from './genie-assistance';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
-type ContextScope=Pick<SearchArgs,'spice_level'|'dish_diet'|'max_price'|'max_eta_minutes'>;
+type ContextScope=Pick<SearchArgs,'spice_level'|'dish_diet'|'max_price'|'max_eta_minutes'|'cuisine'|'min_price'>;
 const mealLike=/\b(?:biryani|rice|thali|dal|curry|khichdi|khichri|pulao|paratha|roti|naan|chole|bhature|dosa|idli|upma|poha|noodles|pasta|sandwich|roll|burger|pizza|vada|uttapam|sabzi|paneer)\b/i;
 const dessertLike=/\b(?:rasmalai|rasgulla|gulab jamun|brownie|ice cream|kulfi|halwa|kheer|cake|pastry|jalebi|laddu|ladoo|barfi|rabri|dessert|sweet|chocolate|pudding|shake|lassi|juice)\b/i;
 export function fillingRows<T extends {dish?:{name?:string}}>(rows:readonly T[]):T[]{
@@ -74,6 +74,26 @@ export async function surpriseDiscovery(shownNames:readonly string[],orderedName
 export async function contextual(user:User,message:string,call:Call,lang:GenieLanguage,shownNames:readonly string[]=[],scope:ContextScope={},hints:ContextMealHints=contextualMealHints(message)):Promise<AssistantOutcome|null>{
  const intent=contextualIntent(message);
  if(!intent)return null;
+ const catalogue=casualCatalogueIntent(message);
+ if(catalogue){
+  if(catalogue.kind==='cuisine')return runDiscovery('Find food',call,lang,{...scope,cuisine:catalogue.cuisine,limit:30});
+  if(catalogue.kind==='nearby')return runDiscovery('Find food',call,lang,{...scope,sort_by:'distance',distinct_restaurants:true,limit:30});
+  const maxPrice=Math.min(scope.max_price??Infinity,catalogue.maxPrice??Infinity);
+  const pattern=contextPattern(catalogue.period,null);
+  let onlyDesserts=false;
+  // Meal intent is a soft preference, not a fabricated ingredient claim.
+  // Never present a dessert as the requested breakfast/lunch/dinner.
+  const out=await runDiscovery('Find food',async(name,args)=>{
+   const data=await call(name,args);
+   if(!Array.isArray(data?.results))return data;
+   const savoury=fillingRows(data.results);
+   onlyDesserts=data.results.length>0&&!savoury.length;
+   return {...data,results:savoury.sort((a,b)=>Number(pattern.test(b.dish?.name??''))-Number(pattern.test(a.dish?.name??'')))};
+  },lang,{...scope,sort_by:'recommended',...(Number.isFinite(maxPrice)?{max_price:maxPrice}:{}),limit:30});
+  if(onlyDesserts)return {text:local(lang,['I could not verify a savoury meal option in the checked shortlist. Your restrictions and cart are unchanged.','जाँचे गए विकल्पों में नमकीन भोजन की पुष्टि नहीं हुई। आपकी सीमाएँ और कार्ट नहीं बदले।','ಪರಿಶೀಲಿಸಿದ ಪಟ್ಟಿಯಲ್ಲಿ ಸೂಕ್ತ ಖಾರದ ಊಟ ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಮಿತಿಗಳು ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.']),verifiedFallback:true};
+  const note=local(lang,[`Suggested for ${catalogue.period} based on catalogue dish names, not verified portion sizes. `,'भोजन के समय के अनुसार मेनू से सुझाव; हिस्से की मात्रा सत्यापित नहीं है। ','ಊಟದ ಸಮಯಕ್ಕೆ ಮೆನು ಸಲಹೆಗಳು; ಭಾಗದ ಗಾತ್ರ ದೃಢೀಕರಿಸಿಲ್ಲ. ']);
+  return {...out,text:(out.suggestions?.length?note:'')+out.text,verifiedFallback:true};
+ }
  const usual=intent==='usual',weather=intent==='weather',surprise=intent==='surprise';
  if(usual){
   const past=await db.order.findMany({where:{userId:user.id,status:'DELIVERED'},orderBy:{createdAt:'desc'},take:30,include:{items:true}});
