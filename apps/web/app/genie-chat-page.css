@@ -28,3 +28,134 @@
 .account-signout{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #e6d6cf;border-radius:9px;background:#fff9f6;color:#a13c25;padding:11px 12px;font-size:13px;font-weight:700;text-align:left}.account-signout:hover{background:#fce4d9;border-color:#d8ac9a}
 @media(max-width:1100px){.gc-bubble .genie-recommendations{grid-template-columns:minmax(0,1fr)}.gc-welcome .genie-quick,.gc-quick-panel .genie-quick{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.gc-toolbar{padding:10px 12px}.gc-scroll.messages{padding:14px 10px;min-height:45vh;max-height:60dvh}.gc-row{gap:7px}.gc-avatar{width:29px;height:29px;font-size:19px;border-radius:9px}.gc-bubble.message{max-width:calc(100% - 36px);font-size:14px;padding:12px}.gc-bubble.message.user{max-width:calc(100% - 36px)}.gc-bubble .markdown{font-size:14px}.gc-activity{padding-left:36px}.gc-welcome{margin:18px auto}.gc-welcome .genie-quick button{min-height:48px;padding:9px}.gc-compose-area{padding:8px 10px 10px}.gc-send{min-width:72px}.gc-composer input{font-size:14px}.account-bottom.sidebottom{border:0;padding:0;align-self:center;margin:0}.account-summary{display:none}.account-signout{width:auto;padding:9px;font-size:12px}.account-signout>span:last-child{display:none}}
+
+/* Conversation design: warm paper, deep forest, and a clear food-first hierarchy.
+   Scoped to Genie surfaces; no changes to catalogue/cart or assistant behaviour. */
+.genie-chat-center,.floating-genie{
+ --chat-ink:#18352b;--chat-muted:#52665d;--chat-paper:#fffdf9;
+ --chat-line:#e5e4da;--chat-accent:#b94722;
+ font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",sans-serif;
+}
+.genie-chat-center{background:#f5f4ee}
+.genie-chat-center .gc-toolbar{padding:13px clamp(14px,2.4cqw,30px);font-weight:650;background:#fffdf9}
+.gc-scroll.messages{padding:32px clamp(12px,3cqw,44px) 24px;background:radial-gradient(ellipse at 12% 0%,#f9eee1 0,transparent 35%),#f5f4ee}
+.gc-thread,.gc-compose-inner{max-width:1040px}
+.gc-conversation{gap:30px}
+.gc-row{gap:14px}
+.gc-avatar{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#dc6a37,#b23d20);box-shadow:0 5px 12px #b9472224;font-weight:700;line-height:1}
+.gc-row.user .gc-avatar{background:#dfe8df;color:#234a35;box-shadow:none}
+.gc-bubble.message{max-width:calc(100% - 56px);padding:19px 22px;border:1px solid var(--chat-line);border-radius:5px 22px 22px 22px;line-height:1.75;font-size:16px;box-shadow:0 5px 20px #25413308}
+.gc-bubble.message.assistant{background:var(--chat-paper);color:var(--chat-ink)}
+.gc-bubble.message.user{background:#214b37;border-color:#214b37;border-radius:22px 5px 22px 22px;max-width:min(78%,calc(100% - 56px));font-weight:600;box-shadow:0 5px 15px #214b371a}
+.gc-bubble .who{color:#9b3f20;font-size:12px;font-weight:800;letter-spacing:.035em;margin-bottom:8px}
+.gc-bubble.user .who{color:#d0e5d7}
+.gc-bubble .markdown{font-size:16px;font-weight:500;line-height:1.75;overflow-wrap:anywhere}
+.gc-bubble .markdown strong,.floating-genie .markdown strong{font-weight:800;color:#19382b}
+.gc-bubble .markdown h1,.gc-bubble .markdown h2,.gc-bubble .markdown h3,.gc-bubble .markdown h4{font-size:1.17em;line-height:1.35;font-weight:800;letter-spacing:-.025em}
+.gc-bubble .markdown p{margin-bottom:.8em}
+.gc-bubble .markdown p:last-child{margin-bottom:0}
+.gc-bubble .markdown li{padding-left:.14em;margin:.38em 0}
+.gc-bubble .markdown li::marker{color:#a54123;font-weight:800}
+.gc-bubble .markdown blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid #d98053;background:#faf1e6;border-radius:0 10px 10px 0}
+.gc-bubble .genie-recommendations{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:21px}
+.gc-bubble .genie-batch-heading{font-size:14px;letter-spacing:-.01em;padding:0 0 3px}
+.gc-bubble .genie-batch-heading>strong{font-weight:800}
+.gc-bubble .genie-batch-heading button{font-size:12px;padding:8px 12px;background:#f0f3e9;border-color:#d8e2d1;border-radius:999px}
+.gc-bubble .genie-meal,.floating-genie .genie-meal{display:flex;flex-direction:column;border:1px solid #e5e3d9;background:#fff;border-radius:17px;overflow:hidden;box-shadow:0 3px 9px #263e3006;transition:border-color .18s,box-shadow .18s,transform .18s}
+.gc-bubble .genie-meal{padding:13px;gap:0}
+.gc-bubble .genie-meal:has(.genie-meal-add:not(:disabled)):hover,.floating-genie .genie-meal:has(.genie-meal-add:not(:disabled)):hover{border-color:#a6bdac;box-shadow:0 8px 19px #254c3314;transform:translateY(-2px)}
+.genie-meal .genie-meal-photo{position:relative}
+.gc-bubble .genie-meal-photo{width:108px;height:98px;border-radius:12px;background:#eee9df}
+.genie-option-number{position:absolute;top:6px;left:6px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;background:#18372b;color:#fff;border:1px solid #ffffffb0;border-radius:8px;font-size:12px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 2px 7px #0003}
+.gc-bubble .genie-meal-top{gap:12px;align-items:flex-start}
+.gc-bubble .genie-meal-info strong{font-size:16px;font-weight:800;line-height:1.35;letter-spacing:-.023em;color:#17372a}
+.gc-bubble .genie-meal-info>small{font-size:12px;line-height:1.45;color:var(--chat-muted);margin:5px 0 7px}
+.gc-bubble .genie-meal-tags,.floating-genie .genie-meal-tags{gap:5px}
+.genie-meal-tags span.genie-diet-tag,.genie-meal-tags span.genie-spice-tag,.genie-meal-tags span.genie-rating-tag{font-size:11px;font-weight:700;line-height:1.25;padding:4px 7px;border-radius:6px;white-space:normal;overflow-wrap:anywhere}
+.genie-meal-tags .genie-diet-tag{background:#e5f1e7;color:#235435}
+.genie-meal-tags .genie-diet-tag[data-diet="nonveg"]{background:#fbe9e2;color:#9e3823}
+.genie-meal-tags .genie-diet-tag[data-diet="eggetarian"]{background:#fcf0d4;color:#755013}
+.genie-meal-tags .genie-spice-tag{background:#f1eee9;color:#5c5146;text-transform:capitalize}
+.genie-meal-tags .genie-spice-tag[data-spice="hot"],.genie-meal-tags .genie-spice-tag[data-spice="extra_hot"]{background:#fbe4de;color:#963922}
+.genie-meal-tags .genie-rating-tag{background:#fdf0d8;color:#76510c}
+.gc-bubble .genie-meal-price{margin-top:13px;padding-top:11px;border-top:1px solid #edece5;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.gc-bubble .genie-meal-price b{font-size:22px;line-height:1.15;font-weight:800;color:#183c2b;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.gc-bubble .genie-meal-price b small{display:block;font-size:11px;font-weight:550;line-height:1.5;letter-spacing:0;color:var(--chat-muted);margin-top:3px}
+.gc-bubble .genie-meal-price>span{color:#355b44;font-size:12px;font-weight:700;padding:4px 7px;border-radius:7px;background:#edf3eb;white-space:nowrap}
+.gc-bubble .genie-meal-allergens{font-size:11.5px;line-height:1.5;color:#635347;margin:9px 0 8px}
+.gc-bubble .genie-meal .genie-decision{margin-top:auto;font-size:12px}
+.gc-bubble .genie-meal-add,.floating-genie .genie-meal-add{background:#23573e;color:white;border:1px solid #23573e;border-radius:10px;min-height:42px;font-size:13px;font-weight:750;margin-top:10px;transition:background .18s,box-shadow .18s}
+.gc-bubble .genie-meal-add:not(:disabled):hover,.floating-genie .genie-meal-add:not(:disabled):hover{background:#173d2a;box-shadow:0 4px 8px #18372b26}
+.gc-bubble .genie-meal-add:disabled,.floating-genie .genie-meal-add:disabled{opacity:.55}
+.gc-bubble .genie-past-option{margin-top:auto;padding:10px 0 1px;font-size:11px;color:#68736c;text-align:center}
+.gc-bubble .genie-comparison-badge{font-size:12px;font-weight:750}
+.gc-bubble .genie-plan{border-radius:16px;padding:14px}
+.gc-bubble .genie-plan-top strong{font-size:22px;font-weight:800}
+.gc-bubble .genie-plan-item strong{font-size:14px;font-weight:750}
+.gc-bubble .genie-route-actions button{font-size:13px;border-radius:9px;padding:9px 12px}
+.gc-activity{padding-left:56px;max-width:unset}
+.gc-activity .genie-preview{border-radius:18px;padding:18px;box-shadow:0 4px 18px #2644320c}
+.gc-activity .genie-preview-top strong{font-size:16px;font-weight:800}
+.gc-activity .genie-preview-line{font-size:14px}
+.gc-activity .genie-preview-total{font-size:20px}
+.gc-activity .genie-preview-buttons button{font-size:13px;min-height:42px}
+.gc-working{font-weight:650;font-size:14px;padding:8px 0;gap:10px}
+.gc-thinking-dots{display:inline-flex;align-items:center;gap:4px;height:20px}
+.gc-thinking-dots i{width:6px;height:6px;background:#bf562b;border-radius:50%;animation:gc-dot 1.25s ease-in-out infinite}
+.gc-thinking-dots i:nth-child(2){animation-delay:.14s}.gc-thinking-dots i:nth-child(3){animation-delay:.28s}
+@keyframes gc-dot{0%,65%,100%{transform:translateY(0);opacity:.55}32%{transform:translateY(-4px);opacity:1}}
+.gc-compose-area{background:#f5f4ee;padding-inline:clamp(12px,3cqw,44px)}
+.gc-composer.composer{border:1px solid #dfdfd4;border-radius:19px;box-shadow:0 6px 20px #2541330d;min-height:64px}
+.gc-composer.composer:focus-within{border-color:#a1b5a4}
+.gc-composer input{font-size:16px;font-weight:500}
+.gc-send.primary{background:#b94722;color:#fff;border-radius:12px;font-weight:750;font-size:14px}
+.gc-send.primary:not(:disabled):hover{background:#99391b}
+.gc-footer{font-size:11px}
+.gc-welcome h1{font-weight:850;color:#18372b;letter-spacing:-.05em}
+.gc-welcome .genie-quick button{font-weight:650;box-shadow:0 2px 6px #223b2605}
+
+/* Shared Listen control: semantic speaker/stop icon, loading and playback states.
+   All audio and cancellation behaviour remains in SpeakReply. */
+.voice-playback .voice-read{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;margin-top:0;padding:5px 12px 5px 6px;border:1px solid #d8e4d8;background:#edf4eb;color:#254e37;border-radius:999px;font-family:inherit;font-size:12px;font-weight:750;line-height:1.3;transition:background .18s,border-color .18s}
+.voice-playback{margin-top:13px;gap:8px;max-width:100%}
+.voice-playback .voice-read:hover{background:#dcebdc;border-color:#b6cdb8}
+.voice-playback .voice-read[aria-pressed="true"]{color:#8d361f;background:#fdf0e6;border-color:#efcbba}
+.voice-read-icon{display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:50%;background:#28573d;color:#fff}
+.voice-read-icon svg{width:17px;height:17px}
+.voice-read-icon.is-loading,.voice-read-icon.is-playing{background:#b94722}
+.voice-spinner{width:15px;height:15px;border:2px solid #ffffff60;border-top-color:#fff;border-radius:50%;animation:gc-spin .75s linear infinite}
+.voice-wave{height:17px;display:inline-flex;align-items:center;gap:2px;margin-left:2px}
+.voice-wave i{display:block;width:2px;height:9px;border-radius:2px;background:currentColor;animation:gc-wave .82s ease-in-out infinite alternate}
+.voice-wave i:nth-child(2){animation-delay:.22s}.voice-wave i:nth-child(3){animation-delay:.42s}.voice-wave i:nth-child(4){animation-delay:.12s}
+@keyframes gc-spin{to{transform:rotate(360deg)}}
+@keyframes gc-wave{from{transform:scaleY(.45)}to{transform:scaleY(1.45)}}
+.voice-playback .voice-quality{font-size:11px;color:#596b60;line-height:1.4}
+.gc-bubble .voice-playback,.floating-genie .voice-playback{padding-top:10px;border-top:1px solid #ecece4}
+.floating-genie .gg-message .markdown{font-size:14px;line-height:1.7;font-weight:500}
+.floating-genie .genie-meal-info strong{font-weight:800}
+.floating-genie .genie-meal-price b{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.genie-chat-center :is(button,summary):focus-visible,.floating-genie .voice-read:focus-visible{outline:2px solid #b94722;outline-offset:3px}
+@container workspace (max-width:720px){
+ .gc-bubble .genie-recommendations{grid-template-columns:minmax(0,1fr)}
+ .gc-bubble .genie-meal-photo{width:104px;height:92px}
+}
+@media(max-width:760px){
+ .gc-scroll.messages{padding:18px 10px 14px}
+ .gc-conversation{gap:22px}.gc-row{gap:8px}
+ .gc-avatar{width:32px;height:32px;font-size:20px;border-radius:11px}
+ .gc-bubble.message{max-width:calc(100% - 40px);padding:14px;border-radius:5px 17px 17px 17px;font-size:15px}
+ .gc-bubble.message.user{max-width:calc(100% - 40px);border-radius:17px 5px 17px 17px}
+ .gc-bubble .markdown{font-size:15px;line-height:1.7}
+ .gc-bubble .genie-recommendations{grid-template-columns:minmax(0,1fr);gap:11px;margin-top:17px}
+ .gc-bubble .genie-meal{padding:11px}
+ .gc-bubble .genie-meal-info strong{font-size:15px}
+ .gc-bubble .genie-meal-photo{width:88px;height:84px}
+ .gc-activity{padding-left:40px}.gc-compose-area{padding-inline:10px}
+ .gc-composer.composer{min-height:56px}
+ .gc-composer input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .gc-thinking-dots i,.voice-spinner,.voice-wave i,.genie-reply-enter{animation:none}
+ .gc-bubble .genie-meal,.floating-genie .genie-meal,.voice-playback .voice-read{transition:none}
+ .gc-bubble .genie-meal:hover,.floating-genie .genie-meal:hover{transform:none}
+}
