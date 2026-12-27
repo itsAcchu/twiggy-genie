@@ -5,12 +5,17 @@ import {normalizeActionLanguage,recommendationRequest} from './action-language';
 import {activeOptions,presentedOptions,lastRecommendedOption,referenceBatches,type ConstraintMemory} from './intelligence';
 import type {GenieSuggestion} from '../../../packages/guide/assistant';
 import {focusedOption,recommendedOption} from './dialogue-router';
-const clean=(s:string)=>s.normalize('NFKC').toLowerCase().trim().replace(/[.!]+$/,'').replace(/\s+/g,' ');
+const clean=(s:string)=>s.normalize('NFKC').replace(/[’‘]/g,"'").toLowerCase().trim().replace(/[.!]+$/,'').replace(/\s+/g,' ');
 const base=(s:string)=>clean(s).replace(/\s*\((regular|large|combo|special)\)$/,'');
 type Resolved={kind:'matched';option:GenieSuggestion;historical:boolean;relativeReference:boolean;confirmQuote?:boolean;reviewOnly?:boolean}|{kind:'clarify';options:GenieSuggestion[]};
 const key=(d:GenieSuggestion)=>d.dish_id+':'+(d.quantity??1);
 const unique=(ds:GenieSuggestion[])=>{const seen=new Set<string>();return ds.filter(d=>{const id=key(d);if(seen.has(id))return false;seen.add(id);return true})};
 const exact=(target:string,ds:GenieSuggestion[])=>{
+ // Restaurant-qualified names are exact catalogue identities, not fuzzy
+ // fragments. A restaurant or dish name alone cannot authorize a guessed match.
+ const qualified=unique(ds.filter(d=>[clean(d.name),base(d.name)].some(n=>
+  target===n+' from '+clean(d.restaurant_name)||target===n+' '+clean(d.restaurant_name))));
+ if(qualified.length)return qualified;
  const names=unique(ds.filter(d=>clean(d.name)===target));
  return names.length?names:unique(ds.filter(d=>base(d.name)===target));
 };
@@ -26,10 +31,15 @@ function answerPrice(t:string){
  return m?Math.round(Number(m[1])*100):undefined;
 }
 export function rememberedSelection(message:string,memory:ConstraintMemory,profileKey:string,now=Date.now()):Resolved|undefined{
- const t=clean(normalizeActionLanguage(message));
+ const t=clean(normalizeActionLanguage(message))
+  .replace(/^(?:now|okay,? now|ok,? now) +(?=add\b)/,'')
+  .replace(/^(?:ok(?:ay)?|yes|sure)[, ]+(?:that's fine|sounds good|that is fine)[, ]+(?=add\b)/,'')
+  .replace(/\bin to (?=(?:my |the )?(?:cart|basket)$)/,'into ')
+  .replace(/\bin (?=(?:my |the )?(?:cart|basket)$)/,'into ');
  if(/[?]/.test(t)||/\b(?:if|unless|whether|maybe|should|not|never|don't|dont|instead of|or|and|then|also|confirm|checkout|pay|cancel|remove|replace|place|two|three|both|all|each)\b/i.test(t))return;
  const prefix='(?:(?:ok(?:ay)?|sure|yes)[, ]+)?(?:(?:please|can you|could you|would you) )?';
- const target=(new RegExp('^'+prefix+'add (?:to (?:(?:my|the) )?(?:cart|basket) )?(.+?)(?: (?:to|into) (?:(?:my|the) )?(?:cart|basket))?(?: please)?$').exec(t)?.[1]
+ const trailing=/^(.+?) add (?:this|that|the) (?:item|dish|option) (?:to|into) (?:(?:my|the) )?(?:cart|basket)$/.exec(t);
+ const target=(trailing?.[1]??new RegExp('^'+prefix+'add (?:to (?:(?:my|the) )?(?:cart|basket) )?(.+?)(?: (?:to|into) (?:(?:my|the) )?(?:cart|basket))?(?: please)?$').exec(t)?.[1]
   ??new RegExp('^'+prefix+'put (.+?) (?:in|into) (?:my|the) (?:cart|basket)(?: please)?$').exec(t)?.[1])?.replace(/^the /,'');
  if(/^dish [a-z0-9_-]+$/i.test(target??''))return;
  const active=activeOptions(memory,now,profileKey)??[];
@@ -51,7 +61,8 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
  const pendingAdd=memory.pendingAdd;
  if(pendingAdd?.profileKey===profileKey&&pendingAdd.expiresAt>now){
   const price=answerPrice(target??t);
-  const choice=target?undefined:ordinal(t);
+  const bare=/^([1-9]|[12]\d|30)$/.exec(t);
+  const choice=ordinal(target??t)??(bare?Number(bare[1])-1:undefined);
   if(price!==undefined||choice!==undefined){
    const matches=price!==undefined?pendingAdd.options.filter(d=>Math.round(d.total_price*100)===price):pendingAdd.options.slice(choice!,choice!+1);
    const ds=unique(matches);
@@ -70,7 +81,7 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
   const result=matched([option]);return result.kind==='matched'?{...result,confirmQuote:true,reviewOnly:!target}:result;
  }
  if(!target||/^(?:first|second|third|fourth|fifth|sixth|option \d+|\d+)(?: one| dish| option)?$/.test(target))return;
- if(/^(?:it|that|this)(?: one| dish| item| option)?$/.test(target)){
+ if(/^(?:it|that|this)(?: one| dish| item| option)?$|^(?:item|dish|option|selected (?:item|dish|option))$/.test(target)){
   if(ambiguousReview)return {kind:'clarify',options:displayed};
   const one=focusedOption(memory,profileKey,now)??recommendation??(!presentation?recommendedOption(memory,profileKey,now):undefined);
   return matched(one?[one]:displayed);
@@ -97,7 +108,13 @@ export function rememberedSelection(message:string,memory:ConstraintMemory,profi
  // current options, then bounded same-profile history. Names may be shared
  // by restaurants/portion variants; never choose a fuzzy historical match.
  const current=exact(target,displayed);
- if(current.length)return matched(current);
+ if(current.length){
+  // A just-reviewed exact variant resolves a subsequent base-name add. Do
+  // not treat a mere recommendation as consent, or override explicit names.
+  const focus=focusedOption(memory,profileKey,now);
+  if(current.length>1&&!ambiguousReview&&focus&&current.some(d=>key(d)===key(focus)))return matched([focus]);
+  return matched(current);
+ }
  const live=exact(target,active);
  if(live.length)return matched(live);
  const old=exact(target,[...(last?[last]:[]),...history.flat()]);

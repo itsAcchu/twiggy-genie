@@ -18,7 +18,7 @@ import {asksOrderableNow,wantsMenuPreview} from './availability';
 import {addressChangeRequest,collectAddress,hasUnitOrHouse,looksLikeAddress} from './checkout-address';
 import {entityQuery,maxSeenDishes,requestedBrowseCity,requestsNonveg,requestsEggCategory,searchControls} from './search-compiler';
 import {explicitPreferenceReset,feedbackUpdate,previousSuggestions,updatePreference} from './personalization';
-import {discoveryCount,knownDiscovery,applyKnownDiscovery,resolveReview,reviewOptions,pendingReview,pendingReviewMutation,focusedOption,recommendedOption,selectionWithFocus,plannedCartSelection,namedSelectionTarget,uniqueNamedSelection} from './dialogue-router';
+import {menuBrowseCount,discoveryCount,knownDiscovery,applyKnownDiscovery,resolveReview,reviewOptions,pendingReview,pendingReviewMutation,focusedOption,recommendedOption,selectionWithFocus,plannedCartSelection,namedSelectionTarget,uniqueNamedSelection} from './dialogue-router';
 import {anySpice,dropSearchPrice,applySearchPlan,clarification,clarificationFacts,clarificationQuestion,resolveClarification,searchYes} from './live-dialogue';
 import {compileSearch,verifiedConstraints} from './search-compiler';
 import {adaptiveRecovery,recoveryConsent} from './adaptive-recovery';
@@ -574,6 +574,15 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   if(!priorOptions)invalidateOptions();
   if(!verified&&Object.keys(extractConstraints([message])).length&&!refinementIntent(message)&&!isDiscovery(message))invalidateOptions();
+  const browseCount=verified?menuBrowseCount(message):undefined;
+  if(browseCount&&!unsupportedExclusion(message)&&!wantsMenuPreview(message,history.at(-1)?.menuClosed===true)){
+   // Preserve the current catalogue scope and all hard constraints. New
+   // browse requests restart pagination; show more uses the existing key.
+   remembered.memory.searching=true;remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+   invalidateOptions();setRoute('verified_catalogue_listing');execution.resolve({action:'search'});
+   const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
+   await complete(await runDiscovery(message,call,lang,args,{count:browseCount}),false,false);return;
+  }
   if(wantsMenuPreview(message,history.at(-1)?.menuClosed===true)&&!unsupportedExclusion(message)){
    applySearchPlan(remembered.memory,{action:'search'},message,priorOptions??earlier);
    hard=mergeConstraints(remembered.memory.sticky,remembered.memory.task);
@@ -581,7 +590,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    remembered.memory.decision=null;
    invalidateOptions();
    setRoute('verified_menu_preview');
-   const result=await runDiscovery(message,call,lang,{...refinementArgs(remembered.memory,hard,user.budgetPaise/100),menu_only:true},{count:discoveryCount(message)});
+   const result=await runDiscovery(message,call,lang,{...refinementArgs(remembered.memory,hard,user.budgetPaise/100),menu_only:true},{count:browseCount??discoveryCount(message)});
    await complete(result,true,false);return;
   }
   if(asksOrderableNow(message)&&(remembered.memory.searching||history.at(-1)?.menuClosed)){
@@ -724,7 +733,10 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(verified&&contextualIntent(message)&&!remembered.memory.preferences.browse_city&&!c.pendingConfirmationId){
    execution.resolve({action:'context'});setRoute('verified_contextual');
    remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
-   const outcome=await contextual(user,message,call,lang,contextualIntent(message)==='surprise'?shownNames():[]);
+   const intent=contextualIntent(message);
+   const preferences=remembered.memory.preferences;
+   if(intent==='mild')preferences.spice_level='mild';
+   const outcome=await contextual(user,message,call,lang,intent==='surprise'?shownNames():[],{spice_level:preferences.spice_level,dish_diet:preferences.dish_diet});
    if(outcome){invalidateOptions();await complete({...outcome,verifiedFallback:true},false,false);return;}
   }
   // Resolve explicit natural-language references before asking a provider.
@@ -774,7 +786,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     // preview-only; no path here can place an order.
     const selectionCall=async(name:string,args:Record<string,unknown>)=>call(name,(historical||confirmQuote)&&name==='add_to_cart'
      ?{...args,max_dish_total_paise:Math.round(fresh.total_price*100)}:args);
-    const result=await addChoice(fresh.dish_id,selectionCall,lang,fresh.quantity??1,preferences.spice_level);
+    const result=await addChoice(fresh.dish_id,selectionCall,lang,fresh.quantity??1,preferences.spice_level,fresh);
     if(mutationSucceeded){
      invalidateOptions();
      if(supersede&&(keep!==undefined||keepFaster!==undefined)){

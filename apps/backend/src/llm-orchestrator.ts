@@ -102,6 +102,9 @@ export function safeNarrative(text:string,facts:unknown,lang:GenieLanguage){
  if(positiveResult&&/\b(?:no (?:first|second|third|fourth|fifth|sixth) (?:dish|option)|(?:no|zero) (?:exact )?(?:match(?:es)?|options?|(?:matching )?dish(?:es)?)(?: (?:was|were|is|are))? (?:found|available)|(?:(?:can't|cannot|couldn't|didn't) find|(?:don't|do not) have) (?:any |a )?(?:verified )?(?:(?:non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain) )?(?:match(?:es)?|options?|dish(?:es)?))\b/i.test(wording))return false;
  const browseOnly=(facts as {details?:{browseOnly?:boolean}}).details?.browseOnly;
  if(browseOnly&&/\b(?:pick|choose|select|tap|name)\b[^.!?\n]{0,80}\b(?:add|order|cart)\b/i.test(wording))return false;
+ // A profile that permits meat is not a meat-only search. Reject
+ // invented category constraints in both catalogue listings and reviews.
+ if(positiveResult&&!requestedDishDiet&&/\b(?:current |active |your )*(?:search|dish|food|dietary) (?:constraint|filter|requirement|restriction|category) (?:is |was |requires |of )?(?:non[ -]?veg(?:etarian)?|meat[- ]only)\b/i.test(wording))return false;
  if(options?.length&&!requestedDishDiet&&/\b(?:your non[ -]?vegetarian preference (?:limits|restricts)|can(?:not|'t) suggest meat|non[ -]?veg(?:etarian)? (?:dishes|options) (?:are|were) unavailable)\b/i.test(wording))return false;
  if(options?.length&&requestedDishDiet==='nonveg'&&/\b(?:only|all|all are|they(?: are|'re)|these are|the dishes are|the options are) vegetarian\b/i.test(wording))return false;
  if(reviewed?.length===1&&reviewed[0].totalIncludingDelivery!==undefined){

@@ -142,7 +142,7 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  if(!suggestions.length&&Number.isInteger(data.total_matches)&&data.total_matches>0)
   return {text:local(lang,['I could not verify a displayable match. Your filters and cart are unchanged. Please narrow the search.','मैं कोई प्रदर्शित करने योग्य विकल्प सत्यापित नहीं कर सका। फ़िल्टर और कार्ट नहीं बदले। कृपया खोज सीमित करें।','ಪ್ರದರ್ಶಿಸಬಹುದಾದ ಆಯ್ಕೆಯನ್ನು ದೃಢೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಫಿಲ್ಟರ್ ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಹುಡುಕಾಟವನ್ನು ಕಡಿಮೆ ಮಾಡಿ.']),verifiedFallback:true,replyFacts:{inconclusiveSearch:true}};
  if(args.menu_only)return {
-  discovery,suggestions,text:menuPreviewText(data,lang,suggestions.length>0),actions:['home'],verifiedFallback:true,
+  discovery,suggestions,text:menuPreviewText(data,lang,suggestions.length>0)+(count&&suggestions.length&&Number.isInteger(data.total_matches)?' '+local(lang,[`Showing ${suggestions.length} of ${data.total_matches} matching menu dishes.`,`${data.total_matches} में से ${suggestions.length} व्यंजन।`,`${data.total_matches} ರಲ್ಲಿ ${suggestions.length} ತಿನಿಸುಗಳು.`])+(data.total_matches>suggestions.length?' '+tr(lang,'Say “show more” for the next set.'):''):''),actions:['home'],verifiedFallback:true,
   replyFacts:{menuOnly:true,availability:data.availability},
  };
  if(!suggestions.length){const closed=closureText(data,lang);if(closed)return {text:closed,actions:['home'],verifiedFallback:true,replyFacts:{availability:data.availability}}}
@@ -192,9 +192,20 @@ export function explicitSelection(message:string,options:GenieSuggestion[]|undef
  return base.length===1?base[0]:null;
 }
 export function staleChoice(lang:GenieLanguage):AssistantOutcome{return {text:local(lang,['That option is no longer in the latest suggestions. Please search again before adding it.','वह विकल्प नवीनतम सुझावों में नहीं है। जोड़ने से पहले फिर खोजें।','ಆ ಆಯ್ಕೆ ಇತ್ತೀಚಿನ ಸಲಹೆಗಳಲ್ಲಿ ಇಲ್ಲ. ಸೇರಿಸುವ ಮೊದಲು ಮತ್ತೆ ಹುಡುಕಿ.'])}}
-export async function addChoice(dishId:string,call:Call,lang:GenieLanguage,quantity=1,spice?:string):Promise<AssistantOutcome>{
+export async function addChoice(dishId:string,call:Call,lang:GenieLanguage,quantity=1,spice?:string,selected?:GenieSuggestion):Promise<AssistantOutcome>{
  const cart=await call('view_cart',{});if(!Array.isArray(cart?.items))return {text:tr(lang,'I could not read your cart. Please try again.')};
  if(cart.items.some((i:any)=>i.dish_id===dishId))return {text:local(lang,['That dish is already in your cart. Say “make it two” to change quantity, or review the cart.','वह व्यंजन पहले से कार्ट में है। मात्रा बदलने के लिए कहें या कार्ट देखें।','ಆ ತಿನಿಸು ಈಗಾಗಲೇ ಕಾರ್ಟ್‌ನಲ್ಲಿದೆ. ಪ್ರಮಾಣ ಬದಲಾಯಿಸಲು ತಿಳಿಸಿ ಅಥವಾ ಕಾರ್ಟ್ ನೋಡಿ.']),actions:['cart']};
+ // A verified selection from a second restaurant is not permission to
+ // clear the first cart. Report the conflict from the current cart receipt.
+ const current=cart.items[0];
+ if(selected?.dish_id===dishId&&selected.restaurant_id&&current?.restaurant_id&&selected.restaurant_id!==current.restaurant_id){
+  const names=typeof current.restaurant_name==='string'&&current.restaurant_name.length?current.restaurant_name:null;
+  return {text:local(lang,[
+   `You selected **${selected.name}** from ${selected.restaurant_name} (₹${selected.total_price} including delivery for the selected quantity). Your cart already has items${names?' from '+names:''}. A cart supports one restaurant. Choose food from the current restaurant, or remove its items in Cart before adding this dish. Your cart is unchanged.`,
+   'आपका चुना व्यंजन दूसरे रेस्तरां से है। एक कार्ट में एक ही रेस्तरां हो सकता है। पहले मौजूदा व्यंजन हटाएं या उसी रेस्तरां से चुनें। कार्ट नहीं बदला।',
+   'ಆಯ್ದ ತಿನಿಸು ಬೇರೆ ರೆಸ್ಟೋರೆಂಟ್‌ನದು. ಒಂದೇ ರೆಸ್ಟೋರೆಂಟ್ ಪ್ರತಿ ಕಾರ್ಟ್‌ಗೆ ಸಾಧ್ಯ. ಮೊದಲು ಕಾರ್ಟ್‌ನ ತಿನಿಸು ತೆಗೆಯಿರಿ ಅಥವಾ ಅದೇ ರೆಸ್ಟೋರೆಂಟ್‌ನಿಂದ ಆಯ್ಕೆ ಮಾಡಿ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.'
+  ]),actions:['cart'],verifiedFallback:true};
+ }
  const updated=await call('add_to_cart',{dish_id:dishId,quantity,...(spice?{spice_level:spice}:{}),...(Number.isInteger(cart.version)?{expected_version:cart.version}:{})});
  if(!Array.isArray(updated?.items)){
   const code=cartFailureCode(updated);

@@ -15,6 +15,14 @@ type Call=(name:string,args:Record<string,unknown>)=>Promise<any>;
 const clean=(s:string)=>s.normalize('NFKC').toLowerCase().trim().replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');
 const base=(s:string)=>clean(s).replace(/\s*\((regular|large|combo|special)\)$/,'');
 export const discoveryCount=(message:string)=>searchControls(message).count;
+// Explicit browsing is a read-only, bounded listing, not a three-dish
+// recommendation. The full count and next-page instruction come from MCP.
+export function menuBrowseCount(message:string):number|undefined{
+ const t=clean(message).replace(/[’‘]/g,"'").replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
+ if(/^(?:what(?:'s| is) (?:in|on) (?:the |your )?menu|what (?:dishes|food) (?:are|is) (?:in|on) (?:the |your )?menu|what (?:dishes|food) (?:do you have|is available))$/.test(t))return 10;
+ if(/^(?:show|give|list|display)(?: me)? (?:the |your )?(?:complete|full|entire|all)(?: (?:available )?(?:dishes|items|food)(?: (?:in|on|from) (?:the |your )?menu)?| menu| catalogue| catalog)$/.test(t))return 20;
+}
+
 export function knownDiscovery(message:string):SearchArgs|null{
  if(/\bsurprise me\b/i.test(message))return null;
  if(!isDiscovery(message)||isPlanIntent(message)||refinementIntent(message)||helpIntent(message))return null;
