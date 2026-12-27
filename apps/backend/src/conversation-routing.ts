@@ -16,7 +16,8 @@ export function cartReadRequest(message:string){
  return cartQuestion.test(message.trim().replace(/^(?:ok(?:ay)?|sure|hey|hi)[,!.\s]+(?=(?:please )?(?:review|check|inspect|show|view|open|read)\b)/i,'').replace(/^please\s+/i,''));
 }
 export function checkoutPreviewRequest(message:string){
- return /^(?:preview(?: my| the)? (?:cart|order)|review(?: my| the)? order|checkout|check out|(?:show|display|preview)(?: me)? (?:the|my) checkout (?:summary|preview)(?: for review)?)[.!?]*$/i.test(message.trim());
+ return (!message.includes('?')&&/^(?:please )?(?:(?:make|prepare) (?:this|these|the|my) order|conform (?:the|my|this) order)(?: now)?[.!]*$/i.test(message.trim()))
+  ||/^(?:preview(?: my| the)? (?:cart|order)|review(?: my| the)? order|checkout|check out|(?:show|display|preview)(?: me)? (?:the|my) checkout (?:summary|preview)(?: for review)?)[.!?]*$/i.test(message.trim());
 }
 // Read-only recall questions are not action requests. Keep these shared with
 // the dispatcher and the history bridge so both agree on turn semantics.

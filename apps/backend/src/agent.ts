@@ -1,3 +1,4 @@
+import {mealDiscoveryPreference,pendingAlternativeAdd} from './meal-discovery-ranking';
 import {dishQuoteCeiling} from './cart-quote';
 import {selectedDishAttribute,selectedAttributeOption,replacementSearchConstraints} from './cart-reliability';
 import {normalizeActionLanguage,contextualIntent,contextualMealHints,casualCatalogueIntent,mealPreservation,explicitNamedAdd,exactNamedReceipt} from './action-language';
@@ -206,6 +207,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   ...referenceBatches(priorState.memory,profileKey).flatMap(batch=>batch.map(d=>d.name)),
  ].filter((name):name is string=>typeof name==='string'&&name.trim().length>0))];
 
+ const preferMeal=verified&&mealDiscoveryPreference([...safeHistory.filter(m=>m.role==='user').map(m=>m.content),input.message]);
  const priorOptions=activeOptions(verified?priorState.memory:remembered.memory,Date.now(),profileKey);
  const earlier=historicalOptions(remembered.memory,Date.now(),profileKey);
  const decision=pendingDecision(remembered.memory,profileKey);
@@ -294,6 +296,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  async function personalizedDiscovery(message:string,args:Record<string,unknown>,options?:Parameters<typeof runDiscovery>[4]){
   const spice=savedPreferences?.spice;
   const preferences=remembered.memory.preferences;
+  options={...options,preferMeal:preferMeal&&!searchControls(message).sortBy};
   // Historical preferences only influence discovery; the standard policy and
   // the user's current constraints still apply to both catalogue calls.
   if(spice&&!args.spice_level&&!preferences.spice_level&&!args.query&&!args.cuisine&&!anySpice(message)){
@@ -312,7 +315,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const previous=page?.shown??priorOptions?.map(d=>d.dish_id)??[];
   if(previous.length>=maxSeenDishes)return {text:tr(lang,'Narrow your search to see additional dishes.'),verifiedFallback:true};
   const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
-  return runDiscovery(message,call,lang,{...args,...(page?.menuOnly?{menu_only:true}:{})},{count:count??page?.size,exclude:new Set(previous),more:true});
+  return runDiscovery(message,call,lang,{...args,...(page?.menuOnly?{menu_only:true}:{})},{count:count??page?.size,exclude:new Set(previous),more:true,preferMeal});
  }
  async function diagnoseConstraints(){
   const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
@@ -338,7 +341,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
  }
  async function recover(result:PlanOutcome){
   if(!result.noMatches)return;
-  result.recovery=await adaptiveRecovery(remembered.memory,hard,user.budgetPaise/100,profileKey,(args,eta)=>call('search_restaurants',args,eta));
+  result.recovery=await adaptiveRecovery(remembered.memory,hard,user.budgetPaise/100,profileKey,(args,eta)=>call('search_restaurants',args,eta),preferMeal);
   result.verifiedFallback=true;
   if(lang==='en'&&!result.recovery.proposal){
    const attempts=result.recovery.attempts;
@@ -468,6 +471,21 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(parsed.unresolved){await complete(unresolvedReply(lang),false,false);return}
   memoryToSave=remembered.memory as Prisma.InputJsonValue;
   const checkoutConfirm=!input.message.includes('?')&&explicitConfirmation(message);
+  async function confirmCurrentCheckout(checkoutConfirm:boolean){
+   setRoute('order_confirmation');zeroUsage();
+   if(!c.pendingConfirmationId){const r=noPending(lang);emit('text',{delta:r.text});emit('actions',r.actions);await persist(r.text);return}
+   let preview:any;try{preview=await confirmationDetails(user.id,c.pendingConfirmationId)}catch{
+    if(checkoutConfirm){setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});await complete(await previewCart(call,lang),false,false);return}
+    const t=tr(lang,'That preview expired. Please ask me to preview your cart again.');emit('text',{delta:t});await persist(t);return
+   }
+   if(preview.total>2000&&!c.highValueFirstApproved){const t=approvalReply(lang,preview.total,true);emit('preview',preview);emit('approval_required',{});emit('text',{delta:t});await persist(t,preview.confirmation_id,true);return}
+   if(preview.total>2000)await approveHighValue(user.id,preview.confirmation_id);
+   execution.confirm(preview.confirmation_id);
+   const order=await call('place_order',{confirmation_id:preview.confirmation_id}) as any;
+   const t=order?.order_id?placedReply(lang,order.order_id):tr(lang,'I could not place the order. Please review your cart and request a new preview.');
+   if(order?.order_id){remembered.memory.sessionOrderIds=[...new Set([...(remembered.memory.sessionOrderIds??[]),order.order_id])].slice(-100);memoryToSave=remembered.memory as Prisma.InputJsonValue;invalidateOptions();emit('actions',['orders'])}
+   emit('text',{delta:t});await persist(t);return;
+  }
   if(stalePreviewRequest(message)){
    setRoute('verified_stale_preview');
    await complete({text:tr(lang,'I can only accept confirmation for the current preview. Ask me to show it before confirming.'),preservePreview:true,verifiedFallback:true},false,false);return;
@@ -476,6 +494,19 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   if(orderHistoryQuestion.test(message)){setRoute('verified_order_history');await readOrderHistory();return}
   const tracking=trackingScope(message);
   if(tracking){setRoute('verified_order_tracking');await trackScoped(tracking);return}
+  if(checkoutConfirm||checkoutPreviewRequest(message)&&/^(?:please )?(?:make|prepare|conform)\b/i.test(message)){
+   if(unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return;}
+   remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
+   if(checkoutConfirm&&c.pendingConfirmationId){await confirmCurrentCheckout(true);return}
+   setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});
+   await complete(await previewCart(call,lang),false,false);return;
+  }
+  if(verified&&decision&&!c.pendingConfirmationId&&pendingAlternativeAdd(message)&&!priorOptions?.length){
+   // Keep the pending search decision scoped to the search, never a write.
+   setRoute('verified_pending_search_selection');execution.resolve({action:'clarify'});
+   const note=localCopy(lang,'No current dish is ready to add. Resolve the pending search preference first, then select a verified dish. Your cart is unchanged.','यह सशर्त विकल्प है। पहले खोज में बदलाव स्वीकार करें, फिर सत्यापित व्यंजन चुनें। कार्ट नहीं बदला।','ಇದು ಷರತ್ತುಬದ್ಧ ಆಯ್ಕೆ. ಮೊದಲು ಹುಡುಕಾಟದ ಬದಲಾವಣೆಯನ್ನು ಒಪ್ಪಿ, ನಂತರ ಪರಿಶೀಲಿಸಿದ ತಿನಿಸು ಆರಿಸಿ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.');
+   await complete({text:note+(!clarification(decision)?'\n\n'+recoveryConsent(decision,lang):''),replyFacts:{transparentRead:true},verifiedFallback:true},false,false);return;
+  }
   // Group slots are evaluated before generic budget/quantity/confirmation
   // handling. A pending group question does not authorize cart operations.
   if(verified){
@@ -512,13 +543,6 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     result.text=localCopy(lang,'Each option is a quote for one portion per person of the same dish, including delivery. No cart items were added.','हर विकल्प में एक ही व्यंजन का प्रति व्यक्ति एक हिस्सा और डिलीवरी शामिल है। कार्ट में कुछ नहीं जोड़ा।','ಪ್ರತಿ ಆಯ್ಕೆಯಲ್ಲಿ ಒಂದೇ ತಿನಿಸಿನ ಪ್ರತಿ ವ್ಯಕ್ತಿಗೆ ಒಂದು ಭಾಗ ಮತ್ತು ವಿತರಣೆ ಸೇರಿದೆ. ಕಾರ್ಟ್‌ಗೆ ಏನೂ ಸೇರಿಸಿಲ್ಲ.')+'\n\n'+result.text;
     await complete(result,false,false);return;
    }
-  }
-  if(checkoutConfirm&&!c.pendingConfirmationId){
-   // Explicit reconfirmation after a decline generates a fresh, verified
-   // preview only. It never grants consent for the newly created preview.
-   remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
-   setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});
-   await complete(await previewCart(call,lang),false,false);return;
   }
   const mealAction=routedMeal?.kind==='missing'&&routedMeal.reason==='choice'&&c.pendingConfirmationId?null:routedMeal;
   if(mealAction){
@@ -615,7 +639,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
     const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
     invalidateOptions();
-    await complete(await runDiscovery(message,call,lang,{...args,...(page?.menuOnly?{menu_only:true}:{})},{count:size>0?size:undefined}),false,false);
+    await complete(await runDiscovery(message,call,lang,{...args,...(page?.menuOnly?{menu_only:true}:{})},{count:size>0?size:undefined,preferMeal:preferMeal&&!controls.sortBy}),false,false);
    }else{
     await complete(await nextSearchPage(message,controls.count),false,false);
    }
@@ -688,14 +712,14 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const response=resolveClarification(remembered.memory,decision,message,profileKey);
    if(response==='ask'){setRoute('llm_clarification');await complete({text:'The user is choosing a search preference. A validated clarification question follows; no filter was changed.',verifiedFallback:true},false,false);return}
    if(response==='declined'){await complete({text:declinedDecision(lang),verifiedFallback:true},false,false);return}
-   if(response==='search'){hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);remembered.memory.searching=true;invalidateOptions();setRoute('llm_clarification_resolved');execution.resolve({action:'search'});const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));await recover(result);await complete(result,false,false);return}
+   if(response==='search'){hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);remembered.memory.searching=true;invalidateOptions();setRoute('llm_clarification_resolved');execution.resolve({action:'search'});const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{preferMeal});await recover(result);await complete(result,false,false);return}
   }
   if(decision&&!checkoutConfirm&&(!verified||!clarification(decision))&&(plainYes||negative.test(message)||explicitRestore(message)&&decision.kind==='restore_price')){
    const accepted=plainYes||explicitRestore(message);remembered.memory.decision=null;
    if(!accepted){await complete({text:declinedDecision(lang),verifiedFallback:true});return}
    if(decision.kind==='clarify_constraint'){offerDecision(remembered.memory,profileKey,'clarify_constraint');await complete({text:clarifyConstraint(lang)});return}
    hard=applyDecision(remembered.memory,decision);setRoute('constraint_followup');remembered.memory.searching=true;invalidateOptions();
-   const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+   const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{preferMeal});
    if(result.noMatches){if(verified)await recover(result);else{const question=await recoveryQuestion(remembered.memory,hard,user.budgetPaise/100,profileKey,earlier,(args,eta)=>call('search_restaurants',args,eta),lang);if(question)result.text=question}}
    await complete(result);return;
   }
@@ -704,28 +728,14 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const requestedEta=explicitEta(message)??relativeEta(message,hard.max_eta_minutes);
   if(requestedEta&&remembered.memory.searching){
    hard=applyDecision(remembered.memory,{kind:'extend_eta',eta:requestedEta,profileKey,expiresAt:Date.now()+1});invalidateOptions();setRoute('constraint_followup');
-   const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+   const result=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{preferMeal});
    if(verified)await recover(result);await complete(result);return;
   }
   if(explicitRestore(message)&&earlier&&remembered.memory.preferences.cheaperThan!==undefined){
    offerDecision(remembered.memory,profileKey,'restore_price');await complete({text:restoreQuestion(lang)});return;
   }
   if(!affirmative.test(message)&&!checkoutConfirm)remembered.memory.pendingAlternative=false;
-  if(affirmative.test(message)||checkoutConfirm){
-   setRoute('order_confirmation');zeroUsage();
-   if(!c.pendingConfirmationId){const r=noPending(lang);emit('text',{delta:r.text});emit('actions',r.actions);await persist(r.text);return}
-   let preview:any;try{preview=await confirmationDetails(user.id,c.pendingConfirmationId)}catch{
-    if(checkoutConfirm){setRoute('verified_checkout_repreview');execution.resolve({action:'preview'});await complete(await previewCart(call,lang),false,false);return}
-    const t=tr(lang,'That preview expired. Please ask me to preview your cart again.');emit('text',{delta:t});await persist(t);return
-   }
-   if(preview.total>2000&&!c.highValueFirstApproved){const t=approvalReply(lang,preview.total,true);emit('preview',preview);emit('approval_required',{});emit('text',{delta:t});await persist(t,preview.confirmation_id,true);return}
-   if(preview.total>2000)await approveHighValue(user.id,preview.confirmation_id);
-   execution.confirm(preview.confirmation_id);
-   const order=await call('place_order',{confirmation_id:preview.confirmation_id}) as any;
-   const t=order?.order_id?placedReply(lang,order.order_id):tr(lang,'I could not place the order. Please review your cart and request a new preview.');
-   if(order?.order_id){remembered.memory.sessionOrderIds=[...new Set([...(remembered.memory.sessionOrderIds??[]),order.order_id])].slice(-100);memoryToSave=remembered.memory as Prisma.InputJsonValue;invalidateOptions();emit('actions',['orders'])}
-   emit('text',{delta:t});await persist(t);return;
-  }
+  if(affirmative.test(message)||checkoutConfirm){await confirmCurrentCheckout(checkoutConfirm);return}
   if(verified&&/\b(?:under|below|within|up to|budget(?: of)?)\s*₹?\s*0+(?:\.0+)?(?![\d.])(?=\s*(?:rs\.?|rupees?\b|inr\b|₹|[.!?]|$))/i.test(message)){
    await complete({text:tr(lang,'The search needs a positive budget. What total in rupees should I use?'),replyFacts:{invalidBudget:true},verifiedFallback:true});return;
   }
@@ -856,7 +866,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     if(args.query)remembered.memory.preferences.query=args.query;
     if(args.dish_name_only)remembered.memory.preferences.dish_name_only=true;
     remembered.memory.preferences.quantity=args.quantity??1;
-    const outcome=await runDiscovery('Find food',call,lang,args);
+    const outcome=await runDiscovery('Find food',call,lang,args,{preferMeal});
     // Verified cards and exact no-result messages need no model narration.
     // Nothing in a search response authorizes a cart mutation or checkout.
     await complete({...outcome,verifiedFallback:true},false,false);return;

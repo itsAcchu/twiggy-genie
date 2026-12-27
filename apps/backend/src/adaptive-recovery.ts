@@ -1,3 +1,4 @@
+import {rankMealRows,isSweetDish} from './meal-discovery-ranking';
 import {refinementArgs,type ConstraintMemory,type PendingDecision} from './intelligence';
 import type {Constraints} from './policy';
 import type {GenieLanguage} from '../../../packages/guide/languages';
@@ -10,7 +11,7 @@ export type RecoveryFacts={original:{eta?:number;spice?:string;budget:number};at
 type Probe=(args:Record<string,unknown>,eta?:number)=>Promise<any>;
 // No writes, no unsafe relaxations. Every alternative is freshly verified by
 // MCP. Stop at the first useful bounded alternative; only consent can apply it.
-export async function adaptiveRecovery(memory:ConstraintMemory,hard:Constraints,budget:number,profileKey:string,probe:Probe):Promise<RecoveryFacts>{
+export async function adaptiveRecovery(memory:ConstraintMemory,hard:Constraints,budget:number,profileKey:string,probe:Probe,preferMeal=false):Promise<RecoveryFacts>{
  const args=refinementArgs(memory,hard,budget),price=Number(args.max_price),eta=typeof args.max_eta_minutes==='number'?args.max_eta_minutes:undefined,spice=memory.preferences.spice_level;
  const facts:RecoveryFacts={original:{eta,spice,budget:price},attempts:[]};
  const variants:{kind:Proposal['kind'];eta?:number;spice?:Spice;price:number}[]=[];
@@ -28,7 +29,7 @@ export async function adaptiveRecovery(memory:ConstraintMemory,hard:Constraints,
 
  if(args.query||args.cuisine)variants.unshift({kind:'change_scope',eta,spice,price});
  for(const v of variants){
-  const query={...args,max_price:v.price,sort_by:'price',limit:8} as Record<string,unknown>;
+  const query={...args,max_price:v.price,sort_by:'price',limit:preferMeal?30:8} as Record<string,unknown>;
   if(v.kind==='change_scope'){delete query.query;delete query.cuisine;delete query.dish_name_only;}
   if(v.eta!==undefined)query.max_eta_minutes=v.eta;
   if(v.spice)query.spice_level=v.spice;else delete query.spice_level;
@@ -37,7 +38,7 @@ export async function adaptiveRecovery(memory:ConstraintMemory,hard:Constraints,
   facts.attempts.push({eta:v.eta,spice:v.spice,price:v.price,...(v.kind==='change_scope'?{scope:'other_dishes' as const}:{}),matches:rows?Number(data.total_matches??rows.length):null});
   if(!rows)continue;
   const changedSpice=v.kind==='change_spice'||v.kind==='extend_eta_and_spice';
-  const d=rows.map((r:any)=>r.dish).find((d:any)=>d&&typeof d.name==='string'&&Number.isFinite(d.total_price)&&d.total_price<=v.price&&Number.isFinite(d.eta_minutes)&&(!v.eta||d.eta_minutes<=v.eta)&&levels.includes(d.spice_level)&&(!changedSpice||d.spice_level!==spice&&!(spice==='hot'&&d.spice_level==='extra_hot'))&&(!v.spice||d.spice_level===v.spice||v.spice==='hot'&&d.spice_level==='extra_hot')&&(!(v.kind==='extend_eta'||v.kind==='extend_eta_and_spice')||!eta||d.eta_minutes>eta));
+  const d=(preferMeal?rankMealRows(rows):rows).map((r:any)=>r.dish).find((d:any)=>d&&(!preferMeal||!isSweetDish(d.name??''))&&typeof d.name==='string'&&Number.isFinite(d.total_price)&&d.total_price<=v.price&&Number.isFinite(d.eta_minutes)&&(!v.eta||d.eta_minutes<=v.eta)&&levels.includes(d.spice_level)&&(!changedSpice||d.spice_level!==spice&&!(spice==='hot'&&d.spice_level==='extra_hot'))&&(!v.spice||d.spice_level===v.spice||v.spice==='hot'&&d.spice_level==='extra_hot')&&(!(v.kind==='extend_eta'||v.kind==='extend_eta_and_spice')||!eta||d.eta_minutes>eta));
   if(!d)continue;
   const proposal:Proposal={kind:v.kind,...(v.kind==='extend_eta'||v.kind==='extend_eta_and_spice'?{eta:v.eta}:{}),...(changedSpice?{spice:d.spice_level as Spice}:{}),candidate:{name:d.name,price:d.total_price,eta:d.eta_minutes,spice:d.spice_level},matches:rows.length};
   facts.proposal=proposal;
