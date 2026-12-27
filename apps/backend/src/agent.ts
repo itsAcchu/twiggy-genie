@@ -18,7 +18,7 @@ import {asksOrderableNow,wantsMenuPreview} from './availability';
 import {addressChangeRequest,collectAddress,hasUnitOrHouse,looksLikeAddress} from './checkout-address';
 import {entityQuery,maxSeenDishes,requestedBrowseCity,requestsNonveg,requestsEggCategory,searchControls} from './search-compiler';
 import {explicitPreferenceReset,feedbackUpdate,previousSuggestions,updatePreference} from './personalization';
-import {menuBrowseCount,discoveryCount,knownDiscovery,applyKnownDiscovery,resolveReview,reviewOptions,pendingReview,pendingReviewMutation,focusedOption,recommendedOption,selectionWithFocus,plannedCartSelection,namedSelectionTarget,uniqueNamedSelection} from './dialogue-router';
+import {menuBrowseCount,discoveryCount,knownDiscovery,constraintOnlyDiscovery,applyKnownDiscovery,resolveReview,reviewOptions,pendingReview,pendingReviewMutation,focusedOption,recommendedOption,selectionWithFocus,plannedCartSelection,namedSelectionTarget,uniqueNamedSelection} from './dialogue-router';
 import {anySpice,dropSearchPrice,applySearchPlan,clarification,clarificationFacts,clarificationQuestion,resolveClarification,searchYes} from './live-dialogue';
 import {compileSearch,verifiedConstraints} from './search-compiler';
 import {adaptiveRecovery,recoveryConsent} from './adaptive-recovery';
@@ -731,6 +731,19 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   }
   if(verified&&unsupportedExclusion(message)){await complete(exclusionReply(lang),false,false);return}
   if(verified&&unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])]).length){recordRefusal('allergy');await complete(coverageReply(lang,unsupportedAllergens([...user.allergens,...(hard.exclude_allergens??[])])),false,false);return}
+  const filterEdit=verified&&!remembered.memory.preferences.browse_city?constraintOnlyDiscovery(message):undefined;
+  if(filterEdit){
+   execution.resolve({action:'search'});setRoute('verified_constraint_followup');
+   const p=remembered.memory.preferences;
+   if(filterEdit.spice)p.spice_level=filterEdit.spice;
+   if(filterEdit.affordable){p.sort_by='price';p.sort_direction='asc';}
+   remembered.memory.searching=true;remembered.memory.decision=null;remembered.memory.pendingAlternative=false;remembered.memory.searchPage=undefined;
+   invalidateOptions();
+   const conflict=categoryConflict();
+   if(conflict){recordRefusal(conflict);setRoute('security_refusal');await complete(securityReply(conflict,lang),false,false);return;}
+   const result=await personalizedDiscovery('Find food',refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+   await recover(result);await complete(result,false,false);return;
+  }
   if(verified&&contextualIntent(message)&&!remembered.memory.preferences.browse_city&&!c.pendingConfirmationId){
    execution.resolve({action:'context'});setRoute('verified_contextual');
    remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
@@ -1045,7 +1058,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      }
      await complete(outcome,false,false);return;
     }
-    const result=await personalizedDiscovery('Find food',args);
+    const result=await personalizedDiscovery('Find food',args,goal.kind==='named'?{count:discoveryCount(message)}:undefined);
     await recover(result);
     if(goal.kind==='pick'&&result.suggestions?.length){
      const pick=result.suggestions[0];
@@ -1080,11 +1093,11 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    const known=explicitSearchEdit||casualQuantity?null:knownDiscovery(message);
    if(known){
     applyKnownDiscovery(remembered.memory,known);hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
-    invalidateOptions();setRoute('verified_discovery');
+    invalidateOptions();execution.resolve({action:'search'});setRoute('verified_discovery');
     const conflict=categoryConflict();
     if(conflict){recordRefusal(conflict);setRoute('security_refusal');await complete(securityReply(conflict,lang),false,false);return;}
     const result=await personalizedDiscovery(message,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{count:discoveryCount(message)});
-    await recover(result);await complete(result,false,!result.replyFacts?.listing);return;
+    await recover(result);await complete(result,false,parsed.text===input.message.trim()&&!result.replyFacts?.listing);return;
    }
   }
   const selected=verified?selectionWithFocus(message,priorOptions,priorState.memory,profileKey):null;

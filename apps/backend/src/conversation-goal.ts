@@ -1,4 +1,5 @@
 import {extractConstraints} from './policy';
+import {discoveryArgs} from './genie-assistance';
 import type {ConstraintMemory} from './intelligence';
 import type {GenieLanguage} from '../../../packages/guide/languages';
 import {romanHindi} from '../../../packages/guide/hinglish';
@@ -25,7 +26,7 @@ export function conversationGoal(message:string,named?:string):ConversationalGoa
  if(/^(?:i want|i need|find(?: me)?|show me|suggest|recommend) (?:something|food|a meal) (?:(?:crispy|crunchy|crisp|spicy|hot|mild|medium|extra hot|affordable|cheap|and|,| )+)$/.test(t)&&/\b(?:crispy|crunchy|crisp)\b/.test(t)){
   return {kind:'texture',texture:true,affordable:/\b(?:affordable|cheap)\b/.test(t),spice:/\bextra hot\b/.test(t)?'extra_hot':/\bmild\b/.test(t)?'mild':/\bmedium\b/.test(t)?'medium':/\b(?:spicy|hot)\b/.test(t)?'hot':undefined};
  }
- if(named&&hard.max_price&&/^(?:show|find|suggest|recommend)(?: me)?\s+/.test(t)&&!/\b(?:and|or|but|except|spicy|mild|hot|vegetarian|veg|jain|nonveg)\b/.test(t))return {kind:'named',query:named};
+ if(named&&(hard.max_price||discoveryArgs(message)?.query===named)&&/^(?:show|find|suggest|recommend)(?: me)?\s+/.test(t)&&!/\b(?:and|or|but|except|spicy|mild|hot|vegetarian|veg|jain|nonveg)\b/.test(t))return {kind:'named',query:named};
 }
 export function applyConversationGoal(memory:ConstraintMemory,goal:ConversationalGoal){
  const p=memory.preferences;

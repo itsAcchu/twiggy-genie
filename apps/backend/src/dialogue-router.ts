@@ -1,4 +1,6 @@
 import {oneTypo} from './search-compiler';
+import {explicitExclusions} from './constraint-text';
+import {extractConstraints} from './policy';
 // Deterministic dialogue routes only for recognized, read-only utterances.
 // The model remains the interpreter for novel requests. No route grants a
 // commerce permission: all cart changes continue through the MCP executor.
@@ -34,8 +36,20 @@ export function knownDiscovery(message:string):SearchArgs|null{
  if(!raw||raw.query)return null;
  if(/₹|\b(?:rs\.?|rupees?|inr)\b/i.test(message)&&!raw.max_price)return null;
  if(/\b\d+\s*(?:minutes?|mins?)\b/i.test(message)&&!raw.max_eta_minutes)return null;
- if(!raw.cuisine&&!raw.dish_diet&&!isNearbyRequest(message)&&!/\b(?:food|dishes|meals?|lunch|dinner|breakfast|vegetarian|veg|nonveg|jain|eggetarian|spicy|mild|hungry|cheap|affordable)\b/i.test(message))return null;
+ if(!raw.cuisine&&!raw.dish_diet&&!raw.max_price&&!raw.exclude_allergens&&!isNearbyRequest(message)&&!/\b(?:food|dishes|meals?|lunch|dinner|breakfast|vegetarian|veg|nonveg|jain|eggetarian|spicy|mild|hungry|cheap|affordable)\b/i.test(message))return null;
  return compileSearch(raw);
+}
+// A constraint-only turn edits the current search scope rather than starting
+// a new independent discovery. No unrecognized qualifier is consumed.
+export function constraintOnlyDiscovery(message:string):{spice?:'mild'|'medium';affordable?:true}|undefined{
+ const t=clean(message);
+ const spice=/\bmild\b/.test(t)?'mild':/\bmedium spicy\b/.test(t)?'medium':undefined;
+ const affordable=/\b(?:not too expensive|not too costly|not too pricey)\b/.test(t);
+ const exclusions=extractConstraints([t]).exclude_allergens;
+ if(!affordable&&!exclusions?.length)return;
+ const rest=t.replace(explicitExclusions(false),' ').replace(/\b(?:mild|medium spicy|not too expensive|not too costly|not too pricey|and|please)\b/g,' ').replace(/[,\s]+/g,'');
+ if(rest)return;
+ return {...(spice?{spice}:{}),...(affordable?{affordable:true as const}:{})};
 }
 export function applyKnownDiscovery(memory:ConstraintMemory,args:SearchArgs){
  const {max_price,min_price,max_eta_minutes,diet,exclude_allergens,spice_level,dish_diet,sort_by,sort_direction,distinct_restaurants,cuisine}=args;

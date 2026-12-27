@@ -55,7 +55,7 @@ export function namedDishDiscovery(message:string){
  if(requestsEggCategory(message))return undefined;
  const requested=/^(?:(?:please|ok(?:ay)?)[, ]+)?(?:i (?:want|need|would like|feel like(?: eating)?)|(?:can|could) you (?:find|show|suggest|recommend)|find|show(?: me)?|suggest|recommend|give me)\s+(.+)$/i.exec(message.trim())?.[1];
  if(!requested||/\b(?:order|add|buy|replace|without any(?:thing)? other|instead of)\b/i.test(requested))return undefined;
- const target=requested.replace(/^(?:(?:some|a|an|the|spicy|mild|hot|non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain)\s+)+/i,'');
+ const target=requested.replace(/^(?:(?:me|some|a|an|the|good|nice|tasty|best|spicy|mild|hot|non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain)\s+)+/i,'');
  let name=target.replace(/[.!?]+$/,'').trim();
  const hard=extractConstraints([name]);
  if(hard.max_price)name=name.replace(/\s+(?:under|below|within|at most|up to)\s*₹?\s*\d[\d,]*(?:\s*(?:rupees?|rs\.?|inr))?$/i,'');

@@ -5,6 +5,10 @@ const number='(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
 const course='(?:starters?|appeti[sz]ers?|main(?:[ -]courses?)?s?|desserts?)';
 export const explicitCourseCounts=(message:string)=>new RegExp('\\b'+number+'\\s+'+course+'\\b','i').test(message);
 export function normalizeMealPhrases(message:string):string{
+ // A group subject with explicitly counted courses is a plan, not an
+ // implicit order. Preserve every remaining word for full validation.
+ const group=new RegExp('^(?:please\\s+)?(?:we(?: are|re|\\x27re)|there are|there\\x27s|we have|for)\\s+('+number+')\\s+(?:people|persons?|guests?|friends)(?:[, ]+(?:and )?(?:we )?(?:need|want|would like|looking for))?[, ]+(.+)$','i').exec(message.trim());
+ if(group&&explicitCourseCounts(group[2])&&!/\b(?:order|add|buy|checkout|pay|confirm|place|remove|cancel)\b/i.test(group[2]))message='plan a meal for '+group[1]+' people with '+group[2];
  if(!opening.test(message.trim()))return message;
  return message.replace(/\bmain-course\b/gi,'main course')
  .replace(/\b(?:everyone|all of us|all guests) (?:is|are) (vegetarian|veg|jain|eggetarian)\b/gi,'$1')

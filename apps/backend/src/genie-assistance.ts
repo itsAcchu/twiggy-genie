@@ -100,7 +100,7 @@ export function discoveryArgs(message:string):Record<string,unknown>|null{
  q=stripEggCategory(q);
  const spice=/\b(?:extra hot|very spicy)\b/.test(q)?'extra_hot':/\b(?:mild|less spicy|not spicy)\b/.test(q)?'mild':/\bmedium (?:spicy|spice)\b/.test(q)?'medium':/\b(?:spicy|hot)\b/.test(q)?'hot':undefined;
  q=q.replace(/\b(?:extra hot|very spicy|less spicy|not spicy|medium spicy|medium spice|spicy|hot|mild)\b/g,' ')
- .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|delivered|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
+ .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|delivered|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|(?<!street )food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
  if(dishCategory==='eggetarian'&&q==='any')q='';
  if(/^(?:my cart|cart|my order|order status|my orders|payment|preferences|budget|address)$/.test(q))return null;
  const selection=q?catalogSelection(q):null;
