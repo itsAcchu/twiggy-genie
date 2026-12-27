@@ -46,6 +46,8 @@ model User {
   genieTurns GenieTurn[]
   geniePreference GeniePreference?
   tokens ApiToken[]
+  mcpOAuthFlows McpOAuthFlow[]
+  mcpOAuthGrants McpOAuthGrant[]
 }
 model GeniePreference {
   userId String @id
@@ -286,4 +288,43 @@ model GenieTurn {
   observations Json?
   createdAt DateTime @default(now())
   @@index([userId,createdAt])
+}
+
+model McpOAuthClient {
+  id String @id
+  metadata Json
+  encryptedSecret String?
+  createdAt DateTime @default(now())
+  flows McpOAuthFlow[]
+  grants McpOAuthGrant[]
+}
+model McpOAuthFlow {
+  id String @id
+  clientId String
+  client McpOAuthClient @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  redirectUri String
+  state String?
+  challenge String
+  resource String
+  expiresAt DateTime
+  codeHash String? @unique
+  userId String?
+  user User? @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([expiresAt])
+  @@index([userId])
+}
+model McpOAuthGrant {
+  id String @id @default(uuid())
+  clientId String
+  client McpOAuthClient @relation(fields:[clientId],references:[id],onDelete:Cascade)
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  resource String
+  accessHash String @unique
+  refreshHash String @unique
+  accessExpiresAt DateTime
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
 }

@@ -11,6 +11,7 @@ import {resolve} from 'node:path';
 import {db,databaseErrorCode} from './db';
 import {authenticateRequest,createEval,register,login,publicProfile,updateProfile} from './auth';
 import {handleMcp,searchSchema} from './mcp';
+import {authenticateMcp,oauthOrigin,oauthRouter,consentDetails,consentDecision,listMcpConnections,disconnectMcp,MCP_SCOPE} from './mcp-oauth';
 import {decodeSearchQuery} from './rest-search-query';
 import * as c from './commerce';
 import {constraintsSchema,DomainError,fail,sha} from './policy';
@@ -34,6 +35,7 @@ const accountRateKey=async(req:Request)=>{
  try{return 'account:'+(await user(req)).id}
  catch{return 'unauthenticated:'+ipKeyGenerator(req.ip??'unknown')}
 };
+const mcpAccountRateKey=async(req:Request)=>{try{return 'account:'+(await authenticateMcp(req)).id}catch{return 'unauthenticated:'+ipKeyGenerator(req.ip??'unknown')}};
 const rate=(name:string,defaultValue:number)=>{
  const value=Number(process.env[name]??defaultValue);
  return Number.isSafeInteger(value)&&value>0&&value<=100000?value:defaultValue;
@@ -45,6 +47,10 @@ const sse=(res:Response)=>{res.set({'Content-Type':'text/event-stream','Cache-Co
 class Errors implements ExceptionFilter{catch(e:unknown,host:ArgumentsHost){const res=host.switchToHttp().getResponse<Response>();if(res.headersSent){res.end();return}if(e instanceof DomainError)res.status(e.status).json({code:e.code,message:e.message,...(e.details?{details:e.details}:{})});else if(e instanceof z.ZodError)res.status(400).json({code:'INVALID_INPUT',message:'Invalid input',issues:e.issues.map(i=>({path:i.path,message:i.message}))});else if(e instanceof HttpException)res.status(e.getStatus()).json({code:'HTTP_ERROR',message:e.message});else{console.error('Request failed',databaseErrorCode(e)??(e instanceof Error?e.name:'unknown'));res.status(500).json({code:'INTERNAL_ERROR',message:'Request failed'})}}}
 @Controller()
 class Api{
+ @Get('api/mcp/connections') async mcpConnections(@Req() r:Request,@Res({passthrough:true}) res:Response){res.set('Cache-Control','no-store');return listMcpConnections((await user(r)).id)}
+ @Delete('api/mcp/connections/:id') async mcpDisconnect(@Req() r:Request,@Param('id') id:string){return disconnectMcp((await user(r)).id,z.string().uuid().parse(id))}
+ @Get('api/mcp/consent/:id') async mcpConsent(@Req() r:Request,@Param('id') id:string,@Res({passthrough:true}) res:Response){res.set('Cache-Control','no-store');return consentDetails(await user(r),id)}
+ @Post('api/mcp/consent/:id') async mcpApprove(@Req() r:Request,@Param('id') id:string,@Body() b:unknown,@Res({passthrough:true}) res:Response){res.set('Cache-Control','no-store');return consentDecision(await user(r),id,z.object({allow:z.boolean()}).parse(b).allow,r.headers.authorization!.split(' ')[1])}
  @Get('health/live') live(){return {status:'ok'}}
  @Get('health/ready') async ready(){await db.$queryRaw`SELECT 1`;return {status:'ready'}}
  @Post('api/guide') guide(@Body() b:unknown){return guestGuide(guideInput.parse(b))}
@@ -131,8 +137,15 @@ async function main(){
  raw.use('/api/chat',rateLimit({windowMs:60000,limit:rate('CHAT_IP_RATE_LIMIT',Math.max(120,chatLimit))}),
   rateLimit({windowMs:60000,limit:chatLimit,keyGenerator:accountRateKey}));
  if(process.env.WEB_ORIGIN)app.enableCors({origin:process.env.WEB_ORIGIN,methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Authorization','Content-Type','Accept','MCP-Protocol-Version'],exposedHeaders:['X-TTS-Provider']});
+ const issuer=oauthOrigin();
+ if(issuer){
+  raw.use(oauthRouter(issuer));
+  // RFC 9728 root fallback for clients that do not probe the path-specific URL.
+  raw.get('/.well-known/oauth-protected-resource',(_req,res)=>res.set('Access-Control-Allow-Origin','*').json({resource:issuer+'/mcp',authorization_servers:[issuer+'/'],scopes_supported:[MCP_SCOPE],resource_name:'Twiggy Genie'}));
+ }
+ raw.use('/api/mcp',rateLimit({windowMs:60000,limit:60}));
  raw.use('/mcp',rateLimit({windowMs:60000,limit:rate('MCP_IP_RATE_LIMIT',Math.max(1800,mcpLimit))}),
-  rateLimit({windowMs:60000,limit:mcpLimit,keyGenerator:accountRateKey}),handleMcp);
+  rateLimit({windowMs:60000,limit:mcpLimit,keyGenerator:mcpAccountRateKey}),handleMcp);
 
  app.useGlobalFilters(new Errors());
  const staticDir=resolve(process.env.WEB_STATIC_DIR??'apps/web/out');
@@ -141,7 +154,7 @@ async function main(){
  await app.listen(Number(process.env.PORT??3001),'0.0.0.0');
  let simulationRunning=false;
  const timer=setInterval(()=>{if(simulationRunning)return;simulationRunning=true;void c.simulate().catch(e=>console.warn('Order simulator failed',databaseErrorCode(e)??(e instanceof DomainError?e.code:'unknown'))).finally(()=>{simulationRunning=false})},5000);timer.unref();
- const authCleanup=setInterval(()=>{void db.authRateBucket.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{});void db.authChallenge.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{})},300000);authCleanup.unref();
+ const authCleanup=setInterval(()=>{void db.authRateBucket.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{});void db.authChallenge.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{});void db.mcpOAuthFlow.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{});void db.mcpOAuthGrant.deleteMany({where:{expiresAt:{lte:new Date()}}}).catch(()=>{})},300000);authCleanup.unref();
  app.enableShutdownHooks();
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

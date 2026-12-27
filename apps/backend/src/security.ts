@@ -35,6 +35,8 @@ export async function finishPrimary(tx:Prisma.TransactionClient,u:User){
 }
 async function revoke(tx:Prisma.TransactionClient,userId:string){
  await tx.apiToken.updateMany({where:{userId,revokedAt:null},data:{revokedAt:new Date()}});
+ await tx.mcpOAuthGrant.deleteMany({where:{userId}});
+ await tx.mcpOAuthFlow.deleteMany({where:{userId}});
  await tx.authChallenge.deleteMany({where:{userId}});
  await tx.googleLoginAttempt.deleteMany({where:{linkUserId:userId}});
 }

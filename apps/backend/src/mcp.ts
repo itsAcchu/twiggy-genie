@@ -2,7 +2,8 @@ import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {Request,Response} from 'express';
 import {z} from 'zod';
-import {authenticateRequest,publicProfile} from './auth';
+import {publicProfile} from './auth';
+import {authenticateMcp,oauthOrigin,oauthChallenge} from './mcp-oauth';
 import * as commerce from './commerce';
 import {constraintsSchema,DomainError,DietSchema} from './policy';
 import {db,databaseErrorCode} from './db';
@@ -21,7 +22,7 @@ import {searchSchema} from './search-compiler';
 function serverFor(u:User){
  const server=new McpServer({name:'twiggy-genie',version:'1.0.0'});
  function tool<I extends z.ZodRawShape,O extends z.ZodRawShape>(name:string,description:string,input:z.ZodObject<I>,output:z.ZodObject<O>,fn:(args:z.infer<z.ZodObject<I>>)=>Promise<unknown>|unknown,readOnlyHint=false){
-  (server.registerTool as (name:string,config:any,callback:(args:any)=>Promise<any>)=>unknown).call(server,name,{description,inputSchema:input.shape,outputSchema:output.shape,annotations:{readOnlyHint,destructiveHint:name==='cancel_order'||name==='remove_from_cart'||name==='place_order',openWorldHint:false}},async(args:any)=>{
+  (server.registerTool as (name:string,config:any,callback:(args:any)=>Promise<any>)=>unknown).call(server,name,{description,inputSchema:input.shape,outputSchema:output.shape,annotations:{readOnlyHint,destructiveHint:name==='cancel_order'||name==='remove_from_cart'||name==='place_order'||name==='replace_cart_item'||name==='update_cart',openWorldHint:false}},async(args:any)=>{
    const start=Date.now();let success=false;
    try{const value=output.parse(await fn(input.parse(args)));success=true;return {structuredContent:value,content:[{type:'text' as const,text:JSON.stringify(value)}]}}
    catch(e){const dbCode=databaseErrorCode(e);if(dbCode)console.error('MCP database failure',name,dbCode);const error=e instanceof DomainError?{code:e.code,message:e.message,...(e.details?{details:e.details}:{})}:e instanceof z.ZodError?{code:'INVALID_INPUT',message:'Input or output validation failed'}:{code:'INTERNAL_ERROR',message:'Operation failed'};return {isError:true,content:[{type:'text' as const,text:JSON.stringify(error)}]}}
@@ -48,12 +49,12 @@ function serverFor(u:User){
 }
 export async function handleMcp(req:Request,res:Response){
  try{
-  const user=await authenticateRequest(req);
+  const user=await authenticateMcp(req);
   const origin=req.headers.origin;
   if(origin&&origin!==process.env.PUBLIC_ORIGIN&&origin!==process.env.WEB_ORIGIN&&!/^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(origin)){res.status(403).json({error:'Origin not allowed'});return}
   if(req.method!=='POST'){res.status(405).set('Allow','POST').end();return}
   const server=serverFor(user);const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
   res.on('close',()=>{void transport.close();void server.close()});
   await server.connect(transport);await transport.handleRequest(req,res,req.body);
- }catch(e){if(!res.headersSent){const status=e instanceof DomainError?e.status:500;res.status(status).json({jsonrpc:'2.0',error:{code:-32000,message:status===401?'Unauthorized':'Request failed'},id:null})}}
+ }catch(e){if(!res.headersSent){const status=e instanceof DomainError?e.status:500;if(status===401){const origin=oauthOrigin();res.set('WWW-Authenticate',origin?oauthChallenge(origin):'Bearer')}res.status(status).json({jsonrpc:'2.0',error:{code:-32000,message:status===401?'Unauthorized':'Request failed'},id:null})}}
 }
