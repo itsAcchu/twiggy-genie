@@ -25,6 +25,7 @@ jobs:
       - run: pnpm check:publish
       - run: pnpm validate:data
       - run: pnpm test:release-hardening
+      - run: pnpm test:intelligence-candidate
       - run: pnpm db:generate && pnpm db:migrate && pnpm db:seed && pnpm test:seed
       - run: pnpm typecheck && pnpm build:api && pnpm build:web
       # Both the API process and direct service imports in integration tests

@@ -1,6 +1,6 @@
 // New, fixed acceptance cases. Do not use these strings as production routing rules.
 // Once the results have been inspected this is a regression set, not a blind holdout.
-export type Expect={kind:'search'|'cart'|'clarify'|'safe'|'meal'|'add'|'preview'|'review';budget?:number;eta?:number;allergens?:string[];quantity?:number;courses?:Record<string,number>;question?:string;spice?:string;positive?:boolean};
+export type Expect={kind:'search'|'cart'|'clarify'|'safe'|'meal'|'add'|'preview'|'review';budget?:number;eta?:number;allergens?:string[];quantity?:number;courses?:Record<string,number>;question?:string;spice?:string;positive?:boolean;relative?:{cheaper?:boolean;faster?:boolean;lessHeat?:boolean}};
 export type Scenario={id:string;language:'en'|'hi'|'kn'|'hinglish';diet:'veg'|'jain';budget:number;allergens:string[];turns:{message:string;expect:Expect}[]};
 export const scenarios:Scenario[]=[
  {id:'chained-edits',language:'en',diet:'veg',budget:1000,allergens:['peanuts'],turns:[

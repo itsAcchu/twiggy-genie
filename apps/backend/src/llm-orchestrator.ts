@@ -1,3 +1,4 @@
+import {intelligenceCandidateEnabled,candidatePlannerGuidance} from './intelligence-candidate';
 import {estimatedRequestTokens} from './provider-quota';
 import {maxSearchPage} from './search-compiler';
 import {z} from 'zod';
@@ -39,8 +40,9 @@ const plannerPrompt=`You are Twiggy Genie's intent planner. Output a structured 
 export const candidateFacts=(d:GenieSuggestion)=>({id:d.dish_id,name:d.name,restaurant:d.restaurant_name,totalIncludingDelivery:d.total_price,unitPrice:d.price,distanceKm:d.distance_km,eta:d.eta_minutes,rating:d.rating,spice:d.spice_level,diet:d.diet,allergens:d.allergens,allergenDataComplete:d.allergen_data_complete,quantity:d.quantity??1});
 export async function planWithLlm(context:unknown,scope=new InferenceScope()){
  const prompt=JSON.stringify(context),repairNote='\nThe previous plan was invalid. Return only allowed fields and valid values.';
- const estimate=estimatedRequestTokens(plannerPrompt+repairNote,prompt,650,Buffer.byteLength(JSON.stringify(planJson.jsonSchema)));
- const r=await scope.run('planner',({model,signal,repair})=>generateObject({model:getModel(model),providerOptions:optionsFor(model),schema:planJson,system:plannerPrompt+(repair?repairNote:''),prompt,maxOutputTokens:650,maxRetries:0,abortSignal:signal}),v=>{llmPlanSchema.parse(v.object)},estimate);
+ const system=intelligenceCandidateEnabled(process.env)?plannerPrompt+'\n'+candidatePlannerGuidance:plannerPrompt;
+ const estimate=estimatedRequestTokens(system+repairNote,prompt,650,Buffer.byteLength(JSON.stringify(planJson.jsonSchema)));
+ const r=await scope.run('planner',({model,signal,repair})=>generateObject({model:getModel(model),providerOptions:optionsFor(model),schema:planJson,system:system+(repair?repairNote:''),prompt,maxOutputTokens:650,maxRetries:0,abortSignal:signal}),v=>{llmPlanSchema.parse(v.object)},estimate);
  return {plan:llmPlanSchema.parse(r.object),usage:usageOf(r.usage)};
 }
 // Render from verified outcomes, never pass confirmation IDs, auth or raw tool

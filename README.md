@@ -591,3 +591,8 @@ docs/                   Architecture decisions, screenshots and operations
 Twiggy Genie — an original, simulated MCP-native food ordering platform.
 
 </div>
+
+### Experimental intelligence candidate (test-only)
+Phases 0–2 are available in an isolated opt-in evaluation candidate. Production
+ignores the flag. See [candidate verification and measured component results](docs/INTELLIGENCE-CANDIDATE.md).
+The 200-turn end-to-end challenge and live-model accuracy are not certified.

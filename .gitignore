@@ -26,3 +26,7 @@ credentials.json
 *.db
 *backup*.zip
 *dump*.zip
+
+# Local paired intelligence transcripts; review/redact before publication.
+/novelty-baseline.json
+/novelty-candidate.json

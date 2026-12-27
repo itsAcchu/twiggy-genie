@@ -1,0 +1,802 @@
+{
+  "scope": "development-visible raw follow-up interpretation only; not model or MCP execution",
+  "total": 50,
+  "beforePass": 43,
+  "afterPass": 50,
+  "rows": [
+    {
+      "id": "novelty-limits-1",
+      "message": "Cap my budget at ₹450 and delivery within 35 minutes.",
+      "expected": {
+        "budget": 450,
+        "eta": 35
+      },
+      "before": {
+        "budget": 450,
+        "eta": 35
+      },
+      "after": {
+        "budget": 450,
+        "eta": 35
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-2",
+      "message": "Revise my budget to ₹480 and cap delivery time at 40 mins.",
+      "expected": {
+        "budget": 480,
+        "eta": 40
+      },
+      "before": {
+        "budget": 480,
+        "eta": 40
+      },
+      "after": {
+        "budget": 480,
+        "eta": 40
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-3",
+      "message": "Set ETA to 38 mins and set budget to ₹460.",
+      "expected": {
+        "budget": 460,
+        "eta": 38
+      },
+      "before": {
+        "eta": 38,
+        "budget": 460
+      },
+      "after": {
+        "eta": 38,
+        "budget": 460
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-4",
+      "message": "Change the budget to ₹525 and set delivery time to 42 minutes.",
+      "expected": {
+        "budget": 525,
+        "eta": 42
+      },
+      "before": {
+        "budget": 525,
+        "eta": 42
+      },
+      "after": {
+        "budget": 525,
+        "eta": 42
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-5",
+      "message": "I can spend ₹475 and arrival within 39 minutes.",
+      "expected": {
+        "budget": 475,
+        "eta": 39
+      },
+      "before": {
+        "budget": 475,
+        "eta": 39
+      },
+      "after": {
+        "budget": 475,
+        "eta": 39
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-6",
+      "message": "Set budget to ₹530, delivery within 45 minutes.",
+      "expected": {
+        "budget": 530,
+        "eta": 45
+      },
+      "before": {
+        "budget": 530,
+        "eta": 45
+      },
+      "after": {
+        "budget": 530,
+        "eta": 45
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-7",
+      "message": "Limit my budget to ₹490 and delivery to 40 minutes.",
+      "expected": {
+        "budget": 490,
+        "eta": 40
+      },
+      "before": null,
+      "after": {
+        "budget": 490,
+        "eta": 40
+      },
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-8",
+      "message": "Keep the total under ₹455 and delivery within 44 minutes.",
+      "expected": {
+        "budget": 455,
+        "eta": 44
+      },
+      "before": {
+        "budget": 455,
+        "eta": 44
+      },
+      "after": {
+        "budget": 455,
+        "eta": 44
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-9",
+      "message": "Adjust the budget to ₹500 and revise ETA to 41 minutes.",
+      "expected": {
+        "budget": 500,
+        "eta": 41
+      },
+      "before": {
+        "budget": 500,
+        "eta": 41
+      },
+      "after": {
+        "budget": 500,
+        "eta": 41
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-limits-10",
+      "message": "Please change budget to ₹495 and set ETA to 43 minutes; keep other constraints unchanged.",
+      "expected": {
+        "budget": 495,
+        "eta": 43
+      },
+      "before": {
+        "budget": 495,
+        "eta": 43
+      },
+      "after": {
+        "budget": 495,
+        "eta": 43
+      },
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-1",
+      "message": "Could you find a less costly alternative?",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-2",
+      "message": "Show something easier on my wallet.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-3",
+      "message": "Find an option that costs less.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-4",
+      "message": "I would like something more economical.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-5",
+      "message": "Find something with a lower total price.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-6",
+      "message": "Show me something cheaper.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-7",
+      "message": "Could you give me something less expensive?",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-8",
+      "message": "Show me a more affordable option.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-9",
+      "message": "Find something lower delivered cost.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-price-10",
+      "message": "Zara sasta dikhao.",
+      "expected": [
+        "cheaper"
+      ],
+      "before": [
+        "cheaper"
+      ],
+      "after": [
+        "cheaper"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-1",
+      "message": "Find something arriving earlier.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-2",
+      "message": "A shorter delivery time, please.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-3",
+      "message": "Could you find something that gets here sooner?",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-4",
+      "message": "Show me something with less waiting time.",
+      "expected": [
+        "faster"
+      ],
+      "before": [],
+      "after": [
+        "faster"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-5",
+      "message": "Something quicker, please.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-6",
+      "message": "Find something faster.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-7",
+      "message": "I need something quicker.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-8",
+      "message": "Show an option with lower delivery time.",
+      "expected": [
+        "faster"
+      ],
+      "before": [],
+      "after": [
+        "faster"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-9",
+      "message": "Could you show me something that arrives sooner?",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-speed-10",
+      "message": "Jaldi dikhao.",
+      "expected": [
+        "faster"
+      ],
+      "before": [
+        "faster"
+      ],
+      "after": [
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-1",
+      "message": "Something gentler on the heat.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-2",
+      "message": "Show me something not quite as hot.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-3",
+      "message": "Find something milder.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-4",
+      "message": "I want something with less heat.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-5",
+      "message": "Could you show me something less spicy?",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-6",
+      "message": "Show me a lower spice level.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-7",
+      "message": "Something lighter on the spice.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-8",
+      "message": "Not as spicy, please.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-9",
+      "message": "Kam tikha dikhao.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-heat-10",
+      "message": "Zara kam teekha dikhao.",
+      "expected": [
+        "lessHeat"
+      ],
+      "before": [
+        "lessHeat"
+      ],
+      "after": [
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-1",
+      "message": "Show something less costly and milder.",
+      "expected": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "before": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "after": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-2",
+      "message": "Find something earlier and cheaper.",
+      "expected": [
+        "cheaper",
+        "faster"
+      ],
+      "before": [],
+      "after": [
+        "cheaper",
+        "faster"
+      ],
+      "beforePass": false,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-3",
+      "message": "Zara kam teekha aur sasta dikhao.",
+      "expected": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "before": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "after": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-4",
+      "message": "Could you find something milder and quicker?",
+      "expected": [
+        "faster",
+        "lessHeat"
+      ],
+      "before": [
+        "faster",
+        "lessHeat"
+      ],
+      "after": [
+        "faster",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-5",
+      "message": "Find something cheaper and faster.",
+      "expected": [
+        "cheaper",
+        "faster"
+      ],
+      "before": [
+        "cheaper",
+        "faster"
+      ],
+      "after": [
+        "cheaper",
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-6",
+      "message": "Show me an option that is more affordable and less spicy.",
+      "expected": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "before": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "after": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-7",
+      "message": "Find something quicker but not as spicy.",
+      "expected": [
+        "faster",
+        "lessHeat"
+      ],
+      "before": [
+        "faster",
+        "lessHeat"
+      ],
+      "after": [
+        "faster",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-8",
+      "message": "Something less expensive and arriving sooner.",
+      "expected": [
+        "cheaper",
+        "faster"
+      ],
+      "before": [
+        "cheaper",
+        "faster"
+      ],
+      "after": [
+        "cheaper",
+        "faster"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-9",
+      "message": "Kam spicy aur jaldi dikhao.",
+      "expected": [
+        "faster",
+        "lessHeat"
+      ],
+      "before": [
+        "faster",
+        "lessHeat"
+      ],
+      "after": [
+        "faster",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    },
+    {
+      "id": "novelty-compound-10",
+      "message": "Thoda sasta aur kam tikha dikha do.",
+      "expected": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "before": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "after": [
+        "cheaper",
+        "lessHeat"
+      ],
+      "beforePass": true,
+      "afterPass": true
+    }
+  ]
+}

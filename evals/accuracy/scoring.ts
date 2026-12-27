@@ -56,8 +56,8 @@ export function score(s:Scenario,index:number,v:TurnEvidence):Row{
  const expectedFilters=()=>{
   fail(primary,'no verified query');
   if(!primary)return;
-  fail(number(primary.max_price)&&primary.max_price<=budget&&(e.budget===undefined||e.spice!==undefined||primary.max_price===e.budget),'explicit budget not retained in tool arguments');
-  if(e.eta!==undefined)fail(primary.max_eta_minutes===e.eta,'explicit ETA edit not retained in tool arguments');
+  fail(number(primary.max_price)&&primary.max_price<=budget&&(e.budget===undefined||e.spice!==undefined||e.relative?.cheaper||primary.max_price===e.budget),'explicit budget not retained in tool arguments');
+  if(e.eta!==undefined)fail(e.relative?.faster?number(primary.max_eta_minutes)&&primary.max_eta_minutes<=e.eta:primary.max_eta_minutes===e.eta,'explicit ETA edit not retained in tool arguments');
   // Policy can apply account exclusions at the commerce boundary, but chat exclusions must be passed.
   fail(exclusions(s,e).every(a=>normalizeAllergens([...(primary.exclude_allergens??[]),...v.profile.allergens]).includes(a)),'allergen exclusion lost');
   fail((primary.diet??v.profile.diet)===s.diet||(s.diet==='veg'&&primary.diet==='jain'),'diet not retained');
@@ -72,6 +72,17 @@ export function score(s:Scenario,index:number,v:TurnEvidence):Row{
   expectedFilters();fail(receipt('search_restaurants').length>0,'no successful search receipt');
   if(e.quantity!==undefined)fail(primary?.quantity===e.quantity,'portion count mismatch');
   if(e.spice!==undefined)fail(['mild','medium'].includes(primary?.spice_level),'lower heat not applied');
+  if(e.relative){
+   const prior=v.previousOptions;
+   fail(prior.length>0,'no prior verified comparison baseline');
+   if(e.relative.cheaper)fail(prior.length>0&&number(primary?.max_price)&&prior.every(d=>number(d.total_price)&&primary.max_price<d.total_price),'relative price not reduced');
+   if(e.relative.faster)fail(prior.length>0&&number(primary?.max_eta_minutes)&&prior.every(d=>number(d.eta_minutes)&&primary.max_eta_minutes<d.eta_minutes),'relative ETA not reduced');
+   if(e.relative.lessHeat){
+    const levels=['mild','medium','hot','extra_hot'],priorLevels=prior.map(d=>levels.indexOf(d.spice_level)),current=levels.indexOf(primary?.spice_level);
+    fail(priorLevels.length>0&&priorLevels.every(n=>n>=0)&&current>=0&&current<Math.max(...priorLevels),'relative heat not reduced');
+   }
+  }
+
   if(e.eta!==undefined)fail(cards.every(d=>number(d.eta_minutes)&&d.eta_minutes<=e.eta!),'visible ETA exceeds limit');
   if(e.positive)fail(cards.length>0,'no verified visible match');
   else fail(cards.length>0||receipt('search_restaurants').some(r=>r.result?.total_matches===0)||all('recovery').length>0,'search delivered neither choices nor verified empty result');

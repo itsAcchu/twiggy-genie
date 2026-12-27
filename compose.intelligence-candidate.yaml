@@ -1,0 +1,5 @@
+# Evaluation stack only; production ignores this flag even if accidentally set.
+services:
+  app:
+    environment:
+      GENIE_INTELLIGENCE_V2: "1"

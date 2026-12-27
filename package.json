@@ -12,6 +12,8 @@
     "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
     "db:seed": "node --import tsx packages/database/seed.ts",
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:intelligence-candidate": "node --test tests/intelligence-candidate.test.mjs",
+    "eval:intelligence-components": "node evals/novelty/component-benchmark.mjs candidate",
     "test:release-hardening": "node --import tsx --test tests/release-hardening.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:api": "tsc -p tsconfig.build.json",

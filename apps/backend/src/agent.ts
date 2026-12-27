@@ -5,6 +5,7 @@ import {parseCartQuantityEdit,conversationalQuantityEdit,executeCartQuantityEdit
 import {normalizeMealPhrases,explicitCourseCounts} from './meal-phrases';
 import {groupClarification} from './group-clarification';
 import {semanticRefinement,applySemanticRefinement} from './semantic-refinement';
+import {intelligenceCandidateEnabled,candidateContextAllowed,interpretLimitPatch,applyLimitPatch,interpretRefinement,applyCandidateRefinement} from './intelligence-candidate';
 import {rememberedSelection,referenceComparison} from './remembered-selection';
 import {rememberPresentation,presentedOptions} from './intelligence';
 import {explicitConfirmation,declineCheckout,stalePreviewRequest,latestOrderQuestion,trackingScope,quantityAlternativeRequest} from './checkout-intelligence';
@@ -634,12 +635,21 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const activeMeal=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?activeMealTurn(history):undefined;
   const recoveredMeal=verified&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city?resolveMealContext(history):undefined;
   const priorBundleRequest=recoveredMeal?.request;
-  const revisedBudget=verified?(budgetEdit(message)??(priorBundleRequest||remembered.memory.searching||decision?.kind==='clarify_budget'?contextualBudgetEdit(message,decision?.kind==='clarify_budget'):undefined)):undefined;
-  const revisedEta=verified?deliveryEdit(message,Boolean(decision?.kind==='clarify_eta'||decision?.kind==='clarify_constraint')):undefined;
+  const candidateContext=verified&&intelligenceCandidateEnabled(process.env)&&candidateContextAllowed({
+   searching:priorState.memory.searching,hasBoundOptions:Boolean((priorOptions??earlier)?.length),
+   pendingCheckout:Boolean(c.pendingConfirmationId),browsingOtherCity:Boolean(remembered.memory.preferences.browse_city),
+   pendingDecision:Boolean(decision||priorState.memory.pendingAdd||priorState.memory.pendingAlternative),
+   pendingMeal:Boolean(priorBundleRequest),pendingAddress:Boolean(priorState.memory.checkoutAddress)
+  });
+  const candidateLimits=candidateContext?interpretLimitPatch(input.message):undefined;
+  const revisedBudget=candidateLimits?.budget??(verified?(budgetEdit(message)??(priorBundleRequest||remembered.memory.searching||decision?.kind==='clarify_budget'?contextualBudgetEdit(message,decision?.kind==='clarify_budget'):undefined)):undefined);
+  const revisedEta=candidateLimits?.eta??(verified?deliveryEdit(message,Boolean(decision?.kind==='clarify_eta'||decision?.kind==='clarify_constraint')):undefined);
   if(revisedBudget!==undefined||revisedEta!==undefined){
-   // Explicit edits replace this chat's corresponding limit, not its other
-   // restrictions or the saved account cap. Never run an ordering action here.
-   if(revisedBudget!==undefined)applyBudgetEdit(remembered.memory,revisedBudget);
+   // Candidate only: atomic, fully consumed read-only edits to the current
+   // search. Existing production behavior and transaction paths stay intact.
+   if(candidateLimits){
+    if(!applyLimitPatch(remembered.memory,candidateLimits))throw Error('Invalid candidate limit patch');
+   }else if(revisedBudget!==undefined)applyBudgetEdit(remembered.memory,revisedBudget);
    else applyDeliveryEdit(remembered.memory,revisedEta!);
    hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
    if(priorBundleRequest){
@@ -648,12 +658,13 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     if(revisedBudget!==undefined)outcome.text=budgetEditNote(revisedBudget,user.budgetPaise/100,lang)+'\n\n'+outcome.text;
     await complete({...outcome,mealRequest:priorBundleRequest,verifiedFallback:true},false,false);return;
    }
-   execution.resolve({action:'search'});setRoute('verified_constraint_edit');invalidateOptions();
+   execution.resolve({action:'search'});setRoute(candidateLimits?'candidate_constraint_edit':'verified_constraint_edit');invalidateOptions();
    const args=refinementArgs(remembered.memory,hard,user.budgetPaise/100);
    const outcome=await runDiscovery('Find food',call,lang,args);
    await recover(outcome);
    const note=revisedBudget!==undefined?budgetEditNote(revisedBudget,user.budgetPaise/100,lang):localCopy(lang,`Delivery limit updated to ${revisedEta} minutes. Other restrictions are unchanged.`,`डिलीवरी सीमा ${revisedEta} मिनट कर दी गई। अन्य सीमाएँ नहीं बदलीं।`,`ವಿತರಣಾ ಮಿತಿ ${revisedEta} ನಿಮಿಷಕ್ಕೆ ಬದಲಿಸಲಾಗಿದೆ. ಇತರ ಮಿತಿಗಳು ಬದಲಾಗಿಲ್ಲ.`);
-   outcome.text=note+'\n\n'+outcome.text;
+   const etaNote=candidateLimits?.budget!==undefined&&candidateLimits.eta!==undefined?localCopy(lang,`Delivery limit: ${candidateLimits.eta} minutes.`,`डिलीवरी सीमा: ${candidateLimits.eta} मिनट।`,`ವಿತರಣಾ ಮಿತಿ: ${candidateLimits.eta} ನಿಮಿಷ.`)+'\n\n':'';
+   outcome.text=note+'\n\n'+etaNote+outcome.text;
    await complete(outcome,false,false);return;
   }
 
@@ -904,11 +915,12 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     await complete({...clarifyPlan(lang),verifiedFallback:true},false,false);return;
    }
 
-   const semantic=semanticRefinement(message);
+   const candidateSemantic=candidateContext?interpretRefinement(input.message):undefined;
+   const semantic=semanticRefinement(message)??candidateSemantic;
    if(semantic&&remembered.memory.searching&&!c.pendingConfirmationId&&!remembered.memory.preferences.browse_city){
     const cart=await call('view_cart',{});
     if(Array.isArray(cart?.items)&&!cart.items.length){
-     const revised=applySemanticRefinement(remembered.memory,semantic,priorOptions??earlier);
+     const revised=candidateContext?applyCandidateRefinement(remembered.memory,semantic,priorOptions??earlier):applySemanticRefinement(remembered.memory,semantic,priorOptions??earlier);
      if(revised.kind!=='applied'){
       setRoute('verified_semantic_clarification');execution.resolve({action:'clarify'});
       const field=revised.field==='eta'?'delivery time':revised.field==='price'?'delivered price':'spice level';
@@ -917,7 +929,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
        :'The requested '+field+' cannot be reduced or increased further within the available comparison range. What target would you prefer?';
       await complete({text:tr(lang,prompt),verifiedFallback:true,preservePreview:true},false,false);return;
      }
-     setRoute('verified_semantic_refinement');execution.resolve({action:'search'});
+     setRoute(candidateContext?'candidate_semantic_refinement':'verified_semantic_refinement');execution.resolve({action:'search'});
      hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
      const conflict=categoryConflict();
      if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
