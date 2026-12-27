@@ -17,7 +17,7 @@ export function casualCatalogueIntent(message:string):CasualCatalogueIntent|unde
  const t=casualText(message);
  const cuisine=/^(?:(?:i(?: am|'m|m) (?:craving|in the mood for)|i feel like eating) (?:some |proper |authentic )?)(south indian|north indian|chinese|street food|biryani|seafood|desserts)(?: food| cuisine| dishes)?$/.exec(t);
  if(cuisine)return {kind:'cuisine',cuisine:cuisine[1]};
- if(/^(?:(?:any(?:thing)?|something) (?:good|nice|tasty)|(?:any|some) (?:good |nice )?(?:food|restaurants?|eateries)) (?:near|around|close to) (?:me|my (?:place|home|location|address))$/.test(t))return {kind:'nearby'};
+ if(/^(?:(?:any(?:thing)?|something) (?:good|nice|tasty)|(?:any|some) (?:good |nice )?(?:food|restaurants?|eateries)) (?:near|around|close(?:r)? to) (?:me|my (?:place|home|location|address))$/.test(t))return {kind:'nearby'};
  const meal=/^(?:suggest|recommend|find|show)(?: me)? (?:something|a meal|food)(?: (?:nice|good|tasty|filling))? for (breakfast|lunch|dinner)(?: (?:within|under|up to) (?:₹\s*|rs\.?\s*)?(\d{1,6}(?:\.\d{1,2})?)(?: rupees?)?)?$/.exec(t);
  if(meal){const maxPrice=meal[2]===undefined?undefined:Number(meal[2]);if(maxPrice!==undefined&&(maxPrice<=0||maxPrice>100000))return;return {kind:'meal',period:meal[1] as 'breakfast'|'lunch'|'dinner',...(maxPrice===undefined?{}:{maxPrice})};}
 }
@@ -25,6 +25,8 @@ export type ContextIntent='usual'|'weather'|'time'|'surprise'|'value'|'mild'|Cas
 export function contextualIntent(message:string):ContextIntent|undefined{
  const t=message.normalize('NFKC').replace(/[’‘]/g,"'").trim().toLowerCase().replace(/[.!?]+$/,'').trim().replace(/^(?:please |(?:can|could|would) you (?:please )?)/,'');
  const casual=casualText(message);
+ if(/^(?:show|find|suggest|recommend)(?: me)? (?:something|anything) (?:you (?:haven't|have not) (?:suggested|shown)(?: me)? before|new that (?:you )?haven't (?:suggested|shown) before)$/.test(t))return 'surprise';
+ if(/^surprise me with something (?:that feels |that is |that's )?(?:worth the money|good value|value for money)$/.test(t))return 'surprise';
  const catalogue=casualCatalogueIntent(message);if(catalogue)return catalogue.kind;
  if(/^(?:(?:kuch|koi) (?:acch[ha]+|achh?a|badhiy?a|mast|tasty) (?:khane|khaane) (?:ko |ke liye )?(?:batao?|suggest karo|dikhao)|find (?:acch[ha]+|achh?a|badhiy?a|mast|tasty) (?:khane|khaane) (?:ko|ke liye))$/.test(casual))return 'time';
  if(/^(?:i(?: am|'m|m) (?:really )?(?:bored|tired|fed up) of eating (?:the same (?:thing|food|dishes)|the usual food)|i(?: am|'m|m) bored of (?:the same food|my usual food))$/.test(casual))return 'surprise';
@@ -51,7 +53,7 @@ export function contextualMealHints(message:string,previous:readonly string[]=[]
   const intent=contextualIntent(turn);
   if(!intent||intent==='usual'||intent==='weather'||intent==='time'||intent==='cuisine'||intent==='nearby'||intent==='meal')break;
   hints.filling ||= /\b(?:filling|hearty|satisfying)\b/i.test(turn);
-  hints.affordable ||= intent==='value';
+  hints.affordable ||= intent==='value'||intent==='surprise'&&/\b(?:worth the money|good value|value for money)\b/i.test(turn);
  }
  return hints;
 }

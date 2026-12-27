@@ -98,7 +98,7 @@ export async function executeCartQuantityEdit(edit:CartQuantityEdit,call:Call,ac
 export type CartArithmeticRequest={kind:'balance'}|{kind:'hypothetical';quantity:number};
 export function cartArithmeticRequest(raw:string):CartArithmeticRequest|undefined{
  const t=raw.normalize('NFKC').trim().replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim();
- if(/^(?:how much (?:money|budget) (?:do i have left|is left|remains|have i got left)|how much (?:can i still spend|is left in (?:my|the) budget)|what(?:'s| is) (?:my|the) remaining budget|what(?:'s| is) left in (?:my|the) budget)$/i.test(t))return {kind:'balance'};
+ if(/^(?:how much (?:money|budget) (?:do i have left|is left(?: in (?:my|the) budget)?|remains|have i got left)|how much (?:can i still spend|is left in (?:my|the) budget)|what(?:'s| is) (?:my|the) remaining budget|what(?:'s| is) left in (?:my|the) budget)$/i.test(t))return {kind:'balance'};
  const m=new RegExp('^(?:what if i (?:make|change) (?:it|that|this)(?: to)?|suppose i make (?:it|that|this)|how much would it cost if i make (?:it|that|this)) '+count+'(?: (?:portions?|servings?))?$','i').exec(t);
  if(!m)return;
  const quantity=counts[m[1].toLowerCase()]??Number(m[1]);

@@ -1,5 +1,5 @@
 // Ranking only: never alter the catalogue's hard filters, prices, or consent.
-const hungry=/\b(?:hungr+y+|starving|filling|hearty|satisfying|bhookh?|bhukh)\b/i;
+const hungry=/\b(?:hungr+y+|starving+|filling|hearty|satisfying|bhookh?|bhukh)\b/i;
 const sweet=/\b(?:desserts?|sweets?|sweet dish|rasmalai|rasgulla|gulab jamun|fruit custard|ice cream|kulfi|halwa|kheer|cake|jalebi|laddu|ladoo|barfi|rabri|brownie|pudding|shake|lassi|juice)\b/i;
 export function mealDiscoveryPreference(turns:readonly string[]):boolean{
  for(const turn of [...turns].reverse()){

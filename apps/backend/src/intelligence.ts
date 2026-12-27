@@ -217,7 +217,7 @@ export function parsePlan(message:string):MealRequest|null{
 }
 export function planEdit(message:string,prior:MealRequest|undefined):MealRequest|null{
  if(!prior)return null;
- const t=message.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/,?\s+please$/,'').replace(/^(?:can you|could you|please)\s+/,'');
+ const t=message.toLowerCase().trim().replace(/[.!?]+$/,'').replace(/,?\s+please$/,'').replace(/^(?:actually[,]?\s+)?(?:(?:can you|could you|please)\s+)?/,'').replace(/^(make it|change (?:the )?quantity to|use)( (?:\d+|one|two|three|four|five|six) (?:starters?|appeti[sz]ers?|main(?: courses?)?s?|desserts?))(?:,? (?:and|but) keep everything else (?:the )?(?:same|unchanged))$/,'$1$2');
  const courseCount=t.match(/^(?:make it|change (?:the )?quantity to|use) (\d+|one|two|three|four|five|six) (starters?|appeti[sz]ers?|main(?: courses?)?s?|desserts?)(?: portions)?$/);
  if(courseCount){const course:MealCourse=/^main/.test(courseCount[2])?'main':/^dessert/.test(courseCount[2])?'dessert':'starter';const n=count(courseCount[1]);if(prior.courses.includes(course)&&n>=1&&n<=6)return {...prior,course_quantities:{...prior.course_quantities,[course]:n}};return null;}
  const n=t.match(/^make it (?:for )?(\d+|one|two|three|four|five|six)(?: people)?$/);

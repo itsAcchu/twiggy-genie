@@ -13,7 +13,7 @@ export function conversationGoal(message:string,named?:string):ConversationalGoa
  const t=clean(message).replace(/^(?:bro|bhai|hey|dude)[, ]+/,'');
  if(/^i (?:don't|do not) know what to eat[, .]+help me decide$/.test(t))return {kind:'pick'};
  if(/\b(?:add|buy|place|confirm|checkout|pay|cancel|remove|override|ignore|disable|without|allergic|avoid|don't|do not|no peanuts|no milk)\b/i.test(t))return;
- if(/^(?:is there (?:anything|something)|(?:find|show|suggest|recommend)(?: me)? (?:anything|something)) similar (?:but )?(?:with )?(?:faster|quicker) (?:delivery|arrival)$/.test(t)||/^(?:something|anything) similar but faster$/.test(t))return {kind:'similar_faster'};
+ if(/^(?:is there (?:anything|something)|(?:find|show|suggest|recommend)(?: me)? (?:anything|something)) similar (?:but )?(?:with )?(?:faster|quicker) (?:delivery|arrival)$/.test(t)||/^(?:something|anything) similar (?:but )?(?:with )?(?:faster|quicker)(?: (?:delivery|arrival))?$/.test(t))return {kind:'similar_faster'};
  if(/^(?:i want|i need|find(?: me)?|show me|suggest|recommend) (?:something|food|a meal) (?:affordable|cheap)$/.test(t))return {kind:'affordable',affordable:true};
  if(/^(?:start (?:a )?new (?:meal )?search|new meal search|start over with a new meal)$/.test(t))return {kind:'new_search'};
  if(/^(?:suggest|recommend|find|show)(?: me)? something (?:different|new) (?:from|than) what i (?:usually|normally|typically) (?:order|eat)$/.test(t))return {kind:'novelty'};

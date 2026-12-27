@@ -9,7 +9,7 @@ export function normalizeMealPhrases(message:string):string{
  // A group subject with explicitly counted courses is a plan, not an
  // implicit order. Preserve every remaining word for full validation.
  message=normalizeSpendingCeilings(message);
- const group=new RegExp('^(?:please\\s+)?(?:we(?: are|re|\\x27re)|there are|there\\x27s|we have|for)\\s+('+number+')\\s+(?:people|persons?|guests?|friends)(?:[, ]+(?:and )?(?:we )?(?:need|want|would like|looking for))?[, ]+(.+)$','i').exec(message.trim());
+ const group=new RegExp('^(?:please\\s+)?(?:we(?: are|re|\\x27re)|there are|there\\x27s|we have|for)\\s+('+number+')\\s+(?:people|ppl|persons?|guests?|friends)(?:[, ]+(?:and )?(?:we )?(?:need|want|would like|looking for))?[, ]+(.+)$','i').exec(message.trim());
  const ofUs=new RegExp('^(?:there are |we are )?('+number+')\\s+of us(?:[, ]+(?:we )?(?:need|want|would like))?[, ]+(.+)$','i').exec(message.trim());
  const subject=group??ofUs;
  if(subject&&explicitCourseCounts(subject[2])&&!/\b(?:order|add|buy|checkout|pay|confirm|place|remove|cancel)\b/i.test(subject[2]))message='plan a meal for '+subject[1]+' people with '+subject[2];

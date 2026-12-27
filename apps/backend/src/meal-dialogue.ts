@@ -35,6 +35,11 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
   if(!courses.includes('main'))delete request.spice_level;
   return {kind:'edit',request};
  }
+ // A pinned-course refinement must retain the same verified dishes, not
+ // treat "without changing" as an ingredient or simply replan all courses.
+ const pinned=t.match(/^make (?:the )?main(?:s| courses?)? (?:milder|less spicy) without changing (?:the )?(starter|dessert)s?$/);
+ if(pinned&&prior.courses.includes('main')&&prior.courses.includes(pinned[1] as MealCourse)&&prior.courses.length===2)
+  return {kind:'locked_main',request:{...prior,spice_level:prior.spice_level==='extra_hot'?'hot':prior.spice_level==='hot'?'medium':'mild'}};
  const selection=t.match(/^(.*) in meal plan ([1-3])$/);
  const planIndex=selection?Number(selection[2])-1:undefined;
  if(selection)t=selection[1];
@@ -46,6 +51,7 @@ export function mealFollowup(message:string,prior?:MealRequest):Followup|null{
  if(referenceComparison(message))return {kind:'recommend',request:prior,goal:comparisonIntent(message)==='eta'?'eta':'price'};
  if(/^(?:revise|turn|make) (?:that|it|the (?:meal|plan)) (?:into |a )*(?:more substantial|more filling) (?:dinner|lunch|meal)$/.test(t))return {kind:'filling',request:prior};
  if(/^(?:walk me through|explain|tell me) how you (?:balanced|weighed|compared) (?:the )?(?:delivered bill|total price|cost|price) (?:against|and|with|versus) (?:the )?(?:wait|delivery time|eta)$/.test(t))return {kind:'explain',request:prior};
+ if(/^(?:tell me|show(?: me)?|give me) (?:the |my )?(?:complete |final |detailed )?(?:meal |plan )?bill (?:with|including) delivery$/.test(t))return {kind:'quote',request:prior};
  if(/^(?:let me see|show(?: me)?|give me) (?:the |my )?(?:final |complete |detailed )?(?:meal |plan )?(?:price|cost|total) breakdown(?: including delivery)?$/.test(t))return {kind:'quote',request:prior};
  if(/^(?:let me see|show(?: me)?|give me) (?:the )?(?:itemi[sz]ed|detailed) (?:meal|plan) (?:total|bill|cost)(?: before (?:any order|ordering|checkout))?$/.test(t))return {kind:'quote',request:prior};
  if(/^(?:give me|show(?: me)?|compare) (?:the )?(?:top |best )?(?:pair of|two|2) meal (?:bundles|plans|combinations)(?: and how they differ)?$/.test(t))return {kind:'compare',request:prior};

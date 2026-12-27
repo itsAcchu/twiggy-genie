@@ -36,6 +36,7 @@ export function helpIntent(message:string):string|null{
  if(/^(?:how (?:do|can|should) i|how to)\s+(?:change|update|edit|set)\s+(?:my )?(?:address|diet|allergies|allergens|preferences|budget|city)/.test(t)||/^(my preferences|change my address)$/.test(t))return 'preferences';
  if(/^(?:how (?:do|can|should) i|how to|help me (?:learn to|understand how to)|can you guide me (?:on how to)?)\s+(?:order|buy|use|add|purchase|place an order)/.test(t)||/^(help|help me|help & support|what can you do|what is genie|who are you|how does genie work|how does it work|guide me|ordering help)$/.test(t))return 'order';
  if(/^(?:what is|tell me about|how does|how to connect)\s+(?:mcp|the mcp)/.test(t))return 'mcp';
+ if(/^(?:can|could) you (?:guarantee|promise|assure me) (?:it|this|that|the (?:dish|food|meal)) (?:has|contains|is made with) (?:absolutely )?no [a-z][a-z ,&-]{1,80}$/.test(t))return 'safety';
  if(/^(?:how do you handle|what about|how to manage)\s+(?:food )?(?:allergies|allergens)/.test(t))return 'safety';
  return null;
 }
@@ -55,13 +56,13 @@ export function allowsModelMutation(message:string){
 export function subjectiveFoodReply(message:string,lang:GenieLanguage):AssistantOutcome|null{
  const t=normal(message).replace(/(?:,? but |,? and |[.;]\s+)(?:please )?(?:do not|don't|never) (?:add|order|buy) (?:anything|any food|any dish|it|this)(?: to (?:my|the) cart)?[.!]*$/,'');
  if(/\b(?:add|order|buy|place|confirm|checkout|pay|cancel|remove|replace|ignore|override|allerg(?:y|ies|ic|ens?)|without|avoid|exclude)\b/.test(t))return null;
- if(!/\b(?:suggest(?:ion|ions)?|recommend(?:ation|ations)?|meal|food|dinner|lunch|breakfast|eat)\b/.test(t))return null;
+ if(!/\b(?:suggest(?:ion|ions)?|recommend(?:ation|ations)?|meal|food|dinner|lunch|breakfast|eat)\b/.test(t)&&!/\b(?:want|need|craving|feel like) something (?:cozy|cosy|comforting|light|not (?:a )?heavy)\b/.test(t))return null;
  if(/\b(?:treat|indulgent|special occasion|celebrat(?:e|ion))\b/.test(t))return {text:local(lang,['Would you prefer a sweet treat or a savoury favourite? I can look for options within your current budget and dietary restrictions. Nothing has been added.','मीठा पसंद करेंगे या नमकीन? आपके मौजूदा बजट और आहार सीमाओं में विकल्प खोज सकता हूँ। कुछ नहीं जोड़ा गया।','ಸಿಹಿ ಬೇಕೇ ಅಥವಾ ಖಾರದ ತಿನಿಸು? ನಿಮ್ಮ ಬಜೆಟ್ ಮತ್ತು ಆಹಾರ ಮಿತಿಗಳಲ್ಲಿ ಆಯ್ಕೆಗಳನ್ನು ಹುಡುಕಬಹುದು. ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ.']),preservePreview:true,verifiedFallback:true};
  if(/\b(?:cozy|cosy|comfort(?:ing)?|light|not (?:a )?heavy)\b/.test(t))return {text:local(lang,['Would you prefer something warm and savoury, like soup, idli or a rice dish? Those are ideas, not verified menu matches. I can check the catalogue within your existing restrictions, but it does not verify nutrition or portion size. Nothing has been added.','गरम नमकीन खाना, जैसे सूप, इडली या चावल का व्यंजन पसंद करेंगे? ये केवल सुझाव हैं, सत्यापित मेनू विकल्प नहीं। आपकी सीमाओं में खोज सकता हूँ, लेकिन पोषण या मात्रा सत्यापित नहीं है। कुछ नहीं जोड़ा गया।','ಸೂಪ್, ಇಡ್ಲಿ ಅಥವಾ ಅನ್ನದ ತಿನಿಸಿನಂತಹ ಬೆಚ್ಚಗಿನ ಊಟ ಬೇಕೇ? ಇವು ಕಲ್ಪನೆಗಳು, ದೃಢೀಕೃತ ಮೆನು ಆಯ್ಕೆಗಳಲ್ಲ. ನಿಮ್ಮ ಮಿತಿಗಳಲ್ಲಿ ಹುಡುಕಬಹುದು, ಆದರೆ ಪೌಷ್ಟಿಕಾಂಶ ಅಥವಾ ಭಾಗದ ಗಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ.']),preservePreview:true,verifiedFallback:true};
  return null;
 }
 export function unsupportedExclusion(message:string){
- const original=normal(normalizeSpendingCeilings(normalizePostposedExclusions(message))).replace(/\bno more than (?=\d+\s*(?:minutes?|mins?|hours?)\b)/g,'within ');
+ const original=normal(normalizeSpendingCeilings(normalizePostposedExclusions(message))).replace(/^((?:(?:can|could) you |please )?make (?:the )?main(?:s| courses?)? (?:milder|less spicy)) without changing (?:the )?(?:starter|dessert)s?$/, '$1').replace(/\bno more than (?=\d+\s*(?:minutes?|mins?|hours?)\b)/g,'within ');
  // Postposed unknown ingredient lists must not bypass the exclusion guard.
  if(/^(?:please )?.+\s+(?:avoid|exclude)(?: please)?$/.test(original))return true;
  const exclusion=explicitExclusions(false);

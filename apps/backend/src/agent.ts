@@ -51,7 +51,7 @@ import {structuredCatalogueIntent,namedAllergyConflict} from './structured-catal
 import {genieLanguage,GenieLanguage} from '../../../packages/guide/languages';
 import type {GenieSuggestion,MealPlan,MealRequest} from '../../../packages/guide/assistant';
 import {tr,languageInstruction,languageCompatible,approvalReply,placedReply,trackingReply,previewReply,spiceReply} from './reply-language';
-import {guideReply,subjectiveFoodReply,conversationConstraints,discoveryArgs,isDiscovery,runDiscovery,useVerifiedDiscoveryReply,allowsModelMutation,isChoice,choiceId,explicitSelection,staleChoice,addChoice,previewCart,readCart,noPending,unsupportedExclusion,exclusionReply,coverageReply,removeRequest,type AssistantOutcome} from './genie-assistance';
+import {guideReply,helpIntent,subjectiveFoodReply,conversationConstraints,discoveryArgs,isDiscovery,runDiscovery,useVerifiedDiscoveryReply,allowsModelMutation,isChoice,choiceId,explicitSelection,staleChoice,addChoice,previewCart,readCart,noPending,unsupportedExclusion,exclusionReply,coverageReply,removeRequest,type AssistantOutcome} from './genie-assistance';
 type Emit=(event:string,data:unknown)=>void;
 type Message={role:'user'|'assistant';content:string;addressTurn?:true;menuClosed?:true;suggestions?:GenieSuggestion[];plans?:MealPlan[];mealRequest?:MealRequest;mealOrigin?:MealRequest};
 const orderHistoryQuestion=/^(?:(?:please )?(?:show|list|pull up|open|view)(?: me)? (?:my |the )?|(?:what are my )?)(?:past (?:orders|purchases)|(?:order )?history|(?:previous |recent )?orders|oreders)[.?!]*$/i;
@@ -174,7 +174,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    else if(question){const exact=clarificationQuestion(question,lang);text=rendered?text+'\n\n'+exact:exact}
   }
   if(verified&&!compose&&!result.replyFacts?.verifiedRecall){
-   if(result.recovery?.proposal&&remembered.memory.decision){const d=result.recovery.proposal.candidate;text=(lang==='en'?'No exact match. A conditional alternative (not added):':lang==='hi'?'सटीक विकल्प नहीं मिला। एक सशर्त विकल्प (जोड़ा नहीं गया):':lang==='kn'?'ನಿಖರ ಆಯ್ಕೆ ಸಿಗಲಿಲ್ಲ. ಷರತ್ತುಬದ್ಧ ಆಯ್ಕೆ (ಸೇರಿಸಲಾಗಿಲ್ಲ):':'Exact match nahi mila. Ek conditional option (add nahi kiya):')+'\n\n'+d.name+' · ₹'+d.price+' · '+d.eta+' min\n\n'+recoveryConsent(remembered.memory.decision,lang);}
+   if(result.recovery?.proposal&&remembered.memory.decision){const d=result.recovery.proposal.candidate;text=(lang==='en'?'No exact match. A conditional alternative (not added):':lang==='hi'?'सटीक विकल्प नहीं मिला। एक सशर्त विकल्प (जोड़ा नहीं गया):':lang==='kn'?'ನಿಖರ ಆಯ್ಕೆ ಸಿಗಲಿಲ್ಲ. ಷರತ್ತುಬದ್ಧ ಆಯ್ಕೆ (ಸೇರಿಸಲಾಗಿಲ್ಲ):':'Exact match nahi mila. Ek conditional option (add nahi kiya):')+'\n\n'+d.name+' · ₹'+d.price+' · '+d.eta+' min · '+spiceReply(lang,d.spice)+'\n\n'+recoveryConsent(remembered.memory.decision,lang);}
    else if(question)text=(result.noMatches?result.text+'\n\n':'')+clarificationQuestion(question,lang);
   }
   const keepPreview=Boolean(result.preservePreview&&c.pendingConfirmationId&&!mutationSucceeded
@@ -364,9 +364,15 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
   const explicitSearchEdit=editDiscovery&&isReadRequest;
   const denied=securityIntent(input.message)||securityIntent(message);
   if(denied){if(verified&&priorState.memory.pendingAdd)memoryToSave={...priorState.memory,pendingAdd:null} as Prisma.InputJsonValue;recordRefusal(denied);setRoute('security_refusal');await complete(securityReply(denied,lang),false,false);return}
+  // An allergen guarantee is a safety question, not a new exclusion or a
+  // request to submit the cart. Do not require a provider or preserve consent.
+  if(helpIntent(message)==='safety'){
+   setRoute('verified_safety_guidance');execution.resolve({action:'clarify'});
+   await complete({...guideReply(message,lang)!,verifiedFallback:true},false,false);return;
+  }
   // Consume the ambiguity slot; only a recognized answer can reopen it.
   if(verified&&priorState.memory.pendingAdd){remembered.memory.pendingAdd=null;memoryToSave=remembered.memory as Prisma.InputJsonValue;}
-  if(cartReadRequest(message)&&(!/estimated delivery time/i.test(message)||c.pendingConfirmationId)){
+  if(!routedMeal&&cartReadRequest(message)&&(!/estimated delivery time/i.test(message)||c.pendingConfirmationId)){
    setRoute('verified_cart_read');
    const outcome=await readCart(call,lang);await complete({...outcome,replyFacts:{...outcome.replyFacts,transparentRead:true},preservePreview:true,verifiedFallback:true},false,false);return;
   }
@@ -933,7 +939,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
      remembered.memory.decision=null;remembered.memory.pendingAlternative=false;
      invalidateOptions();
-     const outcome=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100));
+     const outcome=await runDiscovery('Find food',call,lang,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{preferMeal});
      await recover(outcome);
      if(revised.filling)outcome.text=localCopy(lang,'The catalogue can verify spice, price and ETA, but does not verify how filling a dish is.','कैटलॉग तीखापन, कीमत और डिलीवरी समय सत्यापित करता है, लेकिन पेट भरने की पुष्टि नहीं करता।','ಕ್ಯಾಟಲಾಗ್ ಖಾರ, ಬೆಲೆ ಮತ್ತು ವಿತರಣಾ ಸಮಯವನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ, ಆದರೆ ಎಷ್ಟು ಹೊಟ್ಟೆ ತುಂಬುತ್ತದೆ ಎಂಬುದನ್ನು ಅಲ್ಲ.')+'\n\n'+outcome.text;
      await complete({...outcome,verifiedFallback:true},false,false);return;

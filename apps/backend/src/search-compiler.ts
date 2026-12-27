@@ -75,8 +75,14 @@ export function oneTypo(a:string,b:string){
 // match; a known word is never replaced by a different catalogue word.
 export function resolveDishName(query:string,names:string[]){
  const vocabulary=new Set(names.flatMap(tokens));
+ const words=tokens(query);
+ // Indian transliteration may omit aspirated h and double a consonant.
+ // This familiar full-dish alias is permitted only when the catalogue has
+ // the canonical dish and no literal match; never guess a standalone word.
+ const hasWords=(candidate:string[])=>names.some(name=>candidate.every(w=>tokens(name).includes(w)));
+ const requested=words.join(' ')==='pav bajji'&&!hasWords(words)&&hasWords(['pav','bhaji'])?['pav','bhaji']:words;
  const consonants=(word:string)=>word.replace(/ck/g,'k').replace(/[aeiou]/g,'').replace(/(.)\1+/g,'$1');
- const resolved=tokens(query).map(word=>{
+ const resolved=requested.map(word=>{
   if(vocabulary.has(word))return word;
   if(word.length<4||!/^[a-z]+$/.test(word))return undefined;
   const typo=[...vocabulary].filter(candidate=>candidate.length>=4&&oneTypo(word,candidate));

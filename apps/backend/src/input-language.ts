@@ -8,7 +8,9 @@ const native=/[\p{Script=Devanagari}\p{Script=Kannada}]/u;
 const digits='०१२३४५६७८९೦೧೨೩೪೫೬೭೮೯';
 const aliases:[RegExp,string][]=[
  [/^(?:इससे (?:थोड़ा )?सस्ता (?:खाना|भोजन) दिखा(?:ओ|एं)|ಇದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಯ (?:ಊಟ|ಆಹಾರ) ತೋರಿಸಿ)[.!?।]*$/iu,'find something cheaper'],
- [/^(?:thoda )?kam (?:spicy|teekha|tikha) (?:aur|and) sasta (?:dikhao|dikha do)[.!?]*$/i,'find something less spicy and cheaper'],
+ [/^(?:thoda )?kam (?:spicy|teekha|tikha) (?:aur|and) sasta (?:dikhao|dikha do|chahiye|chaahiye)[.!?]*$/i,'find something less spicy and cheaper'],
+ [/^(?:actually[, ]+)?(north indian|south indian|chinese|street food) kha(?:ne|ane) ka mann hai(?: ab| aaj)?[.!?]*$/i,'I feel like eating $1'],
+ [/^(?:(?:nah|nahi|nahin)[, ]+)?(?:(?:yaar|bhai)[, ]+)?(?:kuch|koi) (?:alag|naya|different) (?:dikhao|dikha do|batao)[.!?]*$/i,'surprise me'],
  [/^(?:नमस्ते|नमस्कार|ಹಲೋ|ನಮಸ್ಕಾರ|नमस्ते Genie)[.!?।]*$/iu,'hello'],
  [/^(?:हाँ|हां|हाँ जी|ಹೌದು|ಖಚಿತಪಡಿಸಿ|पुष्टि करें)[.!?।]*$/iu,'yes'],
  [/^(?:नहीं|नही|ಬೇಡ|ಇಲ್ಲ|रद्द करें|ರದ್ದು ಮಾಡಿ)[.!?।]*$/iu,'no'],
@@ -59,7 +61,7 @@ const romanExclusion=/\b(?:nahi|nahin|mat|allergy hai|ke bina|beda|illade)\b/i;
 export type NormalizedInput={text:string;unresolved:boolean;unclearExclusion:boolean};
 export function normalizeInput(raw:string):NormalizedInput{
  let text=raw.normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,'').replace(/[०-९೦-೯]/g,c=>String(digits.indexOf(c)%10)).trim();
- for(const [pattern,value] of aliases)if(pattern.test(text))return {text:value,unresolved:false,unclearExclusion:false};
+ for(const [pattern,value] of aliases)if(pattern.test(text))return {text:text.replace(pattern,value),unresolved:false,unclearExclusion:false};
  // Normalize only recognized read-only conversational wrappers. Keep the
  // original text for security/consent checks and never erase a trailing clause.
  const transactional=/\b(?:add|order|buy|place|checkout|pay|confirm|remove|replace|cancel|override|ignore|password|token|address)\b/i;
