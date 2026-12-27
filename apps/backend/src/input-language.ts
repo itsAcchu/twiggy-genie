@@ -69,12 +69,16 @@ export function normalizeInput(raw:string):NormalizedInput{
   text=normalizePostposedExclusions(normalizeSpendingCeilings(text))
    .replace(/^(?:i )?need (?=(?:a |some |something )?(?:(?:proper|filling|hearty|satisfying|good|nice|vegetarian|veg|jain) )*(?:meal|food|lunch|dinner|breakfast)\b)/i,'find ');
 
-  text=text.replace(/^(?:(?:bro|bhai|yaar|dude|hey)[, ]+)?(?:i\s*(?:am|'m|m)\s+)?(?:really\s+)?hungry+[, .!]+(?=(?:suggest|recommend|find|show|list|give)\b)/i,'')
+  text=text.replace(/^(?:(?:bro|bhai|yaar|dude|hey)[, ]+)?(?:i\s*(?:am|'m|m)\s+)?(?:really\s+)?(?:hungry+|hungr+y+|starving+)[, .!]+(?=(?:suggest|recommend|find|show|list|give)\b)/i,'')
    .replace(/^(?:bro|bhai|yaar|dude|hey)[, ]+(?=(?:suggest|recommend|find|show|list|give)\b)/i,'')
    .replace(/^(?:feel like eating|(?:i(?: am|'m|m) )?in the mood for|craving)\s+/i,'I feel like eating ')
    .replace(/^(?:actually[, ]+)?(?:my )?mood (?:has )?changed[, ]+(?=(?:north indian|south indian|chinese|street food|biryani|seafood|desserts)\b)/i,'I feel like eating ')
    .replace(/^(?:i feel like eating|i(?: am|'m|m) craving)\s+(?:some\s+|something\s+)?((?:north indian|south indian|chinese|street food|biryani|seafood|desserts)(?:\s+(?:food|cuisine|dishes))?)(?:\s+(?:today|instead|now|tonight))(?=[.!?,]*\s*$|[, ]+(?:under|below|within|up to|at most|no|without|avoid|allergic to)\b)/i,'I feel like eating $1')
-   .replace(/\b(?:somthing|sumthing|somethng)\b/gi,'something')
+   // Correct only the common generic word in a food-request frame. The
+   // entire remainder is still parsed, so unseen conditions are not erased.
+   .replace(/\b(?:somthing|sumthing|somethng|smthng|smthing|sumthng)\b/gi,'something')
+   .replace(/^(?:(?:bro|bhai|yaar|dude|hey)[, ]+)?(?:i\s*(?:am|'m|m)\s+)?(?:(?:really|very|so|super|extremely)\s+)*(?:hungr+y+|starving+)[, .!]+(?:and )?(?:i )?(?:need|want|would like|could use)\s+(?=(?:something|some|a|an|food|meal|veg|vegetarian|jain)\b)/i,'find ')
+   .replace(/^(?:i(?:'d| would) (?:like|love)|i (?:want|need|could use))\s+(?=(?:something|some|a|an)\s+(?:veg(?:etarian)?|jain|non[ -]?veg(?:etarian)?|food|meal|mild|spicy|cheap|affordable|filling)\b)/i,'find ')
    .replace(/\b(?:within|in|under|at most|no more than|less than) half an hour\b/gi,'within 30 minutes')
    .replace(/\b(?:within|in|under|at most|no more than|less than) (?:one hour|an hour)\b/gi,'within 60 minutes')
    .replace(/\b(?:not spicy|no spice)\b(?=[,.!]*\s*$|\s+(?:and|but|please|under|within)\b)/gi,'mild')

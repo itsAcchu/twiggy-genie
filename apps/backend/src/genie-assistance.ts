@@ -149,10 +149,11 @@ export function useVerifiedDiscoveryReply(mode:string|undefined,outcome:Assistan
 export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,override?:Record<string,unknown>,presentation?:{count?:number;exclude?:Set<string>;more?:boolean;preferMeal?:boolean}):Promise<AssistantOutcome>{
  const nearby=isNearbyRequest(message)||override?.sort_by==='distance';const args=override??discoveryArgs(message);
  if(!args)return {text:local(lang,['Which dish or food category should I search for? If you need to avoid an ingredient, please give its catalogue allergen category.','कौन-सा व्यंजन खोजूँ? यदि किसी सामग्री से बचना है तो उसकी कैटलॉग एलर्जी श्रेणी बताएं।','ಯಾವ ತಿನಿಸು ಹುಡುಕಬೇಕು? ಪದಾರ್ಥ ತಪ್ಪಿಸಬೇಕಾದರೆ ಅದರ ಕ್ಯಾಟಲಾಗ್ ಅಲರ್ಜಿ ವರ್ಗ ತಿಳಿಸಿ.'])};
- const count=presentation?.count??searchControls(message).count;
+ const controls=searchControls(message);const count=presentation?.count??controls.count;
+ const distinctNames=controls.distinctNames&&!nearby;
  const pageSize=Math.min(count??(presentation?.more?6:3),maxSearchPage);
  const preferMeal=Boolean(presentation?.preferMeal&&!nearby&&!args.query&&!args.menu_only&&args.cuisine!=='desserts');
- const request={...args,...(preferMeal?{limit:maxSearchPage}:count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...new Set([...(Array.isArray(args.exclude_dish_ids)?args.exclude_dish_ids:[]),...presentation.exclude])].slice(0,maxSeenDishes)}:{})};
+ const request={...args,...((preferMeal||distinctNames)?{limit:maxSearchPage}:count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...new Set([...(Array.isArray(args.exclude_dish_ids)?args.exclude_dish_ids:[]),...presentation.exclude])].slice(0,maxSeenDishes)}:{})};
  const data=await call('search_restaurants',request);
  const discovery={count:count||presentation?.more?pageSize:undefined,excluded:[...(presentation?.exclude??[])],menuOnly:args.menu_only===true};
  if(data?.coverage?.unsupported?.length)return coverageReply(lang,data.coverage.unsupported);
@@ -162,10 +163,10 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  // additional page, with all existing filters and exclusions unchanged,
  // before claiming the checked options are only sweet dishes.
  let eligibleRows=data.results;
- if(preferMeal&&Number.isInteger(data.total_matches)&&data.total_matches>eligibleRows.length&&eligibleRows.length){
+ if((preferMeal||distinctNames)&&Number.isInteger(data.total_matches)&&data.total_matches>eligibleRows.length&&eligibleRows.length){
   const target=count||presentation?.more?pageSize:3;
-  const key=(row:any)=>count||presentation?.more?row.dish?.dish_id:row.dish?.name?.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();
-  const savoury=new Set(eligibleRows.filter((row:any)=>row.dish?.dish_id&&!isSweetDish(row.dish.name??'')).map(key));
+  const key=(row:any)=>!distinctNames&&(count||presentation?.more)?row.dish?.dish_id:row.dish?.name?.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();
+  const savoury=new Set(eligibleRows.filter((row:any)=>row.dish?.dish_id&&(!preferMeal||!isSweetDish(row.dish.name??''))).map(key));
   const excluded=[...new Set([...(Array.isArray(request.exclude_dish_ids)?request.exclude_dish_ids:[]),...eligibleRows.map((row:any)=>row.dish?.dish_id).filter((id:unknown):id is string=>typeof id==='string')])];
   if(savoury.size<target&&excluded.length<=maxSeenDishes){
    const next=await call('search_restaurants',{...request,exclude_dish_ids:excluded});
@@ -174,7 +175,7 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  }
  const baseRows=args.max_eta_minutes&&!args.sort_by?[...eligibleRows].sort((a,b)=>a.dish?.eta_minutes-b.dish?.eta_minutes):eligibleRows;
  const rows=preferMeal?rankMealRows<{dish?:{name?:string}}>(baseRows) as typeof baseRows:baseRows;
- for(const row of rows){const d=row.dish;if(!d?.dish_id||!row.name||args.dish_diet&&d.diet!==args.dish_diet||presentation?.exclude?.has(d.dish_id))continue;const key=nearby?String(row.restaurant_id??row.name):count||presentation?.more?d.dish_id:args.query?d.name.toLowerCase()+':'+row.name.toLowerCase():d.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();if(seen.has(key))continue;seen.add(key);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,...(typeof args.quantity==='number'&&args.quantity>1?{quantity:args.quantity}:{}),...(nearby&&Number.isFinite(row.distance_km)?{distance_km:row.distance_km}:{}),price:d.price,total_price:d.total_price,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});if(suggestions.length===(count||presentation?.more?pageSize:/\blist\b/.test(normal(message))?6:3))break}
+ for(const row of rows){const d=row.dish;if(!d?.dish_id||!row.name||args.dish_diet&&d.diet!==args.dish_diet||presentation?.exclude?.has(d.dish_id))continue;const key=nearby?String(row.restaurant_id??row.name):!distinctNames&&(count||presentation?.more)?d.dish_id:args.query&&!distinctNames?d.name.toLowerCase()+':'+row.name.toLowerCase():d.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();if(seen.has(key))continue;seen.add(key);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,...(typeof args.quantity==='number'&&args.quantity>1?{quantity:args.quantity}:{}),...(nearby&&Number.isFinite(row.distance_km)?{distance_km:row.distance_km}:{}),price:d.price,total_price:d.total_price,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});if(suggestions.length===(count||presentation?.more?pageSize:/\blist\b/.test(normal(message))?6:3))break}
  if(!suggestions.length&&Number.isInteger(data.total_matches)&&data.total_matches>0)
   return {text:local(lang,['I could not verify a displayable match. Your filters and cart are unchanged. Please narrow the search.','मैं कोई प्रदर्शित करने योग्य विकल्प सत्यापित नहीं कर सका। फ़िल्टर और कार्ट नहीं बदले। कृपया खोज सीमित करें।','ಪ್ರದರ್ಶಿಸಬಹುದಾದ ಆಯ್ಕೆಯನ್ನು ದೃಢೀಕರಿಸಲಾಗಲಿಲ್ಲ. ಫಿಲ್ಟರ್ ಮತ್ತು ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ. ಹುಡುಕಾಟವನ್ನು ಕಡಿಮೆ ಮಾಡಿ.']),verifiedFallback:true,replyFacts:{inconclusiveSearch:true}};
  if(args.menu_only)return {
@@ -187,9 +188,10 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  if(count||presentation?.more){
   const moreAvailable=Number.isInteger(data.total_matches)&&data.total_matches>suggestions.length;
   const text=suggestions.length
-   ?local(lang,[`Showing ${suggestions.length}${moreAvailable?' of '+data.total_matches:''}${presentation?.more?' remaining':''} matching dishes. Prices include delivery.`,`${suggestions.length} व्यंजन मिले। कीमतों में डिलीवरी शामिल है।`,`${suggestions.length} ತಿನಿಸುಗಳು ಸಿಕ್ಕಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.`])
+   ?distinctNames?local(lang,[`Showing ${suggestions.length} different dish names among the checked offers. Prices include delivery.`,`${suggestions.length} अलग व्यंजन मिले। कीमतों में डिलीवरी शामिल है।`,`${suggestions.length} ವಿಭಿನ್ನ ತಿನಿಸುಗಳು ಸಿಕ್ಕಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.`])
+   :local(lang,[`Showing ${suggestions.length}${moreAvailable?' of '+data.total_matches:''}${presentation?.more?' remaining':''} matching dishes. Prices include delivery.`,`${suggestions.length} व्यंजन मिले। कीमतों में डिलीवरी शामिल है।`,`${suggestions.length} ತಿನಿಸುಗಳು ಸಿಕ್ಕಿವೆ. ಬೆಲೆಯಲ್ಲಿ ವಿತರಣೆ ಸೇರಿದೆ.`])
    :local(lang,[`No dishes match your current filters${args.max_price?' (up to ₹'+args.max_price+' including delivery)':''}${args.max_eta_minutes?' within '+args.max_eta_minutes+' minutes':''}. Your cart is unchanged.`,'वर्तमान फ़िल्टर के अनुसार कोई व्यंजन नहीं मिला। कार्ट नहीं बदला।','ಪ್ರಸ್ತುತ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಹೊಂದುವ ತಿನಿಸು ಸಿಗಲಿಲ್ಲ. ಕಾರ್ಟ್ ಬದಲಾಗಿಲ್ಲ.']);
-  return {discovery,suggestions,...(!suggestions.length&&!presentation?.more?{noMatches:true}:{}),text:mealNote+(moreAvailable?text+' '+tr(lang,'Say “show more” for the next set.'):text),verifiedFallback:true,
+  return {discovery,suggestions,...(!suggestions.length&&!presentation?.more?{noMatches:true}:{}),text:mealNote+(moreAvailable&&!distinctNames?text+' '+tr(lang,'Say “show more” for the next set.'):text),verifiedFallback:true,
    replyFacts:{listing:{shown:suggestions.length,requested:count,matching:data.total_matches,moreAvailable}}};
  }
  if(!suggestions.length&&nearby)return {text:local(lang,['I found no nearby open Twiggy restaurants with a dish matching your saved diet, allergies, budget and delivery radius. I use your saved delivery coordinates, not live GPS. You can check your location in Preferences.','आपकी आहार, एलर्जी और बजट सीमाओं के अनुसार पास में कोई खुला Twiggy रेस्तरां नहीं मिला। मैं सहेजे गए डिलीवरी स्थान का उपयोग करता हूँ, लाइव GPS का नहीं। Preferences में स्थान देखें।','ನಿಮ್ಮ ಆಹಾರ, ಅಲರ್ಜಿ ಮತ್ತು ಬಜೆಟ್‌ಗೆ ಹೊಂದುವ ಹತ್ತಿರದ ತೆರೆದ Twiggy ರೆಸ್ಟೋರೆಂಟ್ ಸಿಗಲಿಲ್ಲ. ಉಳಿಸಿದ ವಿತರಣಾ ಸ್ಥಳ ಬಳಸುತ್ತೇನೆ, ಲೈವ್ GPS ಅಲ್ಲ. Preferences ನೋಡಿ.']),actions:['profile']};

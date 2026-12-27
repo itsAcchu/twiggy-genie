@@ -27,9 +27,17 @@ export function searchControls(message:string){
  if(sort)rest=rest.replace(sorting,' ');
  const candidate=resultCount.exec(rest);
  const count=candidate&&!/\b(?:under|below|within|at most|up to|budget|over|above)\s*₹?\s*$/i.test(rest.slice(0,candidate.index))?candidate:null;
- if(count)rest=rest.replace(resultCount,' ');
+ // An explicit counted diverse list requests different dish families,
+ // not multiple size variants. Consume this adjective only at the count
+ // position; retain all other qualifiers for the complete parser.
+ const distinctNames=Boolean(count&&/^\s+(?:different|distinct|unique)\s+(?:dishes|items|options|choices|meals|results)\b/i.test(rest.slice(count.index+count[1].length)));
+ if(count){
+  const start=count.index??0;
+  const remainder=rest.slice(start+count[0].length);
+  rest=rest.slice(0,start)+' '+(distinctNames?remainder.replace(/^(?:different|distinct|unique)\s+/i,''):remainder);
+ }
  const countValue=count?(count[1].toLowerCase()==='thirty'?30:Math.max(countWords.indexOf(count[1].toLowerCase()),Number(count[1])||0)):undefined;
- return {rest:rest.replace(/\s+/g,' ').trim(),count:countValue||undefined,minPrice:validRange?min:undefined,maxPrice:validRange?max:undefined,sortBy,sortDirection};
+ return {rest:rest.replace(/\s+/g,' ').trim(),count:countValue||undefined,distinctNames,minPrice:validRange?min:undefined,maxPrice:validRange?max:undefined,sortBy,sortDirection};
 }
 // Lexical search is for named entities, not descriptions of structured filters.
 // Only discard an entirely generic phrase: retain real names such as Hot Dog.

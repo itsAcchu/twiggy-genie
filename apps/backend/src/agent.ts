@@ -1,3 +1,4 @@
+import {providerReadRecovery} from './provider-read-recovery';
 import {mealDiscoveryPreference,pendingAlternativeAdd} from './meal-discovery-ranking';
 import {dishQuoteCeiling} from './cart-quote';
 import {selectedDishAttribute,selectedAttributeOption,replacementSearchConstraints} from './cart-reliability';
@@ -1342,14 +1343,30 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     const help=guideReply(input.message,lang)??guideReply(message,lang)??subjectiveFoodReply(message,lang);
     if(help){await complete(help,false,false);return}
     if(/^(?:what (?:do i have|is) in my cart|show (?:me )?my cart|view (?:my )?cart|review (?:my )?cart|my cart)[.!?]*$/i.test(message)){await complete(await readCart(call,lang),false,false);return}
+    // Once the planner fails, a second bounded parser may recover a
+    // fully specified *read* only. No guessed action, reference or write.
+    const recoveredRead=reason!=='cancelled'&&!c.pendingConfirmationId&&!cityRequest&&!routedMeal&&!remembered.memory.preferences.browse_city?providerReadRecovery(input.message):undefined;
+    if(recoveredRead){
+     execution.resolve({action:'search'});setRoute('verified_discovery');
+     applyKnownDiscovery(remembered.memory,recoveredRead.args);hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+     invalidateOptions();
+     const conflict=categoryConflict();
+     if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
+     const outcome=await personalizedDiscovery(recoveredRead.message,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{count:discoveryCount(recoveredRead.message)});
+     // No second inference attempt for narration, and no automatic relaxation.
+     await complete({...outcome,verifiedFallback:true},false,false);return;
+    }
     const goal=comparisonIntent(message);
     if(categorySearch||explicitSearchEdit){plan={action:'search',...(shortDish?{query:shortDish}:{})};}
     else if(goal==='value'&&priorOptions?.length&&/^which (?:one|dish|option)\b/i.test(message)&&!/\b(?:earlier|previous|last|first|second|third)\b/i.test(message)){
      plan={action:'recommend',goal};
     }else{
-     await complete({text:tr(lang,reason==='rate_limited'
-      ?'I could not finish that request because Genie’s AI service is busy. Your cart is unchanged. You can still search a specific dish, review your cart, or recalculate a saved meal. Please try again shortly.'
-      :'I could not finish that request. Please try again.'),preservePreview:true},false,false);return;
+     // Unresolved language must not be converted into speculative search
+     // or leave an old checkout approval active. Offer a usable next step.
+     const note=reason==='rate_limited'
+      ?localCopy(lang,'The language service is temporarily rate-limited. I can still search the verified menu directly.','भाषा सेवा की अनुरोध सीमा अभी पूरी है। मैं सीधे सत्यापित मेनू में खोज सकता हूँ।','ಭಾಷಾ ಸೇವೆಯ ವಿನಂತಿ ಮಿತಿ ಈಗ ತಲುಪಿದೆ. ಪರಿಶೀಲಿಸಿದ ಮೆನುವಿನಲ್ಲಿ ನೇರವಾಗಿ ಹುಡುಕಬಹುದು.')
+      :localCopy(lang,'The language service cannot interpret this request right now.','भाषा सेवा अभी इस अनुरोध को समझ नहीं पा रही है।','ಭಾಷಾ ಸೇವೆಗೆ ಈಗ ಈ ವಿನಂತಿಯನ್ನು ಅರ್ಥಮಾಡಿಕೊಳ್ಳಲು ಸಾಧ್ಯವಾಗಿಲ್ಲ.');
+     await complete({...unresolvedReply(lang),text:note+' '+unresolvedReply(lang).text,verifiedFallback:true},false,false);return;
     }
    }
    const resolved=resolveIntent(plan,{explicitSearchEdit,shortDish,namedDishRequest:Boolean(namedDishRequest),categorySearch,emptyCart,searching:remembered.memory.searching,explicitSpice:spiceFollowup(message),cheaper:cheaperFollowup(message)});
@@ -1500,7 +1517,21 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      return;
    }
   }
-  if(verified&&!live){setRoute('verified_offline_unresolved');const guide=guideReply(message,lang)??subjectiveFoodReply(message,lang);await complete(guide??{text:tr(lang,'I need more information to safely finish that request. No order was placed.'),preservePreview:true},false,false);return}
+  if(verified&&!live){
+   if(process.env.NODE_ENV==='production'&&!c.pendingConfirmationId&&!cityRequest&&!routedMeal&&!remembered.memory.preferences.browse_city){
+    const recoveredRead=providerReadRecovery(input.message);
+    if(recoveredRead){
+     execution.resolve({action:'search'});setRoute('verified_discovery');
+     applyKnownDiscovery(remembered.memory,recoveredRead.args);hard=mergeConstraints(remembered.memory.task,remembered.memory.sticky);
+     invalidateOptions();
+     const conflict=categoryConflict();
+     if(conflict){recordRefusal(conflict);await complete(securityReply(conflict,lang),false,false);return;}
+     await complete({...await personalizedDiscovery(recoveredRead.message,refinementArgs(remembered.memory,hard,user.budgetPaise/100),{count:discoveryCount(recoveredRead.message)}),verifiedFallback:true},false,false);return;
+    }
+   }
+   setRoute('verified_offline_unresolved');const guide=guideReply(message,lang)??subjectiveFoodReply(message,lang);
+   await complete(guide??(process.env.NODE_ENV==='production'?{...unresolvedReply(lang),verifiedFallback:true}:{text:tr(lang,'I need more information to safely finish that request. No order was placed.'),preservePreview:true}),false,false);return;
+  }
   if(process.env.NODE_ENV==='production'&&process.env.GENIE_AGENT_MODE!=='offline'){setRoute('llm_not_configured');await complete({text:tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.')},false,false);return}
   const guide=guideReply(message,lang);if(guide){setRoute('app_guidance');await complete(guide);return}
   if(/^review[.!?]*$/i.test(message)){await complete(await readCart(call,lang));return}

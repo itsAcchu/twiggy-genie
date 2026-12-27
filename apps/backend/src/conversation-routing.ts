@@ -1,9 +1,10 @@
 import {mealAcknowledgement} from './action-language';
 import {cartArithmeticRequest} from './cart-quantity';
 // Verified dialogue is independent of provider availability. The opt-in is
-// restricted to credential-free test mode; production selection is unchanged.
+// restricted to credential-free test mode. Live-intended production also
+// retains verified routes if provider configuration is temporarily absent.
 export function verifiedRoutingEnabled(live:boolean,env:NodeJS.ProcessEnv):boolean{
- return live||(env.NODE_ENV==='test'&&env.GENIE_VERIFIED_OFFLINE==='1'&&env.GENIE_AGENT_MODE==='offline'&&!env.GROQ_API_KEY&&!env.GENIE_SECONDARY_API_KEY&&!env.GENIE_TEST_MODEL_URL);
+ return live||(env.NODE_ENV==='production'&&env.GENIE_AGENT_MODE!=='offline')||(env.NODE_ENV==='test'&&env.GENIE_VERIFIED_OFFLINE==='1'&&env.GENIE_AGENT_MODE==='offline'&&!env.GROQ_API_KEY&&!env.GENIE_SECONDARY_API_KEY&&!env.GENIE_TEST_MODEL_URL);
 }
 // Live-intended deployments can still execute only recognized read-only
 // meal actions if provider credentials are absent. Legacy offline mode and

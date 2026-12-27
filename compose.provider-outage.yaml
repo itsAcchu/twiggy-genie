@@ -1,0 +1,22 @@
+# Disposable evaluation ONLY. No external inference requests or real keys.
+services:
+  app:
+    environment:
+      NODE_ENV: test
+      GENIE_AGENT_MODE: llm
+      GENIE_VERIFIED_OFFLINE: "0"
+      GENIE_REPLY_MODE: compact
+      GROQ_API_KEY: fixture-rate-limit-only
+      GROQ_MODEL: fixture-rate-limit
+      GROQ_FALLBACK_MODELS: ""
+      GENIE_SECONDARY_API_KEY: ""
+      GENIE_SECONDARY_BASE_URL: ""
+      GENIE_SECONDARY_MODEL: ""
+      GENIE_TEST_MODEL_URL: http://127.0.0.1:3028
+      GENIE_LLM_DEADLINE_MS: "4000"
+    command:
+      - sh
+      - -c
+      - |
+        node tests/fixtures/rate-limited-provider.mjs &
+        pnpm db:migrate && if [ "$${SEED_ON_START:-0}" = 1 ]; then pnpm db:seed; fi && exec node dist/apps/backend/src/main.js
