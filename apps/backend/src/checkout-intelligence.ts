@@ -5,7 +5,8 @@ export function explicitConfirmation(message:string):boolean{
  return !message.includes('?')&&/^(?:(?:yes[, ]+|ok(?:ay)?[, ]+)?(?:now |please |go ahead and )*(?:confirm|place|submit) (?:my|the|this) order(?: now| please)?|(?:now |please )?confirm (?:my|the|this) checkout(?: now)?|go ahead and (?:confirm|place) (?:my|the|this) order)$/.test(clean(message));
 }
 export function declineCheckout(message:string):boolean{
- return /^(?:(?:please )?(?:don't|do not|don't yet|do not yet) (?:place|confirm|submit|process) (?:my |the |this )?order(?: yet| now| right now| please)?|(?:please )?(?:hold|pause|stop) (?:my |the |this )?(?:checkout|order)(?: for now)?|(?:please )?cancel (?:my |the |this )?(?:checkout|order preview)|(?:not yet|hold off|wait)(?: please)?)$/.test(clean(message));
+ const t=clean(message).replace(/^i (?:have not|haven't|did not|didn't) (?:approved|approve|confirmed|confirm|authorized|authorize) (?:this|it|the order|my order)[.!;,]\s+(?=(?:please )?(?:do not|don't)\b)/,'');
+ return /^(?:(?:please )?(?:don't|do not|don't yet|do not yet) (?:place|confirm|submit|process) (?:my |the |this )?order(?: yet| now| right now| please)?|(?:please )?(?:hold|pause|stop) (?:my |the |this )?(?:checkout|order)(?: for now)?|(?:please )?cancel (?:my |the |this )?(?:checkout|order preview)|(?:not yet|hold off|wait)(?: please)?)$/.test(t);
 }
 export function stalePreviewRequest(message:string):boolean{
  return /^(?:please )?(?:confirm|approve|accept|use) (?:the |my )?(?:previous|prior|earlier|old|older) (?:order preview|checkout preview|checkout quote|preview|quote)$/.test(clean(message));

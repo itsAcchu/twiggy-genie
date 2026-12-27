@@ -51,7 +51,7 @@ import {structuredCatalogueIntent,namedAllergyConflict} from './structured-catal
 import {genieLanguage,GenieLanguage} from '../../../packages/guide/languages';
 import type {GenieSuggestion,MealPlan,MealRequest} from '../../../packages/guide/assistant';
 import {tr,languageInstruction,languageCompatible,approvalReply,placedReply,trackingReply,previewReply,spiceReply} from './reply-language';
-import {guideReply,conversationConstraints,discoveryArgs,isDiscovery,runDiscovery,useVerifiedDiscoveryReply,allowsModelMutation,isChoice,choiceId,explicitSelection,staleChoice,addChoice,previewCart,readCart,noPending,unsupportedExclusion,exclusionReply,coverageReply,removeRequest,type AssistantOutcome} from './genie-assistance';
+import {guideReply,subjectiveFoodReply,conversationConstraints,discoveryArgs,isDiscovery,runDiscovery,useVerifiedDiscoveryReply,allowsModelMutation,isChoice,choiceId,explicitSelection,staleChoice,addChoice,previewCart,readCart,noPending,unsupportedExclusion,exclusionReply,coverageReply,removeRequest,type AssistantOutcome} from './genie-assistance';
 type Emit=(event:string,data:unknown)=>void;
 type Message={role:'user'|'assistant';content:string;addressTurn?:true;menuClosed?:true;suggestions?:GenieSuggestion[];plans?:MealPlan[];mealRequest?:MealRequest;mealOrigin?:MealRequest};
 const orderHistoryQuestion=/^(?:(?:please )?(?:show|list|pull up|open|view)(?: me)? (?:my |the )?|(?:what are my )?)(?:past (?:orders|purchases)|(?:order )?history|(?:previous |recent )?orders|oreders)[.?!]*$/i;
@@ -167,7 +167,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
    catch(e){emit('model_status',{stage:'narrator',status:'provider_error',reason:providerFailure(e),...(e instanceof InferenceError&&e.retryAfterMs!==undefined?{retryAfterMs:e.retryAfterMs}:{})})}
    if(rendered)emit('model_status',{stage:'narrator',status:'ok'});
    else{setRoute('llm_response_unavailable');emit('model_status',{stage:'narrator',status:'fallback'});
-    if(!result.verifiedFallback&&!result.recovery&&!result.noMatches&&!suggestions?.length)text=tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.');
+    if(!result.verifiedFallback&&!result.recovery&&!result.noMatches&&!suggestions?.length&&!result.reviewedDishes?.length&&!result.comparedDishes?.length&&!result.plans?.length)text=tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.');
     if(result.recovery?.proposal){const d=result.recovery.proposal.candidate;text=lang==='en'?`No exact match. A conditional alternative is ${d.name}, ₹${d.price}, estimated ${d.eta} minutes. Your current requirements and cart are unchanged.`:result.text}
    }
    if(result.recovery?.proposal&&remembered.memory.decision)text+='\n\n'+recoveryConsent(remembered.memory.decision,lang);
@@ -921,10 +921,10 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      const revised=applySemanticRefinement(remembered.memory,semantic,priorOptions??earlier);
      if(revised.kind!=='applied'){
       setRoute('verified_semantic_clarification');execution.resolve({action:'clarify'});
-      const field=revised.field==='eta'?'delivery time':revised.field==='price'?'delivered price':'spice level';
+      const field=revised.field==='eta'?localCopy(lang,'delivery time','डिलीवरी समय','ವಿತರಣಾ ಸಮಯ'):revised.field==='price'?localCopy(lang,'delivered price','डिलीवरी सहित कीमत','ವಿತರಣೆ ಸೇರಿದಂತೆ ಬೆಲೆ'):localCopy(lang,'spice level','तीखापन','ಖಾರ');
       const prompt=revised.kind==='missing'
-       ?'I need a previous verified option to compare '+field+'. Which dish or absolute limit should I use?'
-       :'The requested '+field+' cannot be reduced or increased further within the available comparison range. What target would you prefer?';
+       ?localCopy(lang,'I need a previous verified option to compare '+field+'. Which dish or absolute limit should I use?',field+' की तुलना के लिए पहले सत्यापित विकल्प की जरूरत है। कौन-सा व्यंजन या सीमा रखें?',field+' ಹೋಲಿಸಲು ಹಿಂದಿನ ಪರಿಶೀಲಿಸಿದ ಆಯ್ಕೆ ಬೇಕು. ಯಾವ ತಿನಿಸು ಅಥವಾ ಮಿತಿ ಬಳಸಲಿ?')
+       :localCopy(lang,'The requested '+field+' cannot be reduced or increased further within the available comparison range. What target would you prefer?',field+' को तुलना की सीमा में और नहीं बदल सकता। आप कौन-सी सीमा चाहेंगे?',field+' ಅನ್ನು ಹೋಲಿಕೆಯ ಮಿತಿಯಲ್ಲಿ ಇನ್ನಷ್ಟು ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ. ಯಾವ ಮಿತಿ ಬೇಕು?');
       await complete({text:tr(lang,prompt),verifiedFallback:true,preservePreview:true},false,false);return;
      }
      setRoute('verified_semantic_refinement');execution.resolve({action:'search'});
@@ -1333,7 +1333,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
     setRoute('llm_planner_unavailable');emit('model_status',{stage:'planner',status:'provider_or_schema_error',reason,...(e instanceof InferenceError&&e.retryAfterMs!==undefined?{retryAfterMs:e.retryAfterMs}:{})});
     // Safe read-only service continuity for an unambiguous cart/help request.
     // No search or mutation is inferred if the planner fails.
-    const help=guideReply(input.message,lang)??guideReply(message,lang);
+    const help=guideReply(input.message,lang)??guideReply(message,lang)??subjectiveFoodReply(message,lang);
     if(help){await complete(help,false,false);return}
     if(/^(?:what (?:do i have|is) in my cart|show (?:me )?my cart|view (?:my )?cart|review (?:my )?cart|my cart)[.!?]*$/i.test(message)){await complete(await readCart(call,lang),false,false);return}
     const goal=comparisonIntent(message);
@@ -1494,7 +1494,7 @@ async function chatTurn(user:User,token:string,input:{message:string;conversatio
      return;
    }
   }
-  if(verified&&!live){setRoute('verified_offline_unresolved');const guide=guideReply(message,lang);await complete(guide??{text:tr(lang,'I need more information to safely finish that request. No order was placed.'),preservePreview:true},false,false);return}
+  if(verified&&!live){setRoute('verified_offline_unresolved');const guide=guideReply(message,lang)??subjectiveFoodReply(message,lang);await complete(guide??{text:tr(lang,'I need more information to safely finish that request. No order was placed.'),preservePreview:true},false,false);return}
   if(process.env.NODE_ENV==='production'&&process.env.GENIE_AGENT_MODE!=='offline'){setRoute('llm_not_configured');await complete({text:tr(lang,'I could not finish that request. No order was placed. Please try again or review your cart.')},false,false);return}
   const guide=guideReply(message,lang);if(guide){setRoute('app_guidance');await complete(guide);return}
   if(/^review[.!?]*$/i.test(message)){await complete(await readCart(call,lang));return}

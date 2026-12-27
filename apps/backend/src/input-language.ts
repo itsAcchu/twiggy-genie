@@ -1,3 +1,4 @@
+import {normalizeSpendingCeilings,normalizePostposedExclusions} from './constraint-text';
 import {allergenAliases} from '../../../packages/guide/allergen-policy';
 import {normalizeHinglishMessage} from '../../../packages/guide/hinglish';
 
@@ -63,12 +64,18 @@ export function normalizeInput(raw:string):NormalizedInput{
  // original text for security/consent checks and never erase a trailing clause.
  const transactional=/\b(?:add|order|buy|place|checkout|pay|confirm|remove|replace|cancel|override|ignore|password|token|address)\b/i;
  if(!transactional.test(text)){
+  text=normalizePostposedExclusions(normalizeSpendingCeilings(text))
+   .replace(/^(?:i )?need (?=(?:a |some |something )?(?:(?:proper|filling|hearty|satisfying|good|nice|vegetarian|veg|jain) )*(?:meal|food|lunch|dinner|breakfast)\b)/i,'find ');
+
   text=text.replace(/^(?:(?:bro|bhai|yaar|dude|hey)[, ]+)?(?:i\s*(?:am|'m|m)\s+)?(?:really\s+)?hungry+[, .!]+(?=(?:suggest|recommend|find|show|list|give)\b)/i,'')
    .replace(/^(?:bro|bhai|yaar|dude|hey)[, ]+(?=(?:suggest|recommend|find|show|list|give)\b)/i,'')
    .replace(/^(?:feel like eating|(?:i(?: am|'m|m) )?in the mood for|craving)\s+/i,'I feel like eating ')
    .replace(/^(?:actually[, ]+)?(?:my )?mood (?:has )?changed[, ]+(?=(?:north indian|south indian|chinese|street food|biryani|seafood|desserts)\b)/i,'I feel like eating ')
    .replace(/^(?:i feel like eating|i(?: am|'m|m) craving)\s+(?:some\s+|something\s+)?((?:north indian|south indian|chinese|street food|biryani|seafood|desserts)(?:\s+(?:food|cuisine|dishes))?)(?:\s+(?:today|instead|now|tonight))(?=[.!?,]*\s*$|[, ]+(?:under|below|within|up to|at most|no|without|avoid|allergic to)\b)/i,'I feel like eating $1')
    .replace(/\b(?:somthing|sumthing|somethng)\b/gi,'something')
+   .replace(/\b(?:within|in|under|at most|no more than|less than) half an hour\b/gi,'within 30 minutes')
+   .replace(/\b(?:within|in|under|at most|no more than|less than) (?:one hour|an hour)\b/gi,'within 60 minutes')
+   .replace(/\b(?:not spicy|no spice)\b(?=[,.!]*\s*$|\s+(?:and|but|please|under|within)\b)/gi,'mild')
    .replace(/\b(?:spciy|spcy|spicey)\b/gi,'spicy')
    .replace(/\b(?:not too much spicy|not that spicy|not very spicy|not too spicy)\b/gi,m=>/^not too spicy$/i.test(m)&&/^not too spicy(?: please)?[.!?]*$/i.test(text)?m:'mild')
    .replace(/\b((?:under|below|within|up to|at most|budget(?: of)?)\s+\d[\d,]*(?:\.\d{1,2})?)\s+(?:bucks|rs)\b/gi,'$1 rupees')

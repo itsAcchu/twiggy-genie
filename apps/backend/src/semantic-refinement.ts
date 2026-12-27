@@ -7,8 +7,8 @@ import type {GenieSuggestion} from '../../../packages/guide/assistant';
 type Goal='cheaper'|'faster'|'lessHeat'|'moreHeat'|'filling';
 export type SemanticRefinement=ReadonlySet<Goal>;
 const clauses:readonly [Goal,RegExp][]=[
- ['cheaper',/^(?:(?:a (?:little|bit) |slightly |much )?(?:cheaper|more affordable|less expensive|more economical)|(?:a )?(?:lower (?:delivered )?(?:price|cost)|easier on (?:my|the) (?:wallet|budget)|better for my budget)|(?:costs?|costing|spend) less)$/],
- ['faster',/^(?:(?:a (?:little|bit) |slightly |much )?(?:faster|quicker)|(?:a )?(?:shorter|faster|quicker) delivery(?: time)?|(?:arrives?|gets here|delivered) (?:sooner|faster|quicker)|less (?:delivery |waiting )?time)$/],
+ ['cheaper',/^(?:(?:a (?:little|bit) |slightly |much )?(?:cheaper|more affordable|less expensive|more economical|more pocket[- ]friendly)|(?:a )?(?:lower (?:delivered )?(?:price|cost)|easier on (?:my|the) (?:wallet|budget)|better for my budget)|(?:costs?|costing|spend) less)$/],
+ ['faster',/^(?:(?:a (?:little|bit) |slightly |much )?(?:faster|quicker)|(?:a )?(?:shorter|faster|quicker) delivery(?: time)?|(?:arrives?|comes|gets here|delivered) (?:sooner|faster|quicker)|less (?:delivery |waiting )?time)$/],
  ['lessHeat',/^(?:(?:a (?:little|bit) |slightly |much )?(?:less spicy|less hot|milder|not so spicy|not as spicy|lighter on (?:the )?spice|less heat)|(?:dial|tone|turn) down (?:the )?(?:heat|spice)(?: a (?:little|bit))?)$/],
  ['moreHeat',/^(?:(?:a (?:little|bit) |slightly |much )?(?:spicier|more spicy|more heat|hotter)|(?:dial|turn) up (?:the )?(?:heat|spice)(?: a (?:little|bit))?)$/],
  ['filling',/^(?:equally|just as|still|more) filling$|^(?:a )?(?:filling|substantial) meal$/],
@@ -56,8 +56,16 @@ export function applySemanticRefinement(memory:ConstraintMemory,goals:SemanticRe
   const index=prefs.spice_level?heat.indexOf(prefs.spice_level):levels.length?(down?Math.min(...levels):Math.max(...levels)):-1;
   if(index<0)return {kind:'missing',field:'spice'};
   const next=index+(down?-1:1);
-  if(next<0||next>=heat.length)return {kind:'impossible',field:'spice'};
-  prefs.spice_level=heat[next];
+  // A mixed shortlist is not an explicit heat setting. If it already
+  // contains a boundary level and other hotter/cooler dishes, filtering to
+  // that boundary is a meaningful refinement of the shortlist. Only an
+  // explicitly selected boundary or a uniformly boundary-level shortlist
+  // makes a further relative change impossible.
+  if(next<0||next>=heat.length){
+   const mixedBoundary=!prefs.spice_level&&levels.some(level=>down?level>index:level<index);
+   if(!mixedBoundary)return {kind:'impossible',field:'spice'};
+   prefs.spice_level=heat[index];
+  }else prefs.spice_level=heat[next];
  }
  memory.preferences=prefs;
  return {kind:'applied',filling:goals.has('filling')};

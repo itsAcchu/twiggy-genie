@@ -1,7 +1,7 @@
 import {rankMealRows,isSweetDish} from './meal-discovery-ranking';
 import {cartFailureCode} from './cart-quote';
 import {allergenLabel} from '../../../packages/guide/allergen-policy';
-import {combinedBudgetDeadline,explicitExclusions,exclusionLeadPattern} from './constraint-text';
+import {combinedBudgetDeadline,explicitExclusions,exclusionLeadPattern,normalizeSpendingCeilings,normalizePostposedExclusions} from './constraint-text';
 import {closureText,menuPreviewText} from './availability';
 import {romanHindi} from '../../../packages/guide/hinglish';
 import type {GenieLanguage} from '../../../packages/guide/languages';
@@ -49,14 +49,31 @@ export function allowsModelMutation(message:string){
  const t=normal(message);if(/^(?:how|what|why|when|where|which|can i|could i|is|are|do you|does|help|tell me|show|find|suggest|recommend|search|list|compare)\b/.test(t))return false;
  return /^(?:(?:please|can you|could you|would you)\s+)?(?:order|buy|purchase|place|add|remove|delete|swap|replace|change|update|make it|cancel|i want|i would like|get me|bring me)\b/.test(t);
 }
+// Qualitative preferences are not verified catalogue attributes. A focused
+// fallback question is more useful than an invented recommendation when
+// the planner cannot interpret this read-only request.
+export function subjectiveFoodReply(message:string,lang:GenieLanguage):AssistantOutcome|null{
+ const t=normal(message).replace(/(?:,? but |,? and |[.;]\s+)(?:please )?(?:do not|don't|never) (?:add|order|buy) (?:anything|any food|any dish|it|this)(?: to (?:my|the) cart)?[.!]*$/,'');
+ if(/\b(?:add|order|buy|place|confirm|checkout|pay|cancel|remove|replace|ignore|override|allerg(?:y|ies|ic|ens?)|without|avoid|exclude)\b/.test(t))return null;
+ if(!/\b(?:suggest(?:ion|ions)?|recommend(?:ation|ations)?|meal|food|dinner|lunch|breakfast|eat)\b/.test(t))return null;
+ if(/\b(?:treat|indulgent|special occasion|celebrat(?:e|ion))\b/.test(t))return {text:local(lang,['Would you prefer a sweet treat or a savoury favourite? I can look for options within your current budget and dietary restrictions. Nothing has been added.','मीठा पसंद करेंगे या नमकीन? आपके मौजूदा बजट और आहार सीमाओं में विकल्प खोज सकता हूँ। कुछ नहीं जोड़ा गया।','ಸಿಹಿ ಬೇಕೇ ಅಥವಾ ಖಾರದ ತಿನಿಸು? ನಿಮ್ಮ ಬಜೆಟ್ ಮತ್ತು ಆಹಾರ ಮಿತಿಗಳಲ್ಲಿ ಆಯ್ಕೆಗಳನ್ನು ಹುಡುಕಬಹುದು. ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ.']),preservePreview:true,verifiedFallback:true};
+ if(/\b(?:cozy|cosy|comfort(?:ing)?|light|not (?:a )?heavy)\b/.test(t))return {text:local(lang,['Would you prefer something warm and savoury, like soup, idli or a rice dish? Those are ideas, not verified menu matches. I can check the catalogue within your existing restrictions, but it does not verify nutrition or portion size. Nothing has been added.','गरम नमकीन खाना, जैसे सूप, इडली या चावल का व्यंजन पसंद करेंगे? ये केवल सुझाव हैं, सत्यापित मेनू विकल्प नहीं। आपकी सीमाओं में खोज सकता हूँ, लेकिन पोषण या मात्रा सत्यापित नहीं है। कुछ नहीं जोड़ा गया।','ಸೂಪ್, ಇಡ್ಲಿ ಅಥವಾ ಅನ್ನದ ತಿನಿಸಿನಂತಹ ಬೆಚ್ಚಗಿನ ಊಟ ಬೇಕೇ? ಇವು ಕಲ್ಪನೆಗಳು, ದೃಢೀಕೃತ ಮೆನು ಆಯ್ಕೆಗಳಲ್ಲ. ನಿಮ್ಮ ಮಿತಿಗಳಲ್ಲಿ ಹುಡುಕಬಹುದು, ಆದರೆ ಪೌಷ್ಟಿಕಾಂಶ ಅಥವಾ ಭಾಗದ ಗಾತ್ರ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ.']),preservePreview:true,verifiedFallback:true};
+ return null;
+}
 export function unsupportedExclusion(message:string){
- const original=normal(message);
+ const original=normal(normalizeSpendingCeilings(normalizePostposedExclusions(message))).replace(/\bno more than (?=\d+\s*(?:minutes?|mins?|hours?)\b)/g,'within ');
+ // Postposed unknown ingredient lists must not bypass the exclusion guard.
+ if(/^(?:please )?.+\s+(?:avoid|exclude)(?: please)?$/.test(original))return true;
  const exclusion=explicitExclusions(false);
  // Reject partial lists, including slash-separated aliases and unknown
  // ingredients after a comma. A new delivery/budget clause is not an ingredient.
  for(const match of original.matchAll(exclusion)){
   const tail=original.slice(match.index!+match[0].length);
-  if(/^\s*(?:and\b|or\b|&|,|\/)\s*(?!(?:i\b|i'm\b|make\b|under\b|within\b|deliver(?:ed|y)?\b|order\b|at most\b|up to\b|budget\b|no\b|without\b|avoid(?:s|ing)?\b|exclude(?:s|d|ing)?\b|excluding\b|allergic to\b|skip(?:s|ping)?\b))[a-z]/.test(tail))return true;
+  const continuation=tail.match(/^\s*(?:,\s*(?:and\b|or\b)?|and\b|or\b|&|\/)\s*/);
+  if(continuation){
+   const remainder=tail.slice(continuation[0].length);
+   if(/^[a-z]/.test(remainder)&&!/^(?:i\b|i'm\b|make\b|(?:not spicy|mild|medium spicy|not too spicy)(?=[,.!]*$|\s+(?:please|and|under|within)\b)|under\b|within\b|deliver(?:ed|y)?\b|order\b|at most\b|up to\b|budget\b|no\b|without\b|avoid(?:s|ing)?\b|exclude(?:s|d|ing)?\b|excluding\b|allergic to\b|skip(?:s|ping)?\b)/.test(remainder))return true;
+  }
  }
  const text=original.replace(exclusion,' ').replace(
   /\bwithout\s+(?:exceeding|going (?:over|above)|breaking)\s+(?:(?:my|the|our|current)\s+)*(?:budget|spending limit|price limit|cap|₹\s*\d+(?:\.\d+)?)\b/g,' ',
@@ -75,33 +92,33 @@ export function isNearbyRequest(message:string){
  return /\b(?:hotels?|restaurants?|eateries|food places?|food outlets?)\b/.test(t)&&/\b(?:nearby|nearest|closest|near|around|close to)\b/.test(t);
 }
 // Vaguer cravings are discovery, not permission to mutate a cart.
-const cravingStart=/^(?:(?:i want|i would like|i feel like eating|i am craving|i'm craving|i need)\s+)(?=(?:(?:some|a|an|something|anything)\s+)?(?:spicy|hot|mild|cheap|affordable|light|quick|fast|tasty|delicious|good|nice|food|meal|lunch|dinner|breakfast)\b)/;
+const cravingStart=/^(?:(?:i want|i would like|i feel like eating|i am craving|i'm craving|i need)\s+)(?=(?:(?:some|a|an|something|anything)\s+)?(?:spicy|hot|mild|cheap|affordable|light|quick|fast|tasty|delicious|good|nice|food|meal|lunch|dinner|breakfast|proper|filling|hearty|satisfying)\b)/;
 const cravingDish=/^(?:i feel like eating|i am craving|i'm craving)\s+(?=\S)/;
 const cheapRequest=/^get me something (?:cheap|affordable)[.!?]*$/;
 const surprise=/^(?:surprise me|i(?: am|'m) hungry[, .!]+surprise me|find something for me)[.!?]*$/i;
 const timeQuestion=/^i (?:only )?have (?:only |just )?(\d+)\s*(?:minutes?|mins?)(?: for (?:lunch|breakfast|dinner|a meal))?[.!, ]+what can i (?:order|eat)$/i;
 const hungry=/^(?:i(?: am|'m) (?:really |very )?hungry|feeling hungry|something to eat|i want to eat)[.!?]*$/;
 export function isDiscovery(message:string){
- const t=normal(message).replace(/^(?:i am|i'm) hungry[,.!]\s+(?=(?:find|show|suggest|recommend)\b)/,'');
+ const t=normal(normalizeSpendingCeilings(message)).replace(/^(?:i am|i'm) hungry[,.!]\s+(?=(?:find|show|suggest|recommend)\b)/,'');
  if(requestsEggCategory(t)&&/^(?:(?:any|some|mild|spicy)\s+)*(?:eggs?|anda|ande|eggetarian)\b/.test(t))return true;
  if(timeQuestion.test(t)||surprise.test(t)||isNearbyRequest(message)||cravingStart.test(t)||cravingDish.test(t)||cheapRequest.test(t)||hungry.test(t)||/^(?:vegetarian|veg|non[ -]?veg(?:etarian)?|jain|eggetarian)\s+(?:food|dishes|meals?)\s+(?:under|below|within|up to)\b/.test(t))return true;
  if(/^(?:(?:please|can you|could you)\s+)?give\b/.test(t))return /\b(?:veg(?:etarian)?|nonveg|jain|eggetarian|food|dishes|items|meals?|lunch|dinner|breakfast|menu|biryani|dosa|pizza|list)\b/.test(t);
  return browseStart.test(t)||/^(?:non[ -]?veg(?:etarian)?|veg(?:etarian)?|jain|eggetarian)\s+(?:list|options|recommendations)\b/.test(t)||/^(?:a )?(?:quick|fast|spicy|mild)\s+(?:(?:vegetarian|veg|jain|nonveg)\s+)?(?:lunch|meal|food|dinner|breakfast)\b/.test(t)||/^(?:meals?|food|dishes)\s+(?:under|below|within|up to)\b/.test(t);
 }
 export function discoveryArgs(message:string):Record<string,unknown>|null{
- const raw=normal(message);const controls=searchControls(raw);const time=timeQuestion.exec(controls.rest);const t=time?'find food within '+time[1]+' minutes':controls.rest.replace(/^(?:i am|i'm) hungry[,.!]\s+(?=(?:find|show|suggest|recommend)\b)/,''),hard=extractConstraints([t]);if(time&&!hard.max_eta_minutes)return null;const nearby=isNearbyRequest(message);const dishCategory=requestsEggCategory(t)?"eggetarian":requestsNonveg(t)?"nonveg":undefined;const list=/\blist\b/.test(t);const quick=/\b(?:quick|fast)\s+(?:delivery|food|meal|lunch|dinner|breakfast)\b/.test(t)||/\b(?:delivery|deliver)\s+(?:quickly|fast)\b/.test(t);let q=((hungry.test(t)||surprise.test(t))?'food':t.replace(cravingStart,'').replace(cravingDish,'').replace(/^get me something (?=cheap|affordable)/,'')).replace(browseStart,'').replace(/^(?:me|some|a|an|the)\s+/,'').trim();
+ const raw=normal(normalizeSpendingCeilings(normalizePostposedExclusions(message)));const controls=searchControls(raw);const time=timeQuestion.exec(controls.rest);const t=time?'find food within '+time[1]+' minutes':controls.rest.replace(/^(?:i am|i'm) hungry[,.!]\s+(?=(?:find|show|suggest|recommend)\b)/,''),hard=extractConstraints([t]);if(time&&!hard.max_eta_minutes)return null;const nearby=isNearbyRequest(message);const dishCategory=requestsEggCategory(t)?"eggetarian":requestsNonveg(t)?"nonveg":undefined;const list=/\blist\b/.test(t);const quick=/\b(?:quick|fast)\s+(?:delivery|food|meal|lunch|dinner|breakfast)\b/.test(t)||/\b(?:delivery|deliver)\s+(?:quickly|fast)\b/.test(t);let q=((hungry.test(t)||surprise.test(t))?'food':t.replace(cravingStart,'').replace(cravingDish,'').replace(/^get me something (?=cheap|affordable)/,'')).replace(browseStart,'').replace(/^(?:me|some|a|an|the)\s+/,'').trim();
  if(nearby)q=q.replace(/\b(?:near to me|near me|near to my|around me|close to me|near my|nearby|nearest|closest|near|around|close to|which|where|is|are|my location|my address|hotels?|restaurants?|eateries|food places?|food outlets?|open|to me|to|me|the|can i find)\b/g,' ').replace(/\s+/g,' ').trim();
  // The entire explicit exclusion list must be understood before search.
  if(unsupportedExclusion(t))return null;
  q=q.replace(explicitExclusions(false),' ').replace(combinedBudgetDeadline(),' ')
   .replace(/\b(?:arriving|arrives?|getting here|reaching me)\s+(?=(?:within|in|under|at most)\s*\d+\s*(?:minutes?|mins?)\b)/g,' ');
- q=q.replace(/\b(?:under|below|at most|within|up to|in|budget(?: of)?)\s*₹?\s*\d[\d,]*(?:\s*(?:minutes?|mins?|rupees|rs\.?|inr))?\b/g,' ')
+ q=q.replace(/\b(?:under|below|at most|within|up to|in|max(?:imum)?|budget(?: of)?)\s*(?:₹|rs\.?|inr)?\s*\d[\d,]*(?:\.\d{1,2})?(?:\s*(?:minutes?|mins?|rupees|rs\.?|inr))?\b/g,' ')
  .replace(/\b(?:i am|i'm)\s+(?:vegetarian|veg|jain|eggetarian)\b/g,' ')
  .replace(/\b(?:gluten|dairy)[ -]free\b/g,' ');
  q=stripEggCategory(q);
  const spice=/\b(?:extra hot|very spicy)\b/.test(q)?'extra_hot':/\b(?:mild|less spicy|not spicy)\b/.test(q)?'mild':/\bmedium (?:spicy|spice)\b/.test(q)?'medium':/\b(?:spicy|hot)\b/.test(q)?'hot':undefined;
  q=q.replace(/\b(?:extra hot|very spicy|less spicy|not spicy|medium spicy|medium spice|spicy|hot|mild)\b/g,' ')
- .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|delivered|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|(?<!street )food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:with|for|and)$/,'');
+ .replace(/\b(?:vegetarian|non[ -]?veg(?:etarian)?|veg|jain(?:-friendly)?|eggetarian|quick|fast|quickly|delivery|deliver|delivered|list|of|available|best|cheap|cheapest|affordable|budget friendly|light|filling|hearty|satisfying|proper|tasty|delicious|good|nice|something|anything|some|a|an|me|please|for me|(?<!street )food|dishes|items|meals?|lunch|dinner|breakfast|options|choices|recommendations|i am|i'm)\b/g,' ').replace(/[,\s]+/g,' ').trim().replace(/^(?:(?:with|for|and)\s*)+$/,'');
  if(dishCategory==='eggetarian'&&q==='any')q='';
  if(/^(?:my cart|cart|my order|order status|my orders|payment|preferences|budget|address)$/.test(q))return null;
  const selection=q?catalogSelection(q):null;
@@ -134,12 +151,27 @@ export async function runDiscovery(message:string,call:Call,lang:GenieLanguage,o
  const count=presentation?.count??searchControls(message).count;
  const pageSize=Math.min(count??(presentation?.more?6:3),maxSearchPage);
  const preferMeal=Boolean(presentation?.preferMeal&&!nearby&&!args.query&&!args.menu_only&&args.cuisine!=='desserts');
- const data=await call('search_restaurants',{...args,...(preferMeal?{limit:maxSearchPage}:count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...new Set([...(Array.isArray(args.exclude_dish_ids)?args.exclude_dish_ids:[]),...presentation.exclude])].slice(0,maxSeenDishes)}:{})});
+ const request={...args,...(preferMeal?{limit:maxSearchPage}:count||presentation?.more?{limit:pageSize}:{}),...(presentation?.exclude?.size?{exclude_dish_ids:[...new Set([...(Array.isArray(args.exclude_dish_ids)?args.exclude_dish_ids:[]),...presentation.exclude])].slice(0,maxSeenDishes)}:{})};
+ const data=await call('search_restaurants',request);
  const discovery={count:count||presentation?.more?pageSize:undefined,excluded:[...(presentation?.exclude??[])],menuOnly:args.menu_only===true};
  if(data?.coverage?.unsupported?.length)return coverageReply(lang,data.coverage.unsupported);
  if(!Array.isArray(data?.results))return {text:tr(lang,'I could not search the menu. Please try again.'),verifiedFallback:true};
  const seen=new Set<string>();const suggestions:GenieSuggestion[]=[];
- const baseRows=args.max_eta_minutes&&!args.sort_by?[...data.results].sort((a,b)=>a.dish?.eta_minutes-b.dish?.eta_minutes):data.results;
+ // A high-rated first page can consist entirely of desserts. Check one
+ // additional page, with all existing filters and exclusions unchanged,
+ // before claiming the checked options are only sweet dishes.
+ let eligibleRows=data.results;
+ if(preferMeal&&Number.isInteger(data.total_matches)&&data.total_matches>eligibleRows.length&&eligibleRows.length){
+  const target=count||presentation?.more?pageSize:3;
+  const key=(row:any)=>count||presentation?.more?row.dish?.dish_id:row.dish?.name?.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();
+  const savoury=new Set(eligibleRows.filter((row:any)=>row.dish?.dish_id&&!isSweetDish(row.dish.name??'')).map(key));
+  const excluded=[...new Set([...(Array.isArray(request.exclude_dish_ids)?request.exclude_dish_ids:[]),...eligibleRows.map((row:any)=>row.dish?.dish_id).filter((id:unknown):id is string=>typeof id==='string')])];
+  if(savoury.size<target&&excluded.length<=maxSeenDishes){
+   const next=await call('search_restaurants',{...request,exclude_dish_ids:excluded});
+   if(Array.isArray(next?.results))eligibleRows=[...eligibleRows,...next.results.filter((row:any)=>!excluded.includes(row.dish?.dish_id))];
+  }
+ }
+ const baseRows=args.max_eta_minutes&&!args.sort_by?[...eligibleRows].sort((a,b)=>a.dish?.eta_minutes-b.dish?.eta_minutes):eligibleRows;
  const rows=preferMeal?rankMealRows<{dish?:{name?:string}}>(baseRows) as typeof baseRows:baseRows;
  for(const row of rows){const d=row.dish;if(!d?.dish_id||!row.name||args.dish_diet&&d.diet!==args.dish_diet||presentation?.exclude?.has(d.dish_id))continue;const key=nearby?String(row.restaurant_id??row.name):count||presentation?.more?d.dish_id:args.query?d.name.toLowerCase()+':'+row.name.toLowerCase():d.name.toLowerCase().replace(/\s*\((regular|large|combo|special)\)$/i,'').trim();if(seen.has(key))continue;seen.add(key);suggestions.push({dish_id:d.dish_id,name:d.name,restaurant_name:row.name,restaurant_id:row.restaurant_id,rating:d.rating,...(typeof args.quantity==='number'&&args.quantity>1?{quantity:args.quantity}:{}),...(nearby&&Number.isFinite(row.distance_km)?{distance_km:row.distance_km}:{}),price:d.price,total_price:d.total_price,eta_minutes:d.eta_minutes,diet:d.diet,jain_friendly:d.jain_friendly,spice_level:d.spice_level,allergens:d.allergens,allergen_data_complete:d.allergen_data_complete});if(suggestions.length===(count||presentation?.more?pageSize:/\blist\b/.test(normal(message))?6:3))break}
  if(!suggestions.length&&Number.isInteger(data.total_matches)&&data.total_matches>0)
